@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FolderTree,
   IndianRupee,
+  ListPlus,
   RotateCcw,
   ScrollText,
   Search,
@@ -40,6 +41,8 @@ export const NAV_SECTIONS: NavSection[] = [
     roles: ["admin", "ops", "support"],
     items: [
       { label: "KYC", to: "/operator/kyc", icon: BadgeCheck },
+      // Support reads it too: the screen shows them no actions (SVC-440).
+      { label: "Service requests", to: "/operator/service-requests", icon: ListPlus },
       { label: "Bookings", to: "/operator/bookings", icon: ClipboardList },
       { label: "Payouts", to: "/operator/payouts", icon: Wallet },
       { label: "Pricing", to: "/operator/pricing", icon: IndianRupee },
