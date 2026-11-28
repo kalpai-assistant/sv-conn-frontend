@@ -128,6 +128,11 @@ interface BookAndPayArgs {
 /**
  * Stable identity for a cart, so a change to it can be detected. Includes the
  * pro and the quoted price: a held booking is for one pro at one price.
+ *
+ * Exported so the SVC-475 contract test can pin the algorithm's invariants
+ * directly — a signature whose order, null-handling, or quantity semantics
+ * drift silently un-discards held bookings on effectively-different carts and
+ * reaches straight for the user's wallet.
  */
 export function cartSignature(items: CartLineItem[]): string {
   return items
