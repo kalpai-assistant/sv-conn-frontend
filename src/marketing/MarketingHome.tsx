@@ -65,6 +65,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { trackEvent } from "./analytics";
 import { Reveal } from "./Reveal";
 import { FacebookIcon, InstagramIcon, LinkedInIcon, XIcon, YouTubeIcon } from "./SocialIcons";
 import { ThemeToggle } from "./ThemeToggle";
@@ -502,6 +503,7 @@ function Header() {
 
           <a
             href={DOWNLOAD_URL}
+            onClick={() => trackEvent("download_cta_click", { source: "header" })}
             className="focus-inset inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:shadow-md hover:brightness-110"
           >
             Download
@@ -625,6 +627,7 @@ function Hero() {
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
               <a
                 href={DOWNLOAD_URL}
+                onClick={() => trackEvent("download_cta_click", { source: "hero" })}
                 className="focus-inset group inline-flex items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110"
               >
                 Download for Android
@@ -1018,6 +1021,7 @@ function ServicesGrid() {
               onClick={() => {
                 surrender();
                 nudge(-1);
+                trackEvent("carousel_interact", { action: "prev" });
               }}
               aria-label="Previous services"
               className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"
@@ -1089,6 +1093,7 @@ function ServicesGrid() {
               onClick={() => {
                 surrender();
                 nudge(1);
+                trackEvent("carousel_interact", { action: "next" });
               }}
               aria-label="More services"
               className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"
@@ -1473,6 +1478,14 @@ function Faq() {
           {FAQS.map(({ q, a }) => (
             <details
               key={q}
+              onToggle={(e) => {
+                // onToggle fires on both open AND close; only the opens are a funnel
+                // signal, so this guard halves the event volume and keeps the data
+                // readable as "how many people cared enough to expand this one."
+                if ((e.currentTarget as HTMLDetailsElement).open) {
+                  trackEvent("faq_expand", { q: q.slice(0, 80) });
+                }
+              }}
               className="group rounded-xl border border-border bg-card px-5 py-4 shadow-sm transition-colors [&[open]]:border-primary/30"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground marker:hidden">
@@ -1530,6 +1543,7 @@ function CallToAction() {
           <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <a
               href={DOWNLOAD_URL}
+              onClick={() => trackEvent("download_cta_click", { source: "closer" })}
               className="focus-inset group inline-flex items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110"
             >
               Download for Android

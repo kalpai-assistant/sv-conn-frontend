@@ -20,6 +20,7 @@
 import { useEffect, useState } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 
+import { trackEvent } from "./analytics";
 import {
   getStoredTheme,
   getSystemTheme,
@@ -68,6 +69,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     const applied = setTheme(next);
     setChoice(next);
     setEffective(applied);
+    trackEvent("theme_toggle", { from: choice, to: next });
   };
 
   const Icon = effective === "dark" ? Moon : choice === "system" ? Monitor : Sun;
