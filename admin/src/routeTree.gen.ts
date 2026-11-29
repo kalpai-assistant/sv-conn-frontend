@@ -21,6 +21,7 @@ import { Route as AuthedOperatorBookingsRouteImport } from './routes/_authed/ope
 import { Route as AuthedOperatorKycRouteImport } from './routes/_authed/operator/kyc'
 import { Route as AuthedOperatorPayoutsRouteImport } from './routes/_authed/operator/payouts'
 import { Route as AuthedOperatorPricingRouteImport } from './routes/_authed/operator/pricing'
+import { Route as AuthedOperatorServiceRequestsRouteImport } from './routes/_authed/operator/service-requests'
 import { Route as AuthedSupportLookupRouteImport } from './routes/_authed/support/lookup'
 import { Route as AuthedOperatorCatalogIndexRouteImport } from './routes/_authed/operator/catalog/index'
 import { Route as AuthedOperatorCouponsIndexRouteImport } from './routes/_authed/operator/coupons/index'
@@ -99,6 +100,12 @@ const AuthedOperatorPricingRoute = AuthedOperatorPricingRouteImport.update({
   path: '/operator/pricing',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedOperatorServiceRequestsRoute =
+  AuthedOperatorServiceRequestsRouteImport.update({
+    id: '/operator/service-requests',
+    path: '/operator/service-requests',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSupportLookupRoute = AuthedSupportLookupRouteImport.update({
   id: '/support/lookup',
   path: '/support/lookup',
@@ -215,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/operator/kyc': typeof AuthedOperatorKycRoute
   '/operator/payouts': typeof AuthedOperatorPayoutsRoute
   '/operator/pricing': typeof AuthedOperatorPricingRouteWithChildren
+  '/operator/service-requests': typeof AuthedOperatorServiceRequestsRoute
   '/support/lookup': typeof AuthedSupportLookupRoute
   '/operator/coupons/$code': typeof AuthedOperatorCouponsCodeRoute
   '/operator/coupons/new': typeof AuthedOperatorCouponsNewRoute
@@ -245,6 +253,7 @@ export interface FileRoutesByTo {
   '/operator/bookings': typeof AuthedOperatorBookingsRoute
   '/operator/kyc': typeof AuthedOperatorKycRoute
   '/operator/payouts': typeof AuthedOperatorPayoutsRoute
+  '/operator/service-requests': typeof AuthedOperatorServiceRequestsRoute
   '/support/lookup': typeof AuthedSupportLookupRoute
   '/operator/coupons/$code': typeof AuthedOperatorCouponsCodeRoute
   '/operator/coupons/new': typeof AuthedOperatorCouponsNewRoute
@@ -278,6 +287,7 @@ export interface FileRoutesById {
   '/_authed/operator/kyc': typeof AuthedOperatorKycRoute
   '/_authed/operator/payouts': typeof AuthedOperatorPayoutsRoute
   '/_authed/operator/pricing': typeof AuthedOperatorPricingRouteWithChildren
+  '/_authed/operator/service-requests': typeof AuthedOperatorServiceRequestsRoute
   '/_authed/support/lookup': typeof AuthedSupportLookupRoute
   '/_authed/operator/coupons/$code': typeof AuthedOperatorCouponsCodeRoute
   '/_authed/operator/coupons/new': typeof AuthedOperatorCouponsNewRoute
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/operator/kyc'
     | '/operator/payouts'
     | '/operator/pricing'
+    | '/operator/service-requests'
     | '/support/lookup'
     | '/operator/coupons/$code'
     | '/operator/coupons/new'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '/operator/bookings'
     | '/operator/kyc'
     | '/operator/payouts'
+    | '/operator/service-requests'
     | '/support/lookup'
     | '/operator/coupons/$code'
     | '/operator/coupons/new'
@@ -373,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authed/operator/kyc'
     | '/_authed/operator/payouts'
     | '/_authed/operator/pricing'
+    | '/_authed/operator/service-requests'
     | '/_authed/support/lookup'
     | '/_authed/operator/coupons/$code'
     | '/_authed/operator/coupons/new'
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       path: '/operator/pricing'
       fullPath: '/operator/pricing'
       preLoaderRoute: typeof AuthedOperatorPricingRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/operator/service-requests': {
+      id: '/_authed/operator/service-requests'
+      path: '/operator/service-requests'
+      fullPath: '/operator/service-requests'
+      preLoaderRoute: typeof AuthedOperatorServiceRequestsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/support/lookup': {
@@ -641,6 +661,7 @@ interface AuthedRouteChildren {
   AuthedOperatorKycRoute: typeof AuthedOperatorKycRoute
   AuthedOperatorPayoutsRoute: typeof AuthedOperatorPayoutsRoute
   AuthedOperatorPricingRoute: typeof AuthedOperatorPricingRouteWithChildren
+  AuthedOperatorServiceRequestsRoute: typeof AuthedOperatorServiceRequestsRoute
   AuthedSupportLookupRoute: typeof AuthedSupportLookupRoute
   AuthedOperatorCouponsCodeRoute: typeof AuthedOperatorCouponsCodeRoute
   AuthedOperatorCouponsNewRoute: typeof AuthedOperatorCouponsNewRoute
@@ -667,6 +688,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOperatorKycRoute: AuthedOperatorKycRoute,
   AuthedOperatorPayoutsRoute: AuthedOperatorPayoutsRoute,
   AuthedOperatorPricingRoute: AuthedOperatorPricingRouteWithChildren,
+  AuthedOperatorServiceRequestsRoute: AuthedOperatorServiceRequestsRoute,
   AuthedSupportLookupRoute: AuthedSupportLookupRoute,
   AuthedOperatorCouponsCodeRoute: AuthedOperatorCouponsCodeRoute,
   AuthedOperatorCouponsNewRoute: AuthedOperatorCouponsNewRoute,

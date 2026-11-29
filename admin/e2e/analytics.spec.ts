@@ -242,6 +242,9 @@ async function mockBackend(
     if (path === "/providers/kyc/pending/count") {
       return route.fulfill({ json: { count: 0 } }); // the sidebar's KYC badge
     }
+    if (path === "/service-requests/count") {
+      return route.fulfill({ json: { count: 0 } }); // the sidebar's service requests badge
+    }
     if (path === "/auth/me") {
       return route.fulfill({
         json: { id: "a1", email: `${role}@eazyserv.local`, role, last_login_at: null },
