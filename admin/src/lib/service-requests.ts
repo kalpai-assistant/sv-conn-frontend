@@ -1,8 +1,9 @@
 /**
- * The service request review queue (SVC-440). The contract is the "Service requests
- * (SVC-440)" section of the backend's ADMIN.md. Read-only for now: Approve is
- * SVC-441 and the two rejects are SVC-442.
+ * The service request review queue (SVC-440) and its two rejects (SVC-442). The
+ * contract is the "Service requests" section of the backend's ADMIN.md. Approve is
+ * SVC-441 and isn't wired yet.
  */
+import { ApiError } from "@/lib/api";
 import type { AdminRole } from "@/lib/auth";
 import { unitLabel } from "@/lib/catalog";
 import { formatRupees } from "@/lib/money";
@@ -200,4 +201,112 @@ export function serviceRequestStatusLabel(status: ServiceRequestStatus): string 
     case "REJECTED_WITH_RECOMMENDATION":
       return "Rejected, existing service recommended";
   }
+}
+
+// -- SVC-442: the two rejects and the recommend picker --------------------------
+
+export function serviceRequestRejectPath(id: string): string {
+  return `${serviceRequestPath(id)}/reject`;
+}
+
+export function serviceRequestRecommendPath(id: string): string {
+  return `${serviceRequestPath(id)}/reject-with-recommendation`;
+}
+
+/** The backend's rule too: trimmed, 1..500. The SP sees it (SVC-439). */
+export const SR_REASON_MAX = 500;
+
+export function checkServiceRequestReason(
+  text: string,
+): { ok: true; reason: string } | { ok: false; error: string } {
+  const reason = text.trim();
+  if (reason.length === 0) {
+    return { ok: false, error: "Enter a reason. The SP will see it." };
+  }
+  if (reason.length > SR_REASON_MAX) {
+    return { ok: false, error: `Keep the reason to ${SR_REASON_MAX} characters.` };
+  }
+  return { ok: true, reason };
+}
+
+/** One row of the picker's catalog search. */
+export interface ServiceSearchHit {
+  service_id: string;
+  service_name: string;
+  category_name: string;
+  /** Rupees. */
+  base_price: number;
+  price_unit: string;
+}
+
+/** The backend returns [] under this many characters, so the picker doesn't ask. */
+export const SERVICE_SEARCH_MIN_CHARS = 2;
+/** The backend refuses longer queries with a 422. */
+export const SERVICE_SEARCH_MAX_CHARS = 100;
+/** When the picker opens, it lists this many of the detail's similar services. */
+export const PICKER_SUGGESTIONS = 3;
+
+/** Whether the typed text is long enough to search, rather than show the suggestions. */
+export function pickerSearches(q: string): boolean {
+  return q.trim().length >= SERVICE_SEARCH_MIN_CHARS;
+}
+
+/** The search call for a typed query, or null while the picker shows its suggestions. */
+export function serviceSearchPath(q: string): string | null {
+  if (!pickerSearches(q)) {
+    return null;
+  }
+  const params = new URLSearchParams({ q: q.trim(), limit: "20" });
+  return `/admin/service-requests/service-search?${params}`;
+}
+
+/**
+ * What the picker lists: the top similar services from the detail until the admin
+ * has typed enough to search, then the search results. Similar services and search
+ * hits share every field the picker shows.
+ */
+export function pickerRows(
+  q: string,
+  similar: SimilarService[],
+  results: ServiceSearchHit[],
+): ServiceSearchHit[] {
+  if (pickerSearches(q)) {
+    return results;
+  }
+  return similar.slice(0, PICKER_SUGGESTIONS).map((hit) => ({
+    service_id: hit.service_id,
+    service_name: hit.service_name,
+    category_name: hit.category_name,
+    base_price: hit.base_price,
+    price_unit: hit.price_unit,
+  }));
+}
+
+/** Copy for a refused reject, by the backend's code. */
+export function rejectErrorCopy(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "SERVICE_REQUEST_NOT_PENDING") {
+      return "Someone else already resolved this request. The screen has been updated.";
+    }
+    if (error.code === "SERVICE_REQUEST_NOT_FOUND") {
+      return "This request no longer exists. The screen has been updated.";
+    }
+    if (error.code === "RECOMMENDED_SERVICE_INVALID") {
+      return "That service is no longer available. Pick another.";
+    }
+    if (error.status === 403) {
+      return "Your role can't reject service requests.";
+    }
+  }
+  return "Couldn't save this. Please try again.";
+}
+
+/** A refusal that means the screen is out of date, so the queue and badge refetch. */
+export function isStaleRequestError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "SERVICE_REQUEST_NOT_PENDING" ||
+      error.code === "SERVICE_REQUEST_NOT_FOUND" ||
+      error.status === 403)
+  );
 }

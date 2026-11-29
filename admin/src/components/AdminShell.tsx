@@ -15,6 +15,7 @@ import { KYC_PENDING_COUNT_PATH } from "@/lib/kyc";
 import { KycBadgeProvider } from "@/lib/kyc-badge";
 import { sectionsFor, type NavItem } from "@/lib/nav";
 import { SERVICE_REQUESTS_PENDING_COUNT_PATH } from "@/lib/service-requests";
+import { ServiceRequestsBadgeProvider } from "@/lib/service-requests-badge";
 import { useApiGet } from "@/lib/use-api-get";
 
 /** Pending counts by screen. A screen that's missing or at 0 shows no badge. */
@@ -131,7 +132,11 @@ export function AdminShell({ admin, children }: { admin: AdminUser; children: Re
           <SidebarNav role={admin.role} badges={badges} />
         </aside>
         <main className="min-w-0 flex-1 p-4 md:p-8">
-          <KycBadgeProvider value={kycCount.refresh}>{children}</KycBadgeProvider>
+          <KycBadgeProvider value={kycCount.refresh}>
+            <ServiceRequestsBadgeProvider value={serviceRequestCount.refresh}>
+              {children}
+            </ServiceRequestsBadgeProvider>
+          </KycBadgeProvider>
         </main>
       </div>
     </div>

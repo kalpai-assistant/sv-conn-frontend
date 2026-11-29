@@ -3,6 +3,10 @@
  * detail on the right. Below lg they stack, as on the KYC queue. Names come from
  * SPs, so every value here is rendered as text.
  *
+ * After a reject (SVC-442), or a refusal that shows the screen was out of date, the
+ * queue and the sidebar badge refetch. The resolved row stays selected, so its
+ * pane keeps showing the resolution until the admin picks another row.
+ *
  * The filter, sort and page live in the URL. The selection doesn't, the same as
  * the KYC queue. The status is a row of links and the sort a dropdown, so the two
  * don't read as two filters.
@@ -39,6 +43,7 @@ import {
   type ServiceRequestSort,
   type ServiceRequestTab,
 } from "@/lib/service-requests";
+import { useRefreshServiceRequestsBadge } from "@/lib/service-requests-badge";
 import { useApiGet } from "@/lib/use-api-get";
 
 export const Route = createFileRoute("/_authed/operator/service-requests")({
@@ -129,6 +134,7 @@ function ServiceRequestsPage() {
   const canAct = canReviewServiceRequests(admin.role);
   const navigate = Route.useNavigate();
   const sortId = useId();
+  const refreshBadge = useRefreshServiceRequestsBadge();
 
   const queuePath = serviceRequestsPath(tab, sort, page);
   const queue = useApiGet<ServiceRequestRow[]>(queuePath);
@@ -238,7 +244,15 @@ function ServiceRequestsPage() {
           }`}
         >
           {selected ? (
-            <ServiceRequestDetailPane key={selected.id} row={selected} canAct={canAct} />
+            <ServiceRequestDetailPane
+              key={selected.id}
+              row={selected}
+              canAct={canAct}
+              onChanged={() => {
+                queue.refresh();
+                refreshBadge();
+              }}
+            />
           ) : (
             <div className="rounded-lg border border-dashed">
               <EmptyState message="Select a request to compare it with the catalog." />

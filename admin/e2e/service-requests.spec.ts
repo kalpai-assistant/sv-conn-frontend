@@ -4,7 +4,9 @@
  * ADMIN.md. Each flow runs in both colour schemes, because night mode only swaps
  * tokens and fixed colours can clash.
  *
- * The actions aren't wired yet (SVC-441, SVC-442), so nothing here may write.
+ * Browsing writes nothing, so every write here is refused. The two rejects
+ * (SVC-442) have their own spec, service-request-actions.spec.ts; Approve (SVC-441)
+ * isn't wired yet.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -223,19 +225,26 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     for (const role of ["admin", "ops"] as const) {
-      test(`${role} sees the three actions, disabled`, async ({ page }) => {
+      // SVC-442 changed this on purpose: the two rejects are live now, and only
+      // Approve (SVC-441) is still disabled, with its note.
+      test(`${role} sees Approve disabled and both rejects live`, async ({ page }) => {
         const backend = await mockBackend(page, role);
         await page.goto("/operator/service-requests");
         await queue(page)
           .getByRole("button", { name: /Window cleaning/ })
           .click();
 
-        for (const name of ACTIONS) {
+        const approve = pane(page).getByRole("button", { name: "Approve" });
+        await expect(approve).toBeDisabled();
+        await expect(approve).toHaveAttribute("title", "Not available yet");
+        for (const name of ["Reject with reason", "Reject with recommendation"]) {
           const button = pane(page).getByRole("button", { name });
-          await expect(button).toBeDisabled();
-          await expect(button).toHaveAttribute("title", "Not available yet");
+          await expect(button).toBeEnabled();
+          await expect(button).not.toHaveAttribute("title", /.*/);
         }
-        await expect(pane(page).getByText(/Not available yet: /)).toBeVisible();
+        await expect(
+          pane(page).getByText("Not available yet: approving comes in a later release."),
+        ).toBeVisible();
         await expect(pane(page).getByText(/Read-only/)).toHaveCount(0);
         expect(backend.writes).toEqual([]);
       });

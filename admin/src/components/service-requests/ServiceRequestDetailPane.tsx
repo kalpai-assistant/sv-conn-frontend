@@ -3,14 +3,21 @@
  * Names, descriptions and reasons come from SPs and admins, so every value is
  * rendered as text.
  *
- * The three actions aren't wired yet (Approve is SVC-441, the rejects SVC-442).
- * Admin and ops see them disabled, with the reason as visible text too, because a
+ * The two rejects (SVC-442) open a dialog each. Approve isn't wired yet (SVC-441):
+ * admin and ops see it disabled, with the reason as visible text too, because a
  * disabled button shows no tooltip in most browsers and can't take focus. Support
- * never gets them: their line says the queue is read-only for them.
+ * never gets any action: their line says the queue is read-only for them.
+ *
+ * After a reject the pane shows the detail the POST returned, so the resolution
+ * appears without a second fetch. The pane is keyed by request id, so that never
+ * shows under another row.
  */
+import { useState } from "react";
 import { CheckCircle2, ListChecks, TriangleAlert, XCircle } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
+import { RecommendServiceDialog } from "@/components/service-requests/RecommendServiceDialog";
+import { RejectWithReasonDialog } from "@/components/service-requests/RejectWithReasonDialog";
 import { Button } from "@/components/ui/button";
 import { formatKycAge } from "@/lib/kyc";
 import {
@@ -28,6 +35,9 @@ import {
 import { useApiGet } from "@/lib/use-api-get";
 
 const NOT_YET = "Not available yet";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+type Dialog = "reason" | "recommend" | null;
 
 const STATUS_PILL: Record<ServiceRequestStatus, string> = {
   PENDING: "bg-secondary text-secondary-foreground",
@@ -149,7 +159,13 @@ function Resolution({ detail }: { detail: ServiceRequestDetail }) {
   );
 }
 
-function Actions({ canAct }: { canAct: boolean }) {
+function Actions({
+  canAct,
+  onOpen,
+}: {
+  canAct: boolean;
+  onOpen: (dialog: Exclude<Dialog, null>) => void;
+}) {
   if (!canAct) {
     return (
       <p className="text-sm text-muted-foreground">Read-only: your role can't approve or reject.</p>
@@ -162,17 +178,17 @@ function Actions({ canAct }: { canAct: boolean }) {
           <CheckCircle2 />
           Approve
         </Button>
-        <Button variant="destructive" disabled title={NOT_YET}>
+        <Button variant="destructive" className={FOCUS} onClick={() => onOpen("reason")}>
           <XCircle />
           Reject with reason
         </Button>
-        <Button variant="outline" disabled title={NOT_YET}>
+        <Button variant="outline" className={FOCUS} onClick={() => onOpen("recommend")}>
           <ListChecks />
           Reject with recommendation
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {NOT_YET}: these actions come in a later release.
+        {NOT_YET}: approving comes in a later release.
       </p>
     </section>
   );
@@ -181,12 +197,30 @@ function Actions({ canAct }: { canAct: boolean }) {
 export function ServiceRequestDetailPane({
   row,
   canAct,
+  onChanged,
 }: {
   row: ServiceRequestRow;
   canAct: boolean;
+  /** A reject went through, or turned out stale: the queue and badge refetch. */
+  onChanged: () => void;
 }) {
   const detail = useApiGet<ServiceRequestDetail>(serviceRequestPath(row.id));
-  const data = detail.status === "ready" ? detail.data : null;
+  // What a reject returned. Wins over the fetch, which may still be the PENDING one.
+  const [resolved, setResolved] = useState<ServiceRequestDetail | null>(null);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const data = resolved ?? (detail.status === "ready" ? detail.data : null);
+
+  function onResolved(next: ServiceRequestDetail) {
+    setResolved(next);
+    setDialog(null);
+    onChanged();
+  }
+
+  function onStale() {
+    setResolved(null);
+    detail.refresh();
+    onChanged();
+  }
   const status = data?.status ?? row.status;
   const submitted = formatKycAge(data?.created_at ?? row.created_at);
 
@@ -244,11 +278,33 @@ export function ServiceRequestDetailPane({
             <>
               <SimilarServices hits={data.similar_services} />
               <SimilarPending hits={data.similar_pending} />
-              <Actions canAct={canAct} />
+              <Actions canAct={canAct} onOpen={setDialog} />
             </>
           ) : (
             <Resolution detail={data} />
           )}
+        </>
+      )}
+
+      {data && canAct && (
+        <>
+          <RejectWithReasonDialog
+            open={dialog === "reason"}
+            requestId={data.id}
+            proposedName={data.proposed_name}
+            onClose={() => setDialog(null)}
+            onResolved={onResolved}
+            onStale={onStale}
+          />
+          <RecommendServiceDialog
+            open={dialog === "recommend"}
+            requestId={data.id}
+            proposedName={data.proposed_name}
+            similar={data.similar_services}
+            onClose={() => setDialog(null)}
+            onResolved={onResolved}
+            onStale={onStale}
+          />
         </>
       )}
     </div>
