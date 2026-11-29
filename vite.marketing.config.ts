@@ -20,6 +20,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import fs from "node:fs";
 import path from "node:path";
 
+import { POST_META } from "./src/marketing/blog/post-meta";
+import { buildRouteMeta } from "./src/marketing/seo";
+
 // Canonical origin for the marketing site. Search engines need absolute
 // URLs in sitemaps and canonicals — relative paths are ignored.
 const SITE = "https://eazyserv.com";
@@ -28,12 +31,16 @@ const SITE = "https://eazyserv.com";
 // pathname, so this list and that switch must stay in step; a sitemap
 // entry with no page behind it is a crawl error.
 //
-// Blog additions (SVC-378 Phase 5): `/blog` is the index; each per-post
-// entry below is a one-line add when a new post is published, and the
-// slug must mirror the one registered in src/marketing/blog/registry.ts.
-// These drive both the sitemap and the pre-rendered .html shells that
-// routingFiles() emits — Google treats each as its own crawlable URL.
-const ROUTES = ["/", "/download", "/blog", "/blog/why-pune"];
+// Blog posts are pulled from POST_META so a new post is a one-line add
+// in src/marketing/blog/post-meta.ts — the sitemap, routingFiles() shells
+// AND perRouteMeta() all pick it up without a separate list to keep in
+// sync. A drift here used to be two edits; now it's one.
+const ROUTES: readonly string[] = [
+  "/",
+  "/download",
+  "/blog",
+  ...POST_META.map((p) => `/blog/${p.slug}`),
+];
 
 /**
  * Emits robots.txt and sitemap.xml into the marketing bundle.
@@ -239,6 +246,144 @@ function routingFiles(): Plugin {
   };
 }
 
+/**
+ * Rewrites each emitted HTML shell with the correct per-route <title>,
+ * <meta name="description">, canonical, and OpenGraph tags (SVC-499).
+ *
+ * THE BUG THIS FIXES
+ * `src/marketing/seo.ts` applies route-specific meta via JavaScript on
+ * React mount. That works for Google (which renders JS before indexing)
+ * but not for social scrapers — WhatsApp, LinkedIn, Twitter / X, and
+ * most AI crawlers do not run JS. A share of
+ * `https://eazyserv.com/blog/why-pune` therefore rendered the HOMEPAGE
+ * title and the generic og-banner, which undersells a just-launched
+ * post badly enough that the post never gets re-shared.
+ *
+ * WHY THIS IS A SEPARATE PLUGIN RATHER THAN A TRANSFORM
+ * The baseline shell is written to disk by `routingFiles()` above — one
+ * copy per route under both `<route>.html` and `<route>/index.html` — so
+ * this plugin must run AFTER that pass. Both live in `closeBundle`, and
+ * Vite runs closeBundle hooks in plugin-order, so putting this one after
+ * `routingFiles` in the plugins array is the ordering.
+ *
+ * APPROACH
+ * String-level substitution of the specific tags we care about. A full
+ * HTML parse would bring in a dependency for a surface that has exactly
+ * one shell template to operate on; the tags are stable and the find
+ * patterns are anchored. If the shell meta ever changes shape, the
+ * regex here must be updated — a mismatched pattern falls through
+ * silently to the generic homepage meta, which is the same bug we
+ * started with.
+ *
+ * APPLYROUTEMETA IS KEPT
+ * The runtime path still writes to document.head on mount. If a future
+ * change introduces client-side navigation, that will refresh the head
+ * for the destination route; leaving it in place costs nothing today.
+ */
+function perRouteMeta(): Plugin {
+  // Regex anchored enough to only match the shell's existing tags and
+  // tolerant of the whitespace Prettier applies inside them.
+  const RE_TITLE = /<title>[^<]*<\/title>/;
+  const RE_DESCRIPTION = /<meta\s+name="description"[\s\S]*?\/?>/;
+  const RE_OG_TITLE = /<meta\s+property="og:title"[^>]*\/?>/;
+  const RE_OG_DESCRIPTION = /<meta\s+property="og:description"[\s\S]*?\/?>/;
+  const RE_OG_URL = /<meta\s+property="og:url"[^>]*\/?>/;
+  const RE_CANONICAL = /<link\s+rel="canonical"[^>]*\/?>/;
+
+  function escapeHtmlAttribute(value: string): string {
+    return value
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function rewriteShell(html: string, route: string): string {
+    const meta = buildRouteMeta(route);
+    const absoluteUrl = SITE + meta.canonicalPath;
+    const safeTitle = escapeHtmlAttribute(meta.title);
+    const safeDescription = escapeHtmlAttribute(meta.description);
+
+    let out = html;
+    out = out.replace(RE_TITLE, `<title>${safeTitle}</title>`);
+    out = out.replace(RE_DESCRIPTION, `<meta name="description" content="${safeDescription}" />`);
+    out = out.replace(RE_OG_TITLE, `<meta property="og:title" content="${safeTitle}" />`);
+    out = out.replace(
+      RE_OG_DESCRIPTION,
+      `<meta property="og:description" content="${safeDescription}" />`,
+    );
+    out = out.replace(RE_OG_URL, `<meta property="og:url" content="${absoluteUrl}" />`);
+    out = out.replace(RE_CANONICAL, `<link rel="canonical" href="${absoluteUrl}" />`);
+    return out;
+  }
+
+  return {
+    name: "marketing-per-route-meta",
+    apply: "build",
+    // enforce: "post" ensures this runs after the other closeBundle
+    // hooks on this plugin array. It is also last in the plugins array
+    // below — belt-and-braces, because Vite's ordering rules around
+    // enforce are subtle and a silent no-op here is hard to spot.
+    enforce: "post",
+    closeBundle() {
+      const outDir = path.resolve(__dirname, "dist-marketing");
+
+      // Each route maps to one or two files on disk, depending on
+      // whether routingFiles() emitted the directory-form shell:
+      //   "/"        → index.html (renamed from index.marketing.html by the
+      //                build script — may be either name at this point)
+      //   "/foo"     → foo.html AND foo/index.html
+      //   "/foo/bar" → foo/bar.html AND foo/bar/index.html
+      type Target = { route: string; files: string[] };
+      const targets: Target[] = ROUTES.map((route) => {
+        if (route === "/") {
+          const root = ["index.html", "index.marketing.html"]
+            .map((f) => path.join(outDir, f))
+            .filter((f) => fs.existsSync(f));
+          return { route, files: root };
+        }
+        const name = route.replace(/^\//, "");
+        return {
+          route,
+          files: [path.join(outDir, `${name}.html`), path.join(outDir, name, "index.html")].filter(
+            (f) => fs.existsSync(f),
+          ),
+        };
+      });
+
+      // 404.html keeps the homepage meta but is marked noindex via the
+      // runtime path — a scraper never needs its own OG tags, so this is
+      // left alone deliberately.
+
+      for (const { route, files } of targets) {
+        if (files.length === 0) {
+          throw new Error(
+            `perRouteMeta: no emitted HTML shell for route "${route}". ` +
+              `Expected routingFiles() to have written it. If a new route was ` +
+              `added to ROUTES, check that routingFiles() handled it.`,
+          );
+        }
+        for (const file of files) {
+          const original = fs.readFileSync(file, "utf-8");
+          const rewritten = rewriteShell(original, route);
+          if (rewritten === original && route !== "/") {
+            // "/" is a legitimate no-op — the shell already carries the
+            // homepage meta — so only flag non-home routes. A non-home
+            // no-op means a regex missed and the shell still shows the
+            // homepage title, which is the bug we are fixing.
+            throw new Error(
+              `perRouteMeta: no substitutions applied for route "${route}" in ${file}. ` +
+                `One of the shell's meta tags no longer matches the expected regex; ` +
+                `update the pattern in perRouteMeta().`,
+            );
+          }
+          fs.writeFileSync(file, rewritten);
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -247,6 +392,7 @@ export default defineConfig({
     seoFiles(),
     devRouteFallback(),
     routingFiles(),
+    perRouteMeta(),
   ],
   build: {
     outDir: "dist-marketing",
