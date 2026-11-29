@@ -1,6 +1,11 @@
 /**
  * Blog post registry (SVC-378 Phase 5).
  *
+ * Merges each post's metadata (./post-meta.ts) with its lazy-loaded React
+ * component. The metadata lives in a separate file so the Vite marketing
+ * config can import it at build time without pulling in React.lazy — see
+ * ./post-meta.ts for the longer rationale.
+ *
  * A manual map of slug → metadata + React component instead of an MDX
  * build pipeline. Rationale:
  *   - MDX would need @mdx-js/rollup (~40 KB raw) + vite plugin + a few
@@ -19,16 +24,9 @@
  */
 import { lazy, type LazyExoticComponent, type ComponentType } from "react";
 
-export type PostMeta = {
-  slug: string;
-  title: string;
-  subtitle: string;
-  date: string;
-  dateLabel: string; // Precomputed so BlogIndex doesn't need Intl per row.
-  author: string;
-  readMinutes: number;
-  description: string; // Opengraph + meta description.
-};
+import { POST_META, type PostMeta } from "./post-meta";
+
+export type { PostMeta } from "./post-meta";
 
 type PostEntry = PostMeta & {
   // Lazy so one post failing to compile doesn't block the blog from
@@ -36,21 +34,23 @@ type PostEntry = PostMeta & {
   Component: LazyExoticComponent<ComponentType>;
 };
 
-export const POSTS: readonly PostEntry[] = [
-  {
-    slug: "why-pune",
-    title: "Why we started EazyServ in Pune",
-    subtitle:
-      "On trust, doorsteps, and why a city of 7 million still asks for a plumber's number on WhatsApp.",
-    date: "2026-11-24",
-    dateLabel: "24 November 2026",
-    author: "Vipul Rao, founder",
-    readMinutes: 4,
-    description:
-      "Home services in Pune today still run on word-of-mouth phone numbers and hope. EazyServ is our attempt to replace that with verified professionals, upfront pricing, and a doorstep OTP you control.",
-    Component: lazy(() => import("./posts/why-pune")),
-  },
-];
+// Component imports are declared per-slug here so Vite's static analysis
+// can split them into their own chunks. A dynamic string in `import()`
+// disables that split and ships every post in one bundle.
+const COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> = {
+  "why-pune": lazy(() => import("./posts/why-pune")),
+};
+
+export const POSTS: readonly PostEntry[] = POST_META.map((meta) => {
+  const Component = COMPONENTS[meta.slug];
+  if (!Component) {
+    throw new Error(
+      `Blog registry: no React component registered for slug "${meta.slug}". ` +
+        `Add it to COMPONENTS in src/marketing/blog/registry.ts.`,
+    );
+  }
+  return { ...meta, Component };
+});
 
 export function getPostBySlug(slug: string): PostEntry | undefined {
   return POSTS.find((p) => p.slug === slug);

@@ -5,6 +5,7 @@
  * tags, no author pages. Grows a section at a time as actual editorial
  * patterns emerge rather than scaffolding ten surfaces that stay empty.
  */
+import { trackEvent } from "../analytics";
 import { POSTS } from "./registry";
 import { BlogLayout } from "./BlogLayout";
 
@@ -28,6 +29,7 @@ export function BlogIndex() {
             <li key={post.slug}>
               <a
                 href={`/blog/${post.slug}`}
+                onClick={() => trackEvent("blog_post_click", { slug: post.slug })}
                 className="group block rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-12px_color-mix(in_oklab,var(--primary)_18%,transparent)] md:p-7"
               >
                 <p className="text-xs text-muted-foreground">
