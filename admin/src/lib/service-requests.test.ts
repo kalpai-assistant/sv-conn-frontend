@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   SERVICE_REQUESTS_PENDING_COUNT_PATH,
   canReviewServiceRequests,
+  formatMatch,
   formatPriceWithUnit,
-  formatScore,
   isLikelyDuplicate,
   serviceRequestPath,
   serviceRequestsPath,
@@ -66,33 +66,28 @@ describe("paths", () => {
 });
 
 describe("scores", () => {
-  it("shows two decimals", () => {
-    expect(formatScore(0.8123)).toBe("0.81");
-    expect(formatScore(0.4)).toBe("0.40");
+  // FAILURE CAUGHT: a raw 0..1 score on screen, which means nothing to ops.
+  it("shows a whole-percent match", () => {
+    expect(formatMatch(0.58)).toBe("58% match");
+    expect(formatMatch(0.8123)).toBe("81% match");
+    expect(formatMatch(0.4)).toBe("40% match");
   });
 
-  // FAILURE CAUGHT: the ⚠ at exactly 0.75, or on a hit that reads "0.75" on screen.
-  it("flags a likely duplicate only when the shown score is above 0.75", () => {
-    expect(isLikelyDuplicate(0.75)).toBe(false);
-    expect(isLikelyDuplicate(0.751)).toBe(false);
-    expect(isLikelyDuplicate(0.76)).toBe(true);
-    expect(isLikelyDuplicate(0.81)).toBe(true);
-    expect(isLikelyDuplicate(0.42)).toBe(false);
-  });
-
-  // FAILURE CAUGHT: the ⚠ worked out on a separate rounding path that disagrees with
-  // the text on the edge. toFixed rounds the binary float, so 0.755 reads "0.76" here.
-  it("puts the ⚠ exactly where the shown score is above 0.75", () => {
-    const edge = [0.75, 0.752, 0.7549, 0.755, 0.76].map((s) => [
-      formatScore(s),
+  // FAILURE CAUGHT: the ⚠ worked out on a different number from the text, so the
+  // two disagree on the edge. 0.755 * 100 is exactly 75.5 in this engine, so it
+  // reads "76% match" and carries the ⚠.
+  it("puts the ⚠ exactly where the shown match is above 75%", () => {
+    const edge = [0.75, 0.752, 0.7549, 0.755, 0.76, 0.42].map((s) => [
+      formatMatch(s),
       isLikelyDuplicate(s),
     ]);
     expect(edge).toEqual([
-      ["0.75", false],
-      ["0.75", false],
-      ["0.75", false],
-      ["0.76", true],
-      ["0.76", true],
+      ["75% match", false],
+      ["75% match", false],
+      ["75% match", false],
+      ["76% match", true],
+      ["76% match", true],
+      ["42% match", false],
     ]);
   });
 });

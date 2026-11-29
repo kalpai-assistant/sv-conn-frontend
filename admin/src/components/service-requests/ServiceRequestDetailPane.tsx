@@ -14,8 +14,8 @@ import { LoadingState } from "@/components/LoadingState";
 import { Button } from "@/components/ui/button";
 import { formatKycAge } from "@/lib/kyc";
 import {
+  formatMatch,
   formatPriceWithUnit,
-  formatScore,
   isLikelyDuplicate,
   serviceRequestPath,
   serviceRequestStatusLabel,
@@ -47,9 +47,7 @@ export function ServiceRequestStatusPill({ status }: { status: ServiceRequestSta
 }
 
 function Score({ score }: { score: number }) {
-  return (
-    <span className="shrink-0 tabular-nums text-muted-foreground">({formatScore(score)})</span>
-  );
+  return <span className="shrink-0 tabular-nums text-muted-foreground">{formatMatch(score)}</span>;
 }
 
 function SimilarServices({ hits }: { hits: SimilarService[] }) {

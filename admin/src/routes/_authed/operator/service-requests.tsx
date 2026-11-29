@@ -4,9 +4,10 @@
  * SPs, so every value here is rendered as text.
  *
  * The filter, sort and page live in the URL. The selection doesn't, the same as
- * the KYC queue.
+ * the KYC queue. The status is a row of links and the sort a dropdown, so the two
+ * don't read as two filters.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -16,6 +17,14 @@ import {
   ServiceRequestStatusPill,
 } from "@/components/service-requests/ServiceRequestDetailPane";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatKycAge } from "@/lib/kyc";
 import {
   SR_PAGE_SIZE,
@@ -49,20 +58,29 @@ function searchFor(
   };
 }
 
+// The name and age share the top line, and the pill gets a line of its own, so a
+// long label like "Rejected, existing service recommended" never squeezes the SP's
+// name or the category.
 function QueueRowContent({ row, tab }: { row: ServiceRequestRow; tab: ServiceRequestTab }) {
   const age = formatKycAge(row.created_at);
   return (
-    <>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{row.proposed_name}</p>
-        <p className="truncate text-xs text-muted-foreground">{row.sp_display_name}</p>
-        <p className="truncate text-xs text-muted-foreground">{row.category_name}</p>
+    <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="flex items-baseline gap-3">
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+          {row.proposed_name}
+        </p>
+        {age && <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{age}</span>}
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 text-xs text-muted-foreground">
-        {tab !== "pending" && <ServiceRequestStatusPill status={row.status} />}
-        {age && <span className="tabular-nums">{age}</span>}
-      </div>
-    </>
+      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+        {row.sp_display_name}
+      </p>
+      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{row.category_name}</p>
+      {tab !== "pending" && (
+        <div className="pt-1">
+          <ServiceRequestStatusPill status={row.status} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -87,7 +105,7 @@ function SegmentLinks<T extends string>({
             to="/operator/service-requests"
             search={searchOf(option.value)}
             aria-current={isActive ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            className={`rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isActive
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -109,6 +127,8 @@ function ServiceRequestsPage() {
   const page = search.page ?? 1;
   const copy = SR_TAB_COPY[tab];
   const canAct = canReviewServiceRequests(admin.role);
+  const navigate = Route.useNavigate();
+  const sortId = useId();
 
   const queuePath = serviceRequestsPath(tab, sort, page);
   const queue = useApiGet<ServiceRequestRow[]>(queuePath);
@@ -148,14 +168,27 @@ function ServiceRequestsPage() {
           active={tab}
           searchOf={(value) => searchFor(value, sort, 1)}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">Sort by</span>
-          <SegmentLinks
-            label="Sort service requests"
-            options={SR_SORTS}
-            active={sort}
-            searchOf={(value) => searchFor(tab, value, 1)}
-          />
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <Label htmlFor={sortId} className="shrink-0">
+            Sort by
+          </Label>
+          <Select
+            value={sort}
+            onValueChange={(value) =>
+              navigate({ search: searchFor(tab, value as ServiceRequestSort, 1) })
+            }
+          >
+            <SelectTrigger id={sortId} className="w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SR_SORTS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -181,7 +214,7 @@ function ServiceRequestsPage() {
                       type="button"
                       aria-current={isSelected ? "true" : undefined}
                       onClick={() => setSelected(row)}
-                      className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-secondary/40 ${
+                      className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                         isSelected ? "bg-secondary" : ""
                       }`}
                     >
@@ -238,7 +271,7 @@ function Pager({
       <p className="text-sm text-muted-foreground">Page {page}</p>
       <div className="flex gap-2">
         {page > 1 ? (
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="focus-visible:ring-2" asChild>
             <Link to="/operator/service-requests" search={searchFor(tab, sort, page - 1)}>
               Previous
             </Link>
@@ -249,7 +282,7 @@ function Pager({
           </Button>
         )}
         {hasNext ? (
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="focus-visible:ring-2" asChild>
             <Link to="/operator/service-requests" search={searchFor(tab, sort, page + 1)}>
               Next
             </Link>

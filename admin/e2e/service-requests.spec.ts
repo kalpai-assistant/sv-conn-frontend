@@ -39,6 +39,16 @@ const REJECTED = {
   proposed_name: "Gutter check",
 };
 
+// The longest pill, beside a long SP name: the row must still show the name in full.
+const RECOMMENDED = {
+  ...WINDOW,
+  id: "sr-recommended",
+  status: "REJECTED_WITH_RECOMMENDATION",
+  proposed_name: "Kitchen chimney wash",
+  sp_display_name: "Sparkle Home Services Private Limited",
+  category_name: "Appliance cleaning and servicing",
+};
+
 type Row = typeof WINDOW;
 
 function detail(row: Row) {
@@ -138,14 +148,14 @@ async function mockBackend(page: Page, role: Role = "admin") {
       const status = url.searchParams.get("status");
       const rows =
         status === "rejected"
-          ? [REJECTED]
+          ? [REJECTED, RECOMMENDED]
           : status === "all"
-            ? [WINDOW, SOFA, REJECTED]
+            ? [WINDOW, SOFA, REJECTED, RECOMMENDED]
             : [WINDOW, SOFA];
       return route.fulfill({ json: rows });
     }
     const one = path.match(/^\/service-requests\/([\w-]+)$/);
-    const row = [WINDOW, SOFA, REJECTED].find((item) => item.id === one?.[1]);
+    const row = [WINDOW, SOFA, REJECTED, RECOMMENDED].find((item) => item.id === one?.[1]);
     if (row) {
       return route.fulfill({ json: detail(row) });
     }
@@ -187,10 +197,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       const serviceRows = services.getByRole("listitem");
       await expect(serviceRows).toHaveCount(2);
       await expect(serviceRows.nth(0)).toHaveText(
-        "Window & glass cleaning · Cleaning · ₹499 per visit(0.78)",
+        "Window & glass cleaning · Cleaning · ₹499 per visit78% match",
       );
       await expect(serviceRows.nth(1)).toHaveText(
-        "Deep cleaning · Cleaning · ₹1,499.50 per sq ft(0.42)",
+        "Deep cleaning · Cleaning · ₹1,499.50 per sq ft42% match",
       );
       // A similar service is never flagged: the ⚠ is for pending overlaps.
       await expect(services.getByRole("img", { name: "Likely duplicate" })).toHaveCount(0);
@@ -198,10 +208,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       const pending = pane(page).getByRole("region", { name: "Similar pending requests" });
       const pendingRows = pending.getByRole("listitem");
       await expect(pendingRows).toHaveCount(2);
-      await expect(pendingRows.nth(0)).toHaveText("Window washing · from Spark Services(0.81)");
+      await expect(pendingRows.nth(0)).toHaveText("Window washing · from Spark Services81% match");
       await expect(pendingRows.nth(0).getByRole("img", { name: "Likely duplicate" })).toBeVisible();
-      // Exactly 0.75 is not above the line.
-      await expect(pendingRows.nth(1)).toHaveText("Pane polish · from Clear View Co(0.75)");
+      // Exactly 75% is not above the line.
+      await expect(pendingRows.nth(1)).toHaveText("Pane polish · from Clear View Co75% match");
       await expect(pendingRows.nth(1).getByRole("img", { name: "Likely duplicate" })).toHaveCount(
         0,
       );
@@ -262,17 +272,34 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(queue(page).getByRole("button", { name: /Gutter check/ })).toBeVisible();
       await expect(queue(page).getByRole("button", { name: /Sofa steam wash/ })).toHaveCount(0);
 
-      await page
-        .getByRole("navigation", { name: "Sort service requests" })
-        .getByRole("link", { name: "Category" })
-        .click();
+      const sortBy = page.getByRole("combobox", { name: "Sort by" });
+      await expect(sortBy).toHaveText("Newest");
+      await sortBy.click();
+      await page.getByRole("option", { name: "Category" }).click();
       await expect(page).toHaveURL(/sort=category/);
+      await expect(page).toHaveURL(/tab=rejected/);
+      await expect(sortBy).toHaveText("Category");
       await expect.poll(() => backend.lists.at(-1)?.get("sort")).toBe("category");
 
       const asked = backend.lists.map((params) => `${params.get("status")}/${params.get("sort")}`);
       expect(asked).toContain("pending/newest");
       expect(asked).toContain("rejected/newest");
       expect(asked.at(-1)).toBe("rejected/category");
+    });
+
+    test("a long status pill leaves the SP name and category in full", async ({ page }) => {
+      await page.setViewportSize({ width: 1366, height: 800 });
+      await mockBackend(page);
+      await page.goto("/operator/service-requests?tab=rejected");
+
+      const row = queue(page).getByRole("button", { name: /Kitchen chimney wash/ });
+      await expect(row.getByText("Rejected, existing service recommended")).toBeVisible();
+      for (const text of [RECOMMENDED.sp_display_name, RECOMMENDED.category_name]) {
+        const line = row.getByText(text, { exact: true });
+        await expect(line).toBeVisible();
+        // Nothing clipped: an ellipsis or overflow would make it wider than its box.
+        expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      }
     });
 
     test("a resolved request shows its resolution, not the comparison", async ({ page }) => {

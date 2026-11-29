@@ -9,8 +9,8 @@ import { formatRupees } from "@/lib/money";
 
 export const SR_PAGE_SIZE = 50;
 
-/** A similar pending request above this (as shown, to 2 decimals) gets the ⚠. */
-export const LIKELY_DUPLICATE_SCORE = 0.75;
+/** A similar pending request whose match, as shown, is above this percent gets the ⚠. */
+export const LIKELY_DUPLICATE_PERCENT = 75;
 
 export type ServiceRequestStatus =
   "PENDING" | "APPROVED" | "REJECTED_WITH_REASON" | "REJECTED_WITH_RECOMMENDATION";
@@ -166,17 +166,22 @@ export function canReviewServiceRequests(role: AdminRole): boolean {
   return role === "admin" || role === "ops";
 }
 
-/** Two decimals: "0.78". */
-export function formatScore(score: number): string {
-  return score.toFixed(2);
+/**
+ * The score as a whole percent. The text and the ⚠ both read this one number, so a
+ * "75% match" never carries the ⚠ and a "76% match" always does.
+ */
+export function matchPercent(score: number): number {
+  return Math.round(score * 100);
 }
 
-/**
- * Whether a similar pending request looks like the same proposal. Judged on the
- * score as shown, so a "0.75" never carries the ⚠ and a "0.76" always does.
- */
+/** "58% match". */
+export function formatMatch(score: number): string {
+  return `${matchPercent(score)}% match`;
+}
+
+/** Whether a similar pending request looks like the same proposal. */
 export function isLikelyDuplicate(score: number): boolean {
-  return Number(formatScore(score)) > LIKELY_DUPLICATE_SCORE;
+  return matchPercent(score) > LIKELY_DUPLICATE_PERCENT;
 }
 
 /** "₹299 per visit". */
