@@ -768,6 +768,11 @@ export function CartPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
+            {/* SVC-488: Android back must close the dialog without picking
+                "Choose another pro". No visible Cancel is shown — the sr-only
+                one carries data-back-cancel so the global back interceptor can
+                dismiss via Radix (onOpenChange → setConflict(null)). */}
+            <AlertDialogCancel className="sr-only">Dismiss</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (conflict) repickPro(conflict.spId);

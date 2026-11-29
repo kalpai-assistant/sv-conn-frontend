@@ -286,7 +286,7 @@ describe("keeping the launch fix for the tiles", () => {
   beforeEach(() => resetLaunchFix());
 
   it("stores the coordinates when the probe succeeds, and still settles open", async () => {
-    requestLocation.mockResolvedValue({
+    probeLocation.mockResolvedValue({
       ok: true,
       failure: null,
       coords: { lat: 12.97, lng: 77.59 },
@@ -300,7 +300,7 @@ describe("keeping the launch fix for the tiles", () => {
   });
 
   it("stores nothing when the probe fails, and still gates", async () => {
-    requestLocation.mockResolvedValue({ ok: false, failure: "permission-denied", coords: null });
+    probeLocation.mockResolvedValue({ ok: false, failure: "permission-denied", coords: null });
 
     const { result } = renderHook(() => useLocationAvailability());
 
