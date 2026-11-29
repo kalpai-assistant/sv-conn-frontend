@@ -3,7 +3,9 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { Service } from "@/lib/mock-data";
 import { useServiceSheet } from "@/lib/service-sheet-context";
 import { QuickAddButton } from "@/components/service/QuickAddButton";
-import { formatRupees } from "@/lib/currency";
+import { TilePrice } from "@/components/TilePrice";
+import { NotifyMeButton } from "@/components/NotifyMeButton";
+import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
 import { serviceHeroLayoutId } from "@/lib/shared-hero";
 import { ReviewSnippetLine } from "@/components/service/ReviewSnippetLine";
 
@@ -36,7 +38,13 @@ import { ReviewSnippetLine } from "@/components/service/ReviewSnippetLine";
 export function ServiceCard({ service }: { service: Service }) {
   const { openService } = useServiceSheet();
 
-  const handleOpen = () => openService(service.id);
+  // SVC-419: every activation (tap, Enter, Space) on an offline or
+  // coming-soon tile sends one event. ADD stops propagation, so it sends its own.
+  const trackComingSoonTap = useTileComingSoonTap(service);
+  const handleOpen = () => {
+    trackComingSoonTap();
+    openService(service.id);
+  };
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -67,22 +75,47 @@ export function ServiceCard({ service }: { service: Service }) {
           {service.name.charAt(0)}
         </motion.div>
         <div className="flex min-w-0 flex-1 flex-col justify-center">
-          <h3 className="truncate text-sm font-semibold text-foreground">{service.name}</h3>
+          {/* SVC-415: two lines, not one. The price column can now hold a
+              2-line status, which left too little width for one-line names. */}
+          <h3 className="line-clamp-2 break-words text-sm font-semibold leading-tight text-foreground">
+            {service.name}
+          </h3>
           <p className="truncate text-xs text-muted-foreground">{service.categoryName}</p>
           <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
             <Clock className="h-3 w-3" />
             {service.duration}
           </div>
         </div>
-        <div className="flex flex-col items-end justify-between gap-2">
-          <div className="flex flex-col items-end">
-            {/* "from" because `price` is the cheapest variant, not a fixed charge. */}
-            <span className="text-[10px] text-muted-foreground">from</span>
-            <span className="text-sm font-bold text-primary">{formatRupees(service.price)}</span>
+        <div className="flex flex-col items-end justify-between gap-2" data-card-column="right">
+          {/* SVC-415: "from ₹X" at the customer's point. With no price
+              (SVC-485) this renders nothing and the column holds only ADD. */}
+          <TilePrice
+            service={service}
+            show="price"
+            className="flex max-w-[6.5rem] flex-col items-end text-right"
+            labelClassName="text-[10px] text-muted-foreground"
+            priceClassName="text-sm font-bold text-primary"
+          />
+          {/* mt-auto: with no price ADD is the only child and still sits on
+              the duration row; with a price this is today's justify-between. */}
+          <div className="mt-auto">
+            <QuickAddButton service={service} />
           </div>
-          <QuickAddButton service={service} />
         </div>
       </div>
+      {/* SVC-485: "No pros online right now" / "Coming soon" on its own line
+          under the duration, indented to the text column (thumbnail w-16 +
+          gap-3) and running under ADD, so it never has to wrap. */}
+      <TilePrice
+        service={service}
+        show="status"
+        className="-mt-1 block truncate pl-[4.75rem]"
+        statusClassName="text-xs text-muted-foreground"
+      />
+      {/* SVC-484: under the status, same indent, its own tap target. Its own
+          line, not the status row: "Notify me enabled — tap to cancel" next
+          to "No pros online right now" doesn't fit one row on a phone. */}
+      <NotifyMeButton service={service} className="-mt-1 ml-[4.75rem] self-start" />
       <ReviewSnippetLine snippet={service.reviewSnippet} />
     </div>
   );

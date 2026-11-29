@@ -30,7 +30,9 @@ import { categoryIcon, categoryColor } from "@/lib/category-icons";
 import type { Service } from "@/lib/mock-data";
 import { useServiceSheet } from "@/lib/service-sheet-context";
 import { QuickAddButton } from "@/components/service/QuickAddButton";
-import { formatRupees } from "@/lib/currency";
+import { TilePrice } from "@/components/TilePrice";
+import { NotifyMeButton } from "@/components/NotifyMeButton";
+import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
 import { serviceHeroLayoutId } from "@/lib/shared-hero";
 import { ReviewSnippetLine } from "@/components/service/ReviewSnippetLine";
 
@@ -63,7 +65,13 @@ export function ServiceCardCompact({
     (categorySlug ? categoryIcon(categorySlug, categoryIconKey) : undefined);
   const tint = categoryColor(categorySortOrder ?? 0);
 
-  const handleOpen = () => openService(service.id);
+  // SVC-419: every activation (tap, Enter, Space) on an offline or
+  // coming-soon tile sends one event. ADD stops propagation, so it sends its own.
+  const trackComingSoonTap = useTileComingSoonTap(service);
+  const handleOpen = () => {
+    trackComingSoonTap();
+    openService(service.id);
+  };
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -117,12 +125,14 @@ export function ServiceCardCompact({
           <Clock className="h-3 w-3" />
           {service.duration}
         </div>
-        {/* "starting at" because `price` is the cheapest variant, not a fixed
-            charge — the user picks the real one on the detail screen. */}
+        {/* SVC-415: "from ₹X" at the customer's point, or the status, which
+            may wrap to two lines on this narrow card. */}
         <p className="text-xs text-muted-foreground">
-          starting at{" "}
-          <span className="text-sm font-bold text-primary">{formatRupees(service.price)}</span>
+          <TilePrice service={service} priceClassName="text-sm font-bold text-primary" />
         </p>
+        {/* SVC-484: its own line, so the status line above never wraps for it.
+            The enabled label can take two lines on this narrow card. */}
+        <NotifyMeButton service={service} className="self-start" />
       </div>
     </div>
   );

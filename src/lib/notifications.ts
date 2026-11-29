@@ -25,6 +25,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import type { PluginListenerHandle } from "@capacitor/core";
+import { PROVIDER_PRICING_KEY } from "@/hooks/useApi";
 import { PRO_ME_QUERY_KEY } from "@/hooks/usePro";
 import { useAuth } from "@/lib/auth-context";
 import i18n from "@/i18n";
@@ -46,11 +47,25 @@ export type NotificationEvent =
   // SVC-348: to a team Pro whose job went away, so they don't travel to it.
   | "job_cancelled" // the booking was cancelled (by the customer or an admin)
   | "unassigned" // the SP re-picked, released or gave the job back
-  | "kyc_rejected"; // to an SP or a team Pro: an admin rejected their documents (SVC-444)
+  | "kyc_rejected" // to an SP or a team Pro: an admin rejected their documents (SVC-444)
+  | "service_available" // to a consumer: a service they asked to be told about is available (SVC-484)
+  | "variant_added" // to an SP: ops added an option to a service they offer, set its price (SVC-487)
+  | "commission_change"; // to an SP: the commission on an option they price is changing (SVC-486)
 
 export interface NotificationPayload {
   event: NotificationEvent | string;
   booking_id?: string;
+  // SVC-484 service_available: the customer's FIRST due alert, and how many
+  // came due in this push. FCM data values are strings, so count is "1", "3".
+  // SVC-487 variant_added: the service the new option belongs to.
+  service_id?: string;
+  count?: string;
+  // SVC-487 variant_added: the new option itself, whose row is scrolled to.
+  // SVC-486 commission_change: the option whose commission changes.
+  variant_id?: string;
+  // SVC-486 commission_change: the scheduled change (or its cancellation). The
+  // data carries no service name or percent, so nothing shown can quote them.
+  change_id?: string;
   // Future fields land here; unknown keys are ignored.
 }
 
@@ -89,6 +104,32 @@ export function routeForPayload(data: NotificationPayload, role: ViewerRole): st
   if (event === "kyc_rejected") {
     if (role === "provider") return "/provider";
     return role === "consumer" ? "/pro" : null;
+  }
+
+  // About a service, not a booking (SVC-484). One alert → that service's
+  // sheet (the /service/$serviceId stub opens it over Home). Several in one
+  // push ("3 services you asked about…") → Home, where the tiles now show
+  // them. Only a customer asks for alerts.
+  if (event === "service_available") {
+    if (role !== "consumer") return null;
+    const single = data.count === undefined || data.count === "1";
+    return single && data.service_id ? `/service/${data.service_id}` : "/";
+  }
+
+  // A new option on a service the SP offers, with no price from them yet
+  // (SVC-487). Their profile opens that service's Prices panel from the
+  // `pricing` search param, on the new option's row from `variant`. Prices are
+  // per SP, so never a team Pro (whose account is consumer-role); without a
+  // service there is nothing to open.
+  //
+  // A commission change on an option the SP prices (SVC-486, scheduled,
+  // applied at once, or cancelled) opens the same panel on that row, where
+  // the upcoming line says what changes and when.
+  if (event === "variant_added" || event === "commission_change") {
+    if (role !== "provider" || !data.service_id) return null;
+    const params = new URLSearchParams({ pricing: data.service_id });
+    if (data.variant_id) params.set("variant", data.variant_id);
+    return `/provider/profile?${params.toString()}`;
   }
 
   if (!bookingId) return null;
@@ -175,6 +216,41 @@ function refreshAfterKycRejected(queryClient: QueryClient): void {
 }
 
 /**
+ * A service came available (SVC-484): the tile labels and the alert list are
+ * stale. The backend has already cleared its own from-prices cache for the
+ * alert's point; without this the app's 5-minute cache would still say
+ * "Coming soon". Every point, since the push doesn't carry one.
+ */
+function refreshAfterServiceAvailable(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: ["from-prices"] });
+  void queryClient.invalidateQueries({ queryKey: ["service-alerts"] });
+}
+
+/**
+ * A new option was added to a service the SP offers (SVC-487). Their pricing
+ * list is otherwise cached, so the Prices panel the tap opens would lack it.
+ */
+function refreshAfterVariantAdded(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: PROVIDER_PRICING_KEY });
+}
+
+/**
+ * A commission change on an option the SP prices (SVC-486). The pricing list
+ * carries upcoming_commission and the take-home, so it is refetched the same way.
+ */
+function refreshAfterCommissionChange(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: PROVIDER_PRICING_KEY });
+}
+
+/** The per-event refresh a push tap does before routing. */
+function refreshForPushTap(data: NotificationPayload, queryClient: QueryClient): void {
+  if (data.event === "kyc_rejected") refreshAfterKycRejected(queryClient);
+  if (data.event === "service_available") refreshAfterServiceAvailable(queryClient);
+  if (data.event === "variant_added") refreshAfterVariantAdded(queryClient);
+  if (data.event === "commission_change") refreshAfterCommissionChange(queryClient);
+}
+
+/**
  * Whether a foreground-arrival notification should auto-navigate.
  *
  * `new_request` for a provider is time-critical (2-minute accept window) —
@@ -193,13 +269,22 @@ function shouldAutoRouteForeground(data: NotificationPayload, role: ViewerRole):
  */
 export const PUSH_EVENT_PARAM = "push_event";
 export const PUSH_BOOKING_PARAM = "push_booking_id";
+export const PUSH_SERVICE_PARAM = "push_service_id";
+export const PUSH_COUNT_PARAM = "push_count";
+export const PUSH_VARIANT_PARAM = "push_variant_id";
 
 /** The push payload carried in a URL's query string, or null if none. */
 export function readPushLink(search: string): NotificationPayload | null {
   const params = new URLSearchParams(search);
   const event = params.get(PUSH_EVENT_PARAM);
   if (!event) return null;
-  return { event, booking_id: params.get(PUSH_BOOKING_PARAM) ?? undefined };
+  return {
+    event,
+    booking_id: params.get(PUSH_BOOKING_PARAM) ?? undefined,
+    service_id: params.get(PUSH_SERVICE_PARAM) ?? undefined,
+    count: params.get(PUSH_COUNT_PARAM) ?? undefined,
+    variant_id: params.get(PUSH_VARIANT_PARAM) ?? undefined,
+  };
 }
 
 /**
@@ -252,7 +337,7 @@ export function useNotificationRouter(): void {
   useEffect(() => {
     if (!pushLink || handledPushLink.current === pushLink || role === null) return;
     handledPushLink.current = pushLink;
-    if (pushLink.payload.event === "kyc_rejected") refreshAfterKycRejected(queryClient);
+    refreshForPushTap(pushLink.payload, queryClient);
     const target = routeForPayload(pushLink.payload, role);
     if (target) navigate({ to: target, replace: pushLink.replace });
   }, [pushLink, role, navigate, queryClient]);
@@ -288,7 +373,7 @@ export function useNotificationRouter(): void {
         "pushNotificationActionPerformed",
         (action) => {
           const data = action.notification.data as NotificationPayload;
-          if (data.event === "kyc_rejected") refreshAfterKycRejected(queryClient);
+          refreshForPushTap(data, queryClient);
           const target = routeForPayload(data, role);
           if (target) navigate({ to: target });
         },
@@ -337,6 +422,41 @@ export function useNotificationRouter(): void {
             refreshAfterKycRejected(queryClient);
             toast(t("pushToast.kycRejectedTitle"), {
               description: t("pushToast.kycRejectedBody"),
+              action: { label: t("pushToast.open"), onClick: () => navigate({ to: target }) },
+            });
+            return;
+          }
+          // A service came available with the app open (SVC-484): Android shows
+          // nothing in the foreground, so refresh the tiles and the alert list
+          // in place. No navigation, and no toast: the tile itself now says it.
+          if (data.event === "service_available") {
+            refreshAfterServiceAvailable(queryClient);
+            return;
+          }
+          // A new option to price with the app open (SVC-487). Offered, like
+          // "kyc_rejected". The push's own title, but not its body: the data
+          // carries no service name or label, so the toast keeps only the
+          // generic last line.
+          if (data.event === "variant_added") {
+            const target = routeForPayload(data, role);
+            if (!target) return;
+            refreshAfterVariantAdded(queryClient);
+            toast(t("pushToast.variantAddedTitle"), {
+              description: t("pushToast.variantAddedBody"),
+              action: { label: t("pushToast.open"), onClick: () => navigate({ to: target }) },
+            });
+            return;
+          }
+          // A commission change with the app open (SVC-486). Offered, like
+          // "variant_added". The data has no service name or percent, so the
+          // body is generic; the Prices panel shows the detail.
+          // Neutral on purpose: the data has no kind, so a scheduled change, a decrease applied today and a cancellation look the same.
+          if (data.event === "commission_change") {
+            const target = routeForPayload(data, role);
+            if (!target) return;
+            refreshAfterCommissionChange(queryClient);
+            toast(t("pushToast.commissionChangeTitle"), {
+              description: t("pushToast.commissionChangeBody"),
               action: { label: t("pushToast.open"), onClick: () => navigate({ to: target }) },
             });
             return;

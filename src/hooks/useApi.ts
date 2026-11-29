@@ -667,6 +667,83 @@ export const useServiceDetail = (serviceId: string | undefined) => {
   });
 };
 
+export type API_ServiceProvidersResponse = Schema<"ServiceProvidersResponse">;
+export type API_RankedProvider = Schema<"RankedProvider">;
+
+/**
+ * The SPs a customer at (lat, lng) can book this service variant with, best
+ * first (SVC-409 / SVC-416). Already sorted: in-range SPs first, then the
+ * ones `outside_recommended_range` (SVC-482).
+ *
+ * Disabled until all four inputs exist. The sheet resolves the location
+ * asynchronously (saved address, or the device as a fallback), and a request
+ * without lat/lng is a 422.
+ *
+ * The response is a price quote: `ttl_seconds` says how long the backend
+ * honours it (SVC-411). `staleTime` follows it, so re-opening the sheet
+ * inside the window reuses the quote and re-opening after it refetches. The
+ * key carries every input, so another variant or address is its own quote.
+ */
+export const useServiceProviders = (
+  serviceId: string | undefined,
+  variantId: string | undefined,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+) => {
+  const ready = !!serviceId && !!variantId && lat != null && lng != null;
+  return useQuery({
+    enabled: ready,
+    queryKey: ["service-providers", serviceId, variantId, lat, lng],
+    staleTime: (query) => (query.state.data?.ttl_seconds ?? 0) * 1000,
+    queryFn: () => {
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lng: String(lng),
+        variant_id: String(variantId),
+      });
+      return apiFetch<API_ServiceProvidersResponse>(
+        `/services/${serviceId}/providers?${params.toString()}`,
+      );
+    },
+  });
+};
+
+export type API_ServiceFromPrice = Schema<"ServiceFromPrice">;
+
+/**
+ * Round to 4 decimals (~11 m), the backend's own cache granularity. The one
+ * rounding rule for a tile point: the from-prices key and SVC-484's alert PUT
+ * both use it, so an alert is saved at exactly the point the tile priced.
+ */
+export const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
+
+/**
+ * The service tiles' "from ₹X" at a point (SVC-415): one row per ACTIVE
+ * service, `from_price` null when nobody is listable now, `served` false when
+ * nobody covers the point at all.
+ *
+ * Disabled without a point; the tiles then show catalogue prices. The key is
+ * the point rounded to 4 decimals, matching the backend's 10-minute per-point
+ * cache, so two GPS fixes a few metres apart share one request. No
+ * `placeholderData`: while a NEW point loads, the tiles must show the
+ * catalogue fallback, never the previous point's "Coming soon". No retry: a
+ * failure is simply "no data", and the tiles fall back without an error UI.
+ */
+export const useFromPrices = (point: { lat: number; lng: number } | null) => {
+  const lat = point ? round4(point.lat) : null;
+  const lng = point ? round4(point.lng) : null;
+  return useQuery({
+    enabled: lat != null && lng != null,
+    queryKey: ["from-prices", lat, lng],
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    queryFn: () => {
+      const params = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+      return apiFetch<API_ServiceFromPrice[]>(`/services/from-prices?${params.toString()}`);
+    },
+  });
+};
+
 // `enabled` so the root gate can ask "does this user have any address?"
 // without a provider or a logged-out visitor firing the call. Defaults true —
 // every existing caller already knows it wants addresses.
@@ -1547,6 +1624,14 @@ export const useAdminReassignPro = () => {
   });
 };
 
+// The SP's own prices (SVC-412, below). Declared here because a change of
+// subscription invalidates it, and so does a "variant_added" push
+// (SVC-487, notifications.ts).
+export const PROVIDER_PRICING_KEY = ["providerPricing"] as const;
+// The SP's "Market near you" per variant (SVC-413, below); a price save or a
+// subscription change resets it.
+const MARKET_INSIGHTS_KEY = ["marketInsights"] as const;
+
 // --- Provider service subscriptions (SVC-92) ---
 
 // GET /providers/me/services → [{ id, provider_id, service_id }]. We expose just the
@@ -1595,9 +1680,134 @@ export const useToggleProviderService = () => {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["providerServices"] });
+      // A new subscription brings its variants onto the pricing screen
+      // (unpriced); leaving one switches its prices off (SVC-412).
+      queryClient.invalidateQueries({ queryKey: PROVIDER_PRICING_KEY });
+      // Unsubscribing switches every price of the service off, so no variant's
+      // market position can be trusted. Reset, not invalidate: see
+      // useSetVariantPrice.
+      queryClient.resetQueries({ queryKey: MARKET_INSIGHTS_KEY });
     },
   });
 };
+
+// --- The SP's own price per variant (SVC-412) ---
+
+export type API_SpPricingResponse = Schema<"SpPricingResponse">;
+export type API_SpVariantPricing = Schema<"SpVariantPricing">;
+
+// GET /providers/me/pricing → each subscribed active service with its active
+// variants, the SP's price and on/off for each (null until set), the range and
+// the take-home.
+export const useMyPricing = () =>
+  useQuery({
+    queryKey: PROVIDER_PRICING_KEY,
+    queryFn: () => apiFetch<API_SpPricingResponse>("/providers/me/pricing"),
+  });
+
+export interface SetVariantPriceInput {
+  variantId: string;
+  priceAmount?: number;
+  isActive?: boolean;
+}
+
+/** Replace one variant's row in the pricing cache, wherever its service sits. */
+function patchVariant(
+  data: API_SpPricingResponse | undefined,
+  variantId: string,
+  change: (row: API_SpVariantPricing) => API_SpVariantPricing,
+): API_SpPricingResponse | undefined {
+  if (!data) return data;
+  return {
+    services: data.services.map((group) =>
+      group.variants.some((v) => v.variant_id === variantId)
+        ? {
+            ...group,
+            variants: group.variants.map((v) => (v.variant_id === variantId ? change(v) : v)),
+          }
+        : group,
+    ),
+  };
+}
+
+// PATCH /providers/me/pricing/{variant_id} with {price_amount?, is_active?}.
+// Optimistic. The rollback restores only this variant's row, never the whole
+// query, so two rows saving at once can't undo each other. On success the
+// server's row (with its take_home and range flag) replaces the guess.
+export const useSetVariantPrice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ variantId, priceAmount, isActive }: SetVariantPriceInput) =>
+      apiFetch<Schema<"SpVariantPricingUpdateResponse">>(`/providers/me/pricing/${variantId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...(priceAmount !== undefined && { price_amount: priceAmount }),
+          ...(isActive !== undefined && { is_active: isActive }),
+        }),
+      }),
+    onMutate: async ({ variantId, priceAmount, isActive }) => {
+      await queryClient.cancelQueries({ queryKey: PROVIDER_PRICING_KEY });
+      // A market fetch still in flight would read the row from before this save.
+      await queryClient.cancelQueries({ queryKey: [...MARKET_INSIGHTS_KEY, variantId] });
+      const previous = queryClient
+        .getQueryData<API_SpPricingResponse>(PROVIDER_PRICING_KEY)
+        ?.services.flatMap((g) => g.variants)
+        .find((v) => v.variant_id === variantId);
+      queryClient.setQueryData<API_SpPricingResponse>(PROVIDER_PRICING_KEY, (data) =>
+        patchVariant(data, variantId, (row) => ({
+          ...row,
+          price_amount: priceAmount ?? row.price_amount,
+          // As the server does: a variant priced for the first time starts on.
+          is_active:
+            isActive ??
+            (row.price_amount === null && priceAmount !== undefined ? true : row.is_active),
+        })),
+      );
+      return { previous };
+    },
+    onError: (_err, { variantId }, context) => {
+      const previous = context?.previous;
+      if (!previous) return;
+      queryClient.setQueryData<API_SpPricingResponse>(PROVIDER_PRICING_KEY, (data) =>
+        patchVariant(data, variantId, () => previous),
+      );
+    },
+    onSuccess: (saved, { variantId }) => {
+      const { service_id: _serviceId, ...row } = saved;
+      queryClient.setQueryData<API_SpPricingResponse>(PROVIDER_PRICING_KEY, (data) =>
+        patchVariant(data, variantId, () => row),
+      );
+    },
+    // The SP's own price, on/off and so its place in the market have (maybe)
+    // changed. Reset, not invalidate: invalidate keeps showing the cached
+    // position until the refetch lands (SVC-417's lesson), while reset drops it
+    // back to loading, so an open panel shows its Skeleton and refetches and a
+    // closed one starts from scratch. On settle, not on mutate: a refetch
+    // during the PATCH could read the old row. Error too, as a failed save may
+    // still have committed. Not returned: a returned promise would keep the
+    // save pending (the Save spinner) until the market refetch lands.
+    onSettled: (_data, _err, { variantId }) => {
+      void queryClient.resetQueries({ queryKey: [...MARKET_INSIGHTS_KEY, variantId] });
+    },
+  });
+};
+
+// --- The SP's market near it, per variant (SVC-413) ---
+
+export type API_MarketInsights = Schema<"MarketInsightsResponse">;
+
+// GET /providers/me/market-insights?service_variant_id= → how many SPs in the
+// SP's area price this variant, their min / median / max, and the SP's third.
+// `enabled` is the panel being open: nothing is fetched for a closed panel.
+export const useMarketInsights = (variantId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...MARKET_INSIGHTS_KEY, variantId],
+    queryFn: () =>
+      apiFetch<API_MarketInsights>(
+        `/providers/me/market-insights?service_variant_id=${encodeURIComponent(variantId)}`,
+      ),
+    enabled,
+  });
 
 // --- Provider onboarding (SVC-93) ---
 

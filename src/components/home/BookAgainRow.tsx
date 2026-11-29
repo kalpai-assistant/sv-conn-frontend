@@ -13,13 +13,15 @@ import { useMemo } from "react";
 import { Repeat } from "lucide-react";
 import { useBookings } from "@/hooks/useApi";
 import { useServiceSheet } from "@/lib/service-sheet-context";
-import { formatRupees } from "@/lib/currency";
+import { TilePrice } from "@/components/TilePrice";
+import { NotifyMeButton } from "@/components/NotifyMeButton";
+import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
+import type { Service } from "@/lib/mock-data";
 
 const MAX_CARDS = 8;
 
 export function BookAgainRow() {
   const { data: bookings } = useBookings();
-  const { openService } = useServiceSheet();
 
   // Reduce to unique services from completed bookings, preserving order so
   // the most recently completed sits first. Using a Map keyed by service.id
@@ -45,21 +47,61 @@ export function BookAgainRow() {
       </h2>
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pl-4 scrollbar-none">
         {services.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => openService(s.id)}
-            className="flex w-40 shrink-0 snap-start flex-col justify-between rounded-2xl border border-border bg-card p-3 text-left"
-          >
-            <div>
-              <p className="line-clamp-2 text-sm font-semibold text-foreground">{s.name}</p>
-              {s.duration && <p className="mt-1 text-[11px] text-muted-foreground">{s.duration}</p>}
-            </div>
-            <p className="mt-3 text-sm font-bold text-primary">{formatRupees(s.price)}</p>
-          </button>
+          <BookAgainCard key={s.id} service={s} />
         ))}
         <div className="w-4 shrink-0" aria-hidden />
       </div>
     </section>
+  );
+}
+
+/**
+ * One card. Its own component so it can hold the SVC-419 tap hook.
+ *
+ * A `div role="button"`, as in ServiceCard, not a `<button>`: SVC-484's
+ * Notify me is a button of its own inside the card, and a button can't hold
+ * one. Enter / Space open it like a click.
+ */
+function BookAgainCard({ service: s }: { service: Service }) {
+  const { openService } = useServiceSheet();
+  const trackComingSoonTap = useTileComingSoonTap(s);
+  const handleOpen = () => {
+    trackComingSoonTap();
+    openService(s.id);
+  };
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleOpen();
+    }
+  };
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={handleOpen}
+      onKeyDown={handleKeyDown}
+      className="flex w-40 shrink-0 cursor-pointer snap-start flex-col justify-between rounded-2xl border border-border bg-card p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <div>
+        <p className="line-clamp-2 text-sm font-semibold text-foreground">{s.name}</p>
+        {s.duration && <p className="mt-1 text-[11px] text-muted-foreground">{s.duration}</p>}
+      </div>
+      {/* SVC-415: `s` is the catalogue service (mapBooking's
+          catalogueSrv), so this is today's price, not the past booking's. */}
+      {/* One block, so justify-between keeps the price at the bottom. */}
+      <div className="mt-3 flex flex-col items-start gap-1.5">
+        <p>
+          <TilePrice
+            service={s}
+            labelClassName="text-xs text-muted-foreground"
+            priceClassName="text-sm font-bold text-primary"
+            statusClassName="text-xs font-medium text-muted-foreground"
+          />
+        </p>
+        {/* SVC-484: its own line; the enabled label can take two. */}
+        <NotifyMeButton service={s} />
+      </div>
+    </div>
   );
 }

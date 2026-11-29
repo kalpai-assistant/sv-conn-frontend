@@ -344,7 +344,9 @@
     "team": "My Team",
     "teamCount_one": "{{count}} member besides you",
     "teamCount_other": "{{count}} members besides you",
-    "teamNone": "Invite people who work with you"
+    "teamNone": "Invite people who work with you",
+    "email": "Email",
+    "emailNone": "Not added"
   },
   "location": {
     "back": "Back",
@@ -395,8 +397,56 @@
     "search": "Search services",
     "clear": "Clear search",
     "allCategories": "All categories",
-    "from": "from {{amount}}",
-    "payoutNotSet": "Payout not set",
+    "yourPriceFrom": "Your price from {{amount}}",
+    "setPrices": "Set your prices",
+    "platformFrom": "Platform price from {{amount}}",
+    "pricing": {
+      "toggle": "Prices",
+      "loadFailed": "Couldn’t load your prices.",
+      "noVariants": "This service has no options to price right now.",
+      "platformPrice": "Platform price {{amount}}",
+      "recommended": "recommended {{low}} – {{high}}",
+      "yourPrice": "Your price",
+      "priceFor": "Your price for {{label}}",
+      "save": "Save",
+      "setYourPrice": "Set your price",
+      "usePlatformPrice": "Use platform price {{amount}}",
+      "invalid": "Enter a price above ₹0, with at most 2 decimals.",
+      "youReceive": "You receive {{amount}}",
+      "breakdown": "(after {{commission}} commission + {{gst}} GST)",
+      "outsideRange": "Outside recommended range",
+      "offer": "Offer {{label}}",
+      "saveFailed": "Couldn’t save this price.",
+      "confirmTitle": "Outside the recommended range",
+      "confirmBody": "{{price}} is outside the recommended range of {{low}} – {{high}}. You’ll be listed below service providers whose price is inside it.",
+      "confirmSave": "Save anyway",
+      "cancel": "Cancel",
+      "unit": {
+        "perVisit": "/ visit",
+        "perSqft": "/ sq ft",
+        "perHour": "/ hour",
+        "perItem": "/ item"
+      },
+      "market": {
+        "toggle": "Market near you",
+        "loadFailed": "Couldn’t load market data.",
+        "insufficient": "Not enough service providers in your area yet to show market data.",
+        "count_one": "{{count}} service provider in your area",
+        "count_other": "{{count}} service providers in your area",
+        "figures": "Lowest {{min}} · Median {{median}} · Highest {{max}}",
+        "bucket": {
+          "lower": "You’re in the lower third of prices.",
+          "middle": "You’re in the middle third of prices.",
+          "upper": "You’re in the upper third of prices."
+        },
+        "setPrice": "Set a price to see where you stand.",
+        "switchOn": "Switch this price on to see where you stand.",
+        "footnote": "Other service providers’ prices update every hour.",
+        "legendYou": "You",
+        "legendMedian": "Median"
+      },
+      "upcomingCommission": "Commission changes to {{pct}}% from {{date}}"
+    },
     "noMatch": "No services match “{{query}}”.",
     "noActive": "No active services in this category."
   },
@@ -499,5 +549,23 @@
   },
   "inviteShare": {
     "message": "You're invited to join my team on Eazyserv. Your invite code is {{code}} (valid for 7 days)."
+  },
+  "emailNudge": {
+    "title": "Add your email",
+    "body": "Add your email to get pricing notices by email",
+    "add": "Add",
+    "notNow": "Not now"
+  },
+  "emailForm": {
+    "title": "Your email",
+    "description": "Pricing notices, such as a change in commission, also come here.",
+    "label": "Email",
+    "placeholder": "name@example.com",
+    "clearHint": "Leave it empty to remove your email.",
+    "save": "Save",
+    "saved": "Email saved",
+    "removed": "Email removed",
+    "invalid": "Enter a valid email address",
+    "failed": "Couldn't save your email. Try again."
   }
 }
