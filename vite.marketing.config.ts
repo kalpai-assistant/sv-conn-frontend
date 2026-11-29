@@ -40,6 +40,7 @@ const ROUTES: readonly string[] = [
   "/download",
   "/blog",
   ...POST_META.map((p) => `/blog/${p.slug}`),
+  "/status",
 ];
 
 /**

@@ -41,6 +41,12 @@ const DownloadPage = lazy(() =>
 const BlogIndex = lazy(() => import("./blog/BlogIndex").then((m) => ({ default: m.BlogIndex })));
 const BlogPost = lazy(() => import("./blog/BlogPost").then((m) => ({ default: m.BlogPost })));
 
+// Status page is lazy for the same reason as /blog — the homepage
+// shouldn't pay for surfaces most visitors never land on.
+const StatusPage = lazy(() =>
+  import("./status/StatusPage").then((m) => ({ default: m.StatusPage })),
+);
+
 // Mirrors the FOUC shell in index.marketing.html so a slow /download
 // chunk fetch shows the same brand background as the initial paint, not
 // a white flash. Uses CSS custom properties directly (no hardcoded
@@ -77,6 +83,7 @@ function App() {
   // real not-found view carrying `noindex`.
   const isDownload = path === "/download" || path === "/download/";
   const isBlogIndex = path === "/blog" || path === "/blog/";
+  const isStatus = path === "/status" || path === "/status/";
   // Blog post slug extraction: any path matching `/blog/<slug>` (with or
   // without a trailing slash, no further segments). Trailing `.html` is
   // allowed because vite.marketing.config.ts emits `<slug>.html` per route
@@ -119,6 +126,12 @@ function App() {
     return (
       <Suspense fallback={<DownloadFallback />}>
         <BlogIndex />
+      </Suspense>
+    );
+  if (isStatus)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <StatusPage />
       </Suspense>
     );
   if (isHome) return <MarketingHome />;

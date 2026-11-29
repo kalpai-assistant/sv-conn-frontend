@@ -55,6 +55,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "Honest updates, mistakes, and the occasional win as we build a home-services marketplace for Pune.",
     canonicalPath: "/blog",
   },
+  "/status": {
+    title: "System status — EazyServ",
+    description:
+      "What's working and what isn't on EazyServ. We post incidents here, even partial ones.",
+    canonicalPath: "/status",
+  },
 };
 
 export const NOT_FOUND_META: RouteMeta = {
@@ -83,6 +89,7 @@ export function buildRouteMeta(pathname: string): RouteMeta {
   }
   if (path === "/download" || path === "/download/") return ROUTE_META["/download"];
   if (path === "/blog" || path === "/blog/") return ROUTE_META["/blog"];
+  if (path === "/status" || path === "/status/") return ROUTE_META["/status"];
 
   const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
   const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "index" ? blogSlugMatch[1] : null;
