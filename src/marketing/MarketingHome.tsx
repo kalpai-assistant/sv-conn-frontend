@@ -1613,6 +1613,7 @@ function Footer() {
           <FooterColumn
             title="Legal"
             links={[
+              ["Status", "/status"],
               ["Privacy", PRIVACY_URL],
               ["Terms", TERMS_URL],
               ["Refund", REFUND_URL],
