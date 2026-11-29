@@ -14,6 +14,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (opts: unknown) => opts,
   Link: ({ children }: React.PropsWithChildren) => <a>{children}</a>,
   useNavigate: () => vi.fn(),
+  useSearch: () => ({}),
 }));
 vi.mock("@/components/DeleteAccountButton", () => ({
   DeleteAccountButton: (props: Record<string, unknown>) => {
@@ -24,6 +25,7 @@ vi.mock("@/components/DeleteAccountButton", () => ({
 vi.mock("@/components/LogoutButton", () => ({ LogoutButton: () => <button>Logout</button> }));
 vi.mock("@/components/BackButton", () => ({ BackButton: () => null }));
 vi.mock("@/components/NotificationsRow", () => ({ NotificationsRow: () => null }));
+vi.mock("@/hooks/useServiceAlerts", () => ({ useServiceAlerts: () => ({ data: [] }) }));
 vi.mock("@/components/AddAddressSheet", () => ({ AddAddressSheet: () => null }));
 vi.mock("@/components/provider/BusinessSection", () => ({ BusinessSection: () => null }));
 vi.mock("@/components/provider/ServicesPicker", () => ({ ServicesPicker: () => null }));

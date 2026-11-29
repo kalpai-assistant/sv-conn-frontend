@@ -12,6 +12,7 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
 import { CategorySheetProvider } from "@/lib/category-sheet-context";
 import { ServiceSheetProvider } from "@/lib/service-sheet-context";
+import { ProSelectionProvider } from "@/lib/pro-selection-context";
 import { useNotificationRouter } from "@/lib/notifications";
 import { useFcmRegistration } from "@/lib/fcm";
 import { useAddresses, useBookings, useProviderProfile } from "@/hooks/useApi";
@@ -43,6 +44,7 @@ import { AuthFlow } from "@/components/AuthFlow";
 import { ConsumerLocationGate, ProviderLocationGate } from "@/components/LocationGateHost";
 import { useLocationConfirmed } from "@/hooks/useLocationConfirmed";
 import { useLocationAvailability } from "@/hooks/useLocationAvailability";
+import { useLaunchFixRefresh } from "@/hooks/useTilePoint";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useEdgeSwipeBack } from "@/hooks/useEdgeSwipeBack";
 import { readSelectedAddressCache } from "@/hooks/useSelectedAddress";
@@ -576,8 +578,17 @@ function AppGate({ children }: { children: React.ReactNode }) {
           only while i18n_enabled. Here, in the app shell, so it never stacks
           on a gate; the rules are in `shouldAskLanguage`. */}
       <FirstRunLanguagePrompt />
+      {/* SVC-415: refreshes the tiles' launch fix on resume. Its own component
+          so its address read only runs for a signed-in consumer. */}
+      {isConsumer && <LaunchFixRefresh />}
     </div>
   );
+}
+
+/** Mounts `useLaunchFixRefresh`; renders nothing. */
+function LaunchFixRefresh() {
+  useLaunchFixRefresh();
+  return null;
 }
 
 function RootComponent() {
@@ -609,31 +620,36 @@ function RootComponent() {
                 /service/{id}) can safely open its sheet before the
                 splash lifts. */}
               <CategorySheetProvider>
-                <ServiceSheetProvider>
-                  {/* SplashGate is the outermost UI concern: the animated
+                {/* SVC-416: the pro-selection sheet. Wraps ServiceSheetProvider
+                  because ServiceSheet opens it, and renders after it so it
+                  stacks on top. */}
+                <ProSelectionProvider>
+                  <ServiceSheetProvider>
+                    {/* SplashGate is the outermost UI concern: the animated
                     launch splash covers everything for ~2s on cold app
                     open, then swaps in the app shell. Sits inside all the
                     providers so the app underneath is fully hydrated by
                     the time the splash lifts. */}
-                  <SplashGate>
-                    {/* SVC-162: version-check nudge/block overlays. Wraps
+                    <SplashGate>
+                      {/* SVC-162: version-check nudge/block overlays. Wraps
                       the whole tree so the block state can cover
                       everything below it. */}
-                    <AppVersionGate>
-                      <AppGate>
-                        <Outlet />
-                        <BottomNav />
-                        <CartFab />
-                      </AppGate>
-                      {/* SVC-69: full-screen overlay for an incoming
+                      <AppVersionGate>
+                        <AppGate>
+                          <Outlet />
+                          <BottomNav />
+                          <CartFab />
+                        </AppGate>
+                        {/* SVC-69: full-screen overlay for an incoming
                         broadcast job. Sits outside AppGate so it can
                         cover the whole shell; renders nothing unless a
                         booking id is supplied. */}
-                      <IncomingRequestHost />
-                      <Toaster />
-                    </AppVersionGate>
-                  </SplashGate>
-                </ServiceSheetProvider>
+                        <IncomingRequestHost />
+                        <Toaster />
+                      </AppVersionGate>
+                    </SplashGate>
+                  </ServiceSheetProvider>
+                </ProSelectionProvider>
               </CategorySheetProvider>
             </CartProvider>
           </LanguageProvider>

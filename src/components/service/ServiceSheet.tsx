@@ -10,6 +10,11 @@
  * taps used to be ambiguous ("did I open the service or add it?"); a card is
  * now purely a preview trigger, and the button in here is the commit.
  *
+ * SVC-416: the button opens the pro-selection sheet for the picked variant,
+ * and the line lands when an SP is picked there. This sheet stays open
+ * underneath and turns its CTA into "Added to your cart / Go to cart". A
+ * dismissed pro sheet leaves it as it was.
+ *
  * SVC-292 layers the three related-services sections below the trust
  * statements: "You might also like" (cross-domain hook rail), "Add these
  * too" (obvious same-context upsell rail), "More like this" (similar
@@ -34,11 +39,13 @@ import { Badge } from "@/components/ui/badge";
 import { ServiceSheetSkeleton } from "@/components/skeletons/ServiceSheetSkeleton";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import { useDragDismiss } from "@/hooks/useDragDismiss";
+import { useTileState } from "@/hooks/useTileState";
+import { defaultVariantId } from "@/lib/tile-price-state";
 import { pushBackInterceptor } from "@/lib/back-interceptor";
-import { hapticImpactLight } from "@/lib/haptics";
 import { useCategories, useServices, useServiceDetail } from "@/hooks/useApi";
 import type { UI_RelatedServiceEntry } from "@/hooks/useApi";
 import { useCart } from "@/lib/cart-context";
+import { useProSelection } from "@/lib/pro-selection-context";
 import type { Service } from "@/lib/mock-data";
 import { VariantPicker } from "@/components/service/VariantPicker";
 import { ServiceBanner } from "@/components/service/ServiceBanner";
@@ -50,7 +57,8 @@ import { ReviewSnippetsSection } from "@/components/service/ReviewSnippetsSectio
 import { ErrorState } from "@/components/ErrorState";
 import { ServiceCard } from "@/components/ServiceCard";
 import { ServiceCardCompact } from "@/components/home/ServiceCardCompact";
-import { formatRupees } from "@/lib/currency";
+import { TilePrice } from "@/components/TilePrice";
+import { NotifyMeButton } from "@/components/NotifyMeButton";
 import { ServiceDescription } from "@/components/service/ServiceDescription";
 
 interface ServiceSheetProps {
@@ -68,6 +76,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   const related = detail?.related;
   const service = services?.find((s) => s.id === serviceId);
   const cart = useCart();
+  const { openProSelection } = useProSelection();
 
   // Undefined until the catalogue resolves, then defaulted to the first
   // variant in render. Deliberately not seeded from `service` in an effect:
@@ -99,9 +108,14 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   );
 
   const variants = service?.variants ?? [];
-  // Match the backend fallback — a user who never touches the picker gets
-  // exactly what they were getting before, at the price the sheet shows them.
-  const selectedVariant = variants.find((v) => v.id === selectedVariantId) ?? variants[0];
+  // SVC-496: the header's own from-prices row (same point, same query as
+  // TilePrice), so the option rows and the header come from one response.
+  const { row: fromPrices } = useTileState(service ?? { id: serviceId, price: 0 });
+  // The pick while it's still selectable, else the first option a pro prices,
+  // else the first option. Recomputed each render, so a greyed first option
+  // stops being the default as soon as from-prices arrives.
+  const defaultId = defaultVariantId(variants, selectedVariantId, fromPrices);
+  const selectedVariant = variants.find((v) => v.id === defaultId) ?? variants[0];
 
   // Cart holds at most one line per service (uix_booking_item_service). Three
   // CTA states: not added, added with THIS variant, added with a different one.
@@ -109,15 +123,16 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   const inCart = !!cartLine && cartLine.variantId === selectedVariant?.id;
   const inCartAsOtherVariant = !!cartLine && cartLine.variantId !== selectedVariant?.id;
 
-  const ctaPrice = selectedVariant?.price ?? service?.price ?? 0;
-
-  const handleAddToCart = () => {
-    if (!service) return;
-    cart.add(service, 1, selectedVariant?.id);
-    // SVC-398: single Light tap confirming the line landed. Fired here, not
-    // in cart-context's `add`, because `addMany` (SVC-347 bulk prefill) runs
-    // through the same reducer and must not buzz once per restored line.
-    hapticImpactLight();
+  // SVC-416: no price on the CTA. The customer pays the price of the SP they
+  // pick, not the variant's platform price, so a ₹ here would be wrong the
+  // moment they pick (the bait-and-switch SVC-415 warns about). The option
+  // rows above show each option's own "from ₹X" from the pros (SVC-496), and
+  // fall back to the platform price only when from-prices has no row.
+  //
+  // The SVC-398 haptic moved into the pro sheet, where the line lands.
+  const handleChoosePro = () => {
+    if (!service || !selectedVariant) return;
+    openProSelection(service, selectedVariant.id);
   };
 
   const handleGoToCart = () => {
@@ -254,12 +269,20 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                       <Clock className="h-4 w-4" />
                       {selectedVariant?.duration ?? service.duration}
                     </div>
-                    <span className="text-xl font-bold text-primary">
-                      {variants.length > 1 && (
-                        <span className="mr-1 text-xs font-medium text-muted-foreground">from</span>
-                      )}
-                      {formatRupees(service.price)}
-                    </span>
+                    {/* SVC-415: always "from" now — even a single variant's
+                        price depends on the pro chosen in the marketplace. */}
+                    <TilePrice
+                      service={service}
+                      className="text-right"
+                      labelClassName="text-xs font-medium text-muted-foreground"
+                      priceClassName="text-xl font-bold text-primary"
+                      statusClassName="text-sm font-medium text-muted-foreground"
+                    />
+                  </div>
+                  {/* SVC-484: under the status, right-aligned with it. Empty (and
+                      hidden) on a priced service. */}
+                  <div className="mt-2 flex justify-end empty:hidden">
+                    <NotifyMeButton service={service} />
                   </div>
                 </div>
               </div>
@@ -269,6 +292,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                   variants={variants}
                   selectedId={selectedVariant?.id}
                   onSelect={setSelectedVariantId}
+                  fromPrices={fromPrices}
                 />
               )}
 
@@ -336,13 +360,15 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
               ) : (
                 <button
                   type="button"
-                  onClick={handleAddToCart}
-                  className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground"
+                  onClick={handleChoosePro}
+                  // A service with no priced variant has nothing to rank SPs
+                  // for (the backend lists nobody), so there is no pick to make.
+                  disabled={!selectedVariant}
+                  className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
                 >
-                  {/* "Update" not "Add" when the service is already in the cart
-                      under another variant — tapping replaces the choice, it
-                      does not add a second line. */}
-                  {inCartAsOtherVariant ? "Update to" : "Add to cart ·"} {formatRupees(ctaPrice)}
+                  {/* Already in the cart under another variant: picking replaces
+                      that line's option and SP, it does not add a second line. */}
+                  {inCartAsOtherVariant ? "Choose a pro for this option" : "Choose a pro"}
                 </button>
               )}
             </div>

@@ -234,6 +234,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/service-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Service Alerts
+         * @description The caller's open "Notify me" alerts, newest first. Notified,
+         *     cancelled and expired ones aren't listed.
+         */
+        get: operations["list_service_alerts_api_v1_users_me_service_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/service-alerts/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Service Alert
+         * @description Ask to be told when this service is available at this point ("Notify me").
+         *
+         *     The server picks ``kind`` from the tile's state there now: ``coming_soon``
+         *     when nobody serves it, ``no_pros_online`` when it's served but nobody is
+         *     listable. 409 ``SERVICE_ALREADY_AVAILABLE`` when the tile would already
+         *     show a price; 404 ``SERVICE_NOT_FOUND`` for an unknown or inactive service.
+         *
+         *     One open alert per service: calling it again (say from another address)
+         *     moves it to the new point and restarts the 45 days. It pushes once, between
+         *     08:00 and 22:00 IST.
+         */
+        put: operations["put_service_alert_api_v1_users_me_service_alerts__service_id__put"];
+        post?: never;
+        /**
+         * Cancel Service Alert
+         * @description Cancel the caller's open alert for this service. 204 even if there is
+         *     none (idempotent).
+         */
+        delete: operations["cancel_service_alert_api_v1_users_me_service_alerts__service_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/addresses": {
         parameters: {
             query?: never;
@@ -628,6 +683,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/me/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Pricing
+         * @description The SP's price, on/off, recommended range and take-home for every active
+         *     variant of every active service it subscribes to.
+         */
+        get: operations["get_my_pricing_api_v1_providers_me_pricing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/me/pricing/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set My Price
+         * @description Set the SP's price for one variant, switch it on or off, or both. A price
+         *     outside the recommended range is saved and flagged, never refused.
+         */
+        patch: operations["set_my_price_api_v1_providers_me_pricing__variant_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/providers/me/market-insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get My Market Insights
+         * @description Where the SP's price for one variant sits among the SPs whose areas
+         *     overlap its own (SVC-413): aggregates only, none below 3 SPs. The SP's own
+         *     price is always fresh; the others' can be up to an hour old.
+         */
+        get: operations["get_my_market_insights_api_v1_providers_me_market_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/me/kyc": {
         parameters: {
             query?: never;
@@ -845,6 +964,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/services/from-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Service From Prices
+         * @description The service tiles' "from ₹X" for a customer at (lat, lng) (SVC-415), one
+         *     entry per ACTIVE service, in one request.
+         *
+         *     - ``from_price``: the lowest price among the SPs the "pick your SP" sheet
+         *       could list right now (in-range prices first; the lowest out-of-range one
+         *       only when the service has no in-range price), or null when nobody is
+         *       listable now.
+         *     - ``served``: some SP covers this point with an active price, online or
+         *       not. Null ``from_price`` + ``served`` = "No pros online right now";
+         *       not ``served`` = "Coming soon".
+         *     - ``variants`` (SVC-496): every active variant, in sort_order, with its own
+         *       ``from_price`` by the same rule (its lowest in-range price, else its
+         *       lowest), or null when nobody listable prices it: grey that option out.
+         *       ``outside_recommended_range`` is true when that value is the lowest
+         *       out-of-range price because no listable SP is in range for the option.
+         *       The header uses the service ``from_price``, not the lowest variant: an
+         *       in-range price wins over another variant's cheaper out-of-range one.
+         *
+         *     A service_id missing from the list is an inactive service: show its
+         *     catalogue price. Cached per point (lat/lng to 4 decimals) for 10 minutes.
+         *     Needs a login, like the sheet.
+         */
+        get: operations["service_from_prices_api_v1_services_from_prices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/services/{service_id}": {
         parameters: {
             query?: never;
@@ -877,6 +1036,38 @@ export interface paths {
          * @description Admin or ops: update a catalog service.
          */
         patch: operations["update_service_api_v1_services__service_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/services/{service_id}/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rank Service Providers
+         * @description The SPs a customer at (lat, lng) can book this service with, best first
+         *     (SVC-409): the ones dispatch would offer it to that have an active price
+         *     for the variant, each with its price, signals, score and up to three "why"
+         *     chips.
+         *
+         *     Prices are per variant (SVC-480): ``variant_id``, else the service's first
+         *     active variant, the one a booking without a variant is billed for. A service
+         *     whose variants are all switched off has no variant to price, so it lists
+         *     nobody.
+         *
+         *     Needs a login, unlike the catalog: each row's distance is measured from the
+         *     SP's service-area centre. 404 for an unknown or inactive service, and for a
+         *     ``variant_id`` that isn't an active variant of this service.
+         */
+        get: operations["rank_service_providers_api_v1_services__service_id__providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/bookings/": {
@@ -1510,6 +1701,29 @@ export interface paths {
          *     stale discount can't over-apply.
          */
         post: operations["validate_coupon_api_v1_coupons_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Event
+         * @description Store one marketplace event. 422 for a name the app may not send, a field
+         *     the event doesn't declare, a value out of bounds, or an id that names no row
+         *     (``ANALYTICS_UNKNOWN_REFERENCE``, nothing stored). A repeated ``event_id``
+         *     stores nothing and is still 204.
+         */
+        post: operations["ingest_event_api_v1_analytics_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2798,6 +3012,471 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/services/{service_id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Variant
+         * @description A new active variant: label, price and commission percent, optionally
+         *     duration and sort order. GST is copied from the service's first variant.
+         *     409 ``VARIANT_LABEL_TAKEN`` if the service has that label in any case. The
+         *     service's base_price then follows its cheapest active variant.
+         */
+        post: operations["create_variant_api_v1_admin_catalog_services__service_id__variants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Variant
+         * @description Change label, price, commission percent, duration or sort order. A price
+         *     on its own keeps the commission percent. Raising the percent is always a 409
+         *     ``COMMISSION_INCREASE_NEEDS_NOTICE``: schedule it with ``POST
+         *     .../commission-changes`` (SVC-486; ``confirm`` is ignored). A lower percent
+         *     applies at once and the SPs pricing the option get a notice. Any change of
+         *     percent while a change is scheduled is a 409 ``COMMISSION_CHANGE_SCHEDULED``.
+         *     SP prices and existing bookings are not touched. A save that changes nothing
+         *     is a 200 with no audit row.
+         */
+        patch: operations["update_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}/commission-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Schedule Commission Change
+         * @description Schedule a new commission percent from ``effective_from`` (00:00 IST)
+         *     (SVC-486). An increase needs that date at least 14 days after today (IST),
+         *     else 422 ``CATALOG_INVALID`` on ``effective_from``. A decrease dated today
+         *     applies at once. 409 ``COMMISSION_CHANGE_SCHEDULED`` while another one is
+         *     scheduled. Every SP with an active price on the option gets a push, an
+         *     email (when they have one) and an SMS. Each one is recorded.
+         */
+        post: operations["schedule_commission_change_api_v1_admin_catalog_services__service_id__variants__variant_id__commission_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}/commission-changes/{change_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Commission Change
+         * @description Cancel a scheduled commission change (SVC-486). 409
+         *     ``COMMISSION_CHANGE_NOT_SCHEDULED`` once it has applied or been cancelled.
+         *     The SPs who were told get a cancellation push and email.
+         */
+        post: operations["cancel_commission_change_api_v1_admin_catalog_services__service_id__variants__variant_id__commission_changes__change_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Variant
+         * @description Switch a variant off: it can't be booked and drops out of the SP lists.
+         *     409 ``LAST_ACTIVE_VARIANT`` for the service's last active one. Already off:
+         *     200, no audit row.
+         */
+        post: operations["deactivate_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate Variant
+         * @description Switch a variant back on, with the SP prices it had. Already on: 200, no
+         *     audit row.
+         */
+        post: operations["activate_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/services/{service_id}/variants/{variant_id}/price-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Variant Price Impact
+         * @description For the confirm dialog: how many SPs price this variant, and how many sit
+         *     outside the recommended range now and at ``base_price``. Read-only.
+         */
+        get: operations["variant_price_impact_api_v1_admin_catalog_services__service_id__variants__variant_id__price_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Disputes
+         * @description Every dispute, newest first. A datetime with no offset is read as UTC.
+         */
+        get: operations["list_disputes_api_v1_admin_disputes_get"];
+        put?: never;
+        /**
+         * Create Dispute
+         * @description Log a dispute on the customer's behalf. 409 ``DISPUTE_BOOKING_NOT_FINISHED``
+         *     unless the booking is completed or cancelled; 409 ``DISPUTE_ALREADY_OPEN``
+         *     (``details.dispute_id``) if one is RAISED or IN_REVIEW.
+         */
+        post: operations["create_dispute_api_v1_admin_disputes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Booking Disputes
+         * @description A booking's dispute page: the booking, what is left to refund, its open
+         *     dispute and every earlier one. 200 with no disputes too, so support can see
+         *     the booking before logging one. 404 ``BOOKING_NOT_FOUND``.
+         */
+        get: operations["get_booking_disputes_api_v1_admin_disputes_bookings__booking_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{dispute_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Dispute
+         * @description Pick up a RAISED dispute (→ IN_REVIEW). Optional: resolve works from either.
+         *     409 ``DISPUTE_INVALID_STATE`` otherwise.
+         */
+        post: operations["review_dispute_api_v1_admin_disputes__dispute_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{dispute_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Dispute
+         * @description Settle the dispute. An online refund goes to Razorpay before anything is
+         *     saved and the dispute stays RESOLVED until ``refund.processed`` closes it. A
+         *     cash refund is a record of money paid outside the app, and it and NO_REFUND
+         *     close at once. The customer gets a push after the commit.
+         *
+         *     * 409 ``DISPUTE_INVALID_STATE`` (already resolved), ``NOTHING_TO_REFUND``.
+         *     * 422 ``DISPUTE_INVALID`` (``details.field``; ``details.refundable`` for an
+         *       amount over what is left).
+         *     * 403 ``REFUND_OVER_SUPPORT_LIMIT`` (``details.limit``).
+         *     * 422 ``REFUND_REJECTED`` (``details.razorpay_error``): Razorpay said no.
+         *     * 502 ``REFUND_GATEWAY_ERROR``: no answer. A retry is safe; it finds a
+         *       refund already made for this dispute instead of refunding twice.
+         */
+        post: operations["resolve_dispute_api_v1_admin_disputes__dispute_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics Overview */
+        get: operations["analytics_overview_api_v1_admin_analytics_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics Supply */
+        get: operations["analytics_supply_api_v1_admin_analytics_supply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support Lookup
+         * @description One search box. The input is tried as every type it fits, and each one is
+         *     searched:
+         *
+         *     * **phone**: digits with optional spaces, dashes, brackets and a +91 / 91 / 0
+         *       prefix, 10 digits after that → customers, SPs and team Pros with that
+         *       number;
+         *     * **booking_id**: a full uuid → that booking. **booking_id_suffix**: exactly
+         *       6 hex characters → bookings whose id ends with them;
+         *     * **name**: anything with a letter (not a full uuid) → SPs whose name or
+         *       business name contains every word.
+         *
+         *     "facade" is both a suffix and a name, so both run: ``interpreted_as`` lists
+         *     what was searched, and results come back grouped by kind. At most 20 per
+         *     kind; ``truncated`` names a kind that had more.
+         */
+        get: operations["support_lookup_api_v1_admin_support_lookup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support/customers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support Customer
+         * @description A customer's profile, lifetime numbers and last 10 bookings, newest first.
+         *     Deleted accounts too (``deleted_at`` set). See ``CustomerProfile`` for what
+         *     lifetime spend counts.
+         */
+        get: operations["support_customer_api_v1_admin_support_customers__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{booking_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Support Notes
+         * @description Support's notes and "contacted" marks on a booking, newest first, each
+         *     with its author.
+         */
+        get: operations["list_support_notes_api_v1_admin_bookings__booking_id__notes_get"];
+        put?: never;
+        /**
+         * Add Support Note
+         * @description Add a note. Notes are append-only: there is no edit or delete. 422
+         *     ``NOTE_EMPTY`` for only whitespace. Audited as ``booking.note_add``.
+         */
+        post: operations["add_support_note_api_v1_admin_bookings__booking_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{booking_id}/contacted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Contacted
+         * @description Record that support contacted the customer. Text is optional. Audited as
+         *     ``booking.contacted``.
+         */
+        post: operations["mark_contacted_api_v1_admin_bookings__booking_id__contacted_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{booking_id}/retry-dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Dispatch
+         * @description Offer a waiting booking to providers again: the same broadcast a new
+         *     booking gets, with a fresh offer window. No body. SPs who already declined
+         *     it aren't asked again. The customer isn't notified. Audited as
+         *     ``booking.retry_dispatch``.
+         */
+        post: operations["retry_dispatch_api_v1_admin_bookings__booking_id__retry_dispatch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{booking_id}/eligible-pros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eligible Pros
+         * @description The booking's SP's active Pros, and for each whether a reassign would be
+         *     accepted (``refusal_code`` is the 409 it would get).
+         */
+        get: operations["eligible_pros_api_v1_admin_bookings__booking_id__eligible_pros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/bookings/{booking_id}/reassign-pro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reassign Pro
+         * @description Give an accepted booking to another Pro of the same SP, by the same rules
+         *     as the SP's own re-pick. The new team Pro is pushed, and so is the old one.
+         *     The SP and the customer are not. The same Pro again is a 200 with no
+         *     change. Audited as ``booking.reassign_pro``. Returns the admin booking
+         *     detail.
+         */
+        post: operations["reassign_pro_api_v1_admin_bookings__booking_id__reassign_pro_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/downloads/sms-link": {
         parameters: {
             query?: never;
@@ -2914,6 +3593,45 @@ export interface components {
              * @example 004217
              */
             token: string;
+        };
+        /** AcceptWeek */
+        AcceptWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Accepted */
+            accepted: number;
+            /** P50 Seconds */
+            p50_seconds: number | null;
+            /** P90 Seconds */
+            p90_seconds: number | null;
+        };
+        /** ActiveSupply */
+        ActiveSupply: {
+            /** Sps 7D */
+            sps_7d: number;
+            /** Sps 30D */
+            sps_30d: number;
+            /** Pros 7D */
+            pros_7d: number;
+            /** Pros 30D */
+            pros_30d: number;
+            /** Weekly */
+            weekly: components["schemas"]["ActiveWeek"][];
+        };
+        /** ActiveWeek */
+        ActiveWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Active Sps */
+            active_sps: number;
+            /** Active Pros */
+            active_pros: number;
         };
         /** AddressResponse */
         AddressResponse: {
@@ -3233,6 +3951,60 @@ export interface components {
             icon_key?: string | null;
         };
         /**
+         * AdminCommissionChange
+         * @description One commission change. ``status`` is ``scheduled``, ``applied`` or
+         *     ``cancelled``. ``old_pct`` is the percent when it was scheduled. Once it is
+         *     applied, the amounts it set are what the variant row shows.
+         */
+        AdminCommissionChange: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /** Old Pct */
+            old_pct: number;
+            /** New Pct */
+            new_pct: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Applied At */
+            applied_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+        };
+        /**
+         * AdminCommissionChangeCreate
+         * @description Schedule a change of a variant's commission percent (SVC-486). It takes
+         *     effect at 00:00 IST on ``effective_from``. An increase needs that date at
+         *     least 14 days after today (IST). A decrease can be dated today, and then it
+         *     applies at once.
+         */
+        AdminCommissionChangeCreate: {
+            /** New Pct */
+            new_pct: number | string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+        };
+        /**
          * AdminCouponCreate
          * @description A new global coupon. ``code`` is trimmed and uppercased, then must match
          *     ``^[A-Z0-9]{3,20}$``. ``valid_from`` defaults to now. A datetime with no
@@ -3442,6 +4214,226 @@ export interface components {
             usage_limit_per_user?: number | null;
         };
         /**
+         * AdminDisputeBookingContext
+         * @description The booking as support needs it to decide a dispute.
+         */
+        AdminDisputeBookingContext: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            payment_method: components["schemas"]["PaymentMethod"] | null;
+            payment_status: components["schemas"]["PaymentStatus"];
+            settlement_status: components["schemas"]["SettlementStatus"];
+            /** Service Amount */
+            service_amount: number;
+            /** Discount Amount */
+            discount_amount: number;
+            /** Tip Amount */
+            tip_amount: number;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Cancellation Reason */
+            cancellation_reason: string | null;
+            customer: components["schemas"]["AdminDisputeParty"];
+            /** Customer Phone */
+            customer_phone: string | null;
+            provider: components["schemas"]["AdminDisputeParty"] | null;
+            professional: components["schemas"]["AdminDisputeParty"] | null;
+        };
+        /**
+         * AdminDisputeCreate
+         * @description Log a dispute on the customer's behalf. Only on a COMPLETED or CANCELLED
+         *     booking, and one open dispute per booking.
+         */
+        AdminDisputeCreate: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "NO_SHOW" | "QUALITY" | "BILLING" | "BEHAVIOR" | "OTHER";
+            /** Description */
+            description: string;
+        };
+        /**
+         * AdminDisputeDetail
+         * @description A booking's dispute page. ``open_dispute`` is the RAISED / IN_REVIEW one,
+         *     if any; ``disputes`` is every dispute on the booking, newest first.
+         */
+        AdminDisputeDetail: {
+            booking: components["schemas"]["AdminDisputeBookingContext"];
+            refunds: components["schemas"]["AdminDisputeRefunds"];
+            open_dispute: components["schemas"]["AdminDisputeRow"] | null;
+            /** Disputes */
+            disputes: components["schemas"]["AdminDisputeRow"][];
+        };
+        /** AdminDisputeListResponse */
+        AdminDisputeListResponse: {
+            /** Items */
+            items: components["schemas"]["AdminDisputeRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Per Page */
+            per_page: number;
+        };
+        /** AdminDisputeParty */
+        AdminDisputeParty: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+        };
+        /**
+         * AdminDisputeRefunds
+         * @description What has been, and can still be, refunded on the booking.
+         *
+         *     ``captured`` is what the customer paid for the service (service − discount;
+         *     the tip is never refundable), 0 when nothing was paid. ``cancel_refund`` is
+         *     the cancel-time refund (``payments.refund_*``), counted whatever its state.
+         *     ``dispute_refunds`` sums earlier dispute refunds, a failed Razorpay one left
+         *     out. ``refundable`` = captured − both, never below 0. ``channel`` is how a
+         *     refund here would be paid: RAZORPAY (online), MANUAL (cash) or null
+         *     (nothing was paid).
+         */
+        AdminDisputeRefunds: {
+            /** Channel */
+            channel: ("RAZORPAY" | "MANUAL") | null;
+            /** Captured */
+            captured: number;
+            /** Cancel Refund */
+            cancel_refund: number;
+            /** Cancel Refund Id */
+            cancel_refund_id: string | null;
+            /** Cancel Refunded At */
+            cancel_refunded_at: string | null;
+            /** Dispute Refunds */
+            dispute_refunds: number;
+            /** Refundable */
+            refundable: number;
+            /** Support Refund Limit */
+            support_refund_limit: number;
+        };
+        /**
+         * AdminDisputeResolve
+         * @description Settle a RAISED or IN_REVIEW dispute.
+         *
+         *     * ``FULL_REFUND``: everything still refundable. ``refund_amount`` may be left
+         *       out; if sent it must equal the refundable amount.
+         *     * ``PARTIAL_REFUND``: ``refund_amount`` is required, > 0 and ≤ refundable.
+         *     * ``NO_REFUND``: no ``refund_amount``.
+         *
+         *     ``notes`` is required: the decision, and for a cash booking how the money was
+         *     paid back.
+         */
+        AdminDisputeResolve: {
+            /**
+             * Resolution Type
+             * @enum {string}
+             */
+            resolution_type: "FULL_REFUND" | "PARTIAL_REFUND" | "NO_REFUND";
+            /** Refund Amount */
+            refund_amount?: number | string | null;
+            /** Notes */
+            notes: string;
+        };
+        /**
+         * AdminDisputeRow
+         * @description One dispute.
+         *
+         *     ``refund_channel`` RAZORPAY: refunded on the booking's Razorpay payment, and
+         *     ``refund_status`` tracks the webhook (PENDING → PROCESSED, or FAILED with
+         *     ``refund_failed_reason``). MANUAL: a cash booking refunded outside the app;
+         *     the amount is a record only and ``refund_status`` is null.
+         */
+        AdminDisputeRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            booking_status: components["schemas"]["BookingStatus"];
+            payment_method: components["schemas"]["PaymentMethod"] | null;
+            /**
+             * Reason Code
+             * @enum {string}
+             */
+            reason_code: "NO_SHOW" | "QUALITY" | "BILLING" | "BEHAVIOR" | "OTHER";
+            /** Description */
+            description: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "RAISED" | "IN_REVIEW" | "RESOLVED" | "CLOSED";
+            /** Resolution Type */
+            resolution_type: ("FULL_REFUND" | "PARTIAL_REFUND" | "NO_REFUND") | null;
+            /** Refund Amount */
+            refund_amount: number | null;
+            /** Refund Channel */
+            refund_channel: ("RAZORPAY" | "MANUAL") | null;
+            /** Refund Status */
+            refund_status: ("PENDING" | "PROCESSED" | "FAILED") | null;
+            /** Refund Failed Reason */
+            refund_failed_reason: string | null;
+            /** Razorpay Refund Id */
+            razorpay_refund_id: string | null;
+            /** Resolution Notes */
+            resolution_notes: string | null;
+            /**
+             * Customer Id
+             * Format: uuid
+             */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string | null;
+            /** Customer Phone */
+            customer_phone: string | null;
+            /** Created By */
+            created_by: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /** Resolved By Name */
+            resolved_by_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+        };
+        /**
          * AdminInviteRow
          * @description An invite in the owner's history. No ``token``: a pending code is a live
          *     credential, and support doesn't need it (the SP sees it in My Team).
@@ -3488,6 +4480,30 @@ export interface components {
             totp_setup_required: boolean;
             /** Challenge Token */
             challenge_token: string;
+        };
+        /**
+         * AdminPendingCommissionChange
+         * @description A commission change scheduled on a variant and not yet applied (SVC-486).
+         *     It takes effect at 00:00 IST on ``effective_from``.
+         */
+        AdminPendingCommissionChange: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** New Pct */
+            new_pct: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * AdminProDetail
@@ -3809,6 +4825,8 @@ export interface components {
             updated_at: string;
             /** Variants */
             variants: components["schemas"]["AdminServiceVariantRow"][];
+            /** Priced Per Variant */
+            priced_per_variant: boolean;
         };
         /**
          * AdminServiceUpdate
@@ -3836,7 +4854,12 @@ export interface components {
         };
         /**
          * AdminServiceVariantRow
-         * @description Read-only here: variants are edited elsewhere.
+         * @description One variant, active or not, edited through ``/variants`` (SVC-481).
+         *
+         *     ``platform_commission + provider_payout == base_price`` always.
+         *     ``commission_pct`` is the commission's share of the price rounded half up to
+         *     2 dp, the value the editor shows and a PATCH may send back unchanged.
+         *     ``gst_percent`` is the customer's GST and is read-only.
          */
         AdminServiceVariantRow: {
             /**
@@ -3856,6 +4879,15 @@ export interface components {
             sort_order: number;
             /** Is Active */
             is_active: boolean;
+            /** Platform Commission */
+            platform_commission: number;
+            /** Provider Payout */
+            provider_payout: number;
+            /** Commission Pct */
+            commission_pct: number;
+            /** Gst Percent */
+            gst_percent: number;
+            pending_commission_change: components["schemas"]["AdminPendingCommissionChange"] | null;
         };
         /** AdminSessionResponse */
         AdminSessionResponse: {
@@ -3924,6 +4956,94 @@ export interface components {
             role: components["schemas"]["AdminRole"];
             /** Last Login At */
             last_login_at: string | null;
+        };
+        /**
+         * AdminVariantCreate
+         * @description A new variant. ``commission_pct`` is the platform's percent of the price;
+         *     the amounts are stored. ``duration_minutes`` left out means the service's
+         *     duration applies; ``sort_order`` left out puts it last. ``gst_percent`` is
+         *     copied from the service's first variant: sending it is refused.
+         */
+        AdminVariantCreate: {
+            /** Label */
+            label: string;
+            /** Base Price */
+            base_price: number | string;
+            /** Commission Pct */
+            commission_pct: number | string;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Gst Percent */
+            gst_percent?: unknown;
+        };
+        /**
+         * AdminVariantPriceImpact
+         * @description What a price change would do to the recommended range, for the confirm
+         *     dialog. Counts SPs with an active price on the variant (KYC verified, active
+         *     account), in every area. ``outside_now`` / ``outside_after``: outside the
+         *     range at the current / proposed price. ``moving_out`` / ``moving_in``: in
+         *     range now and outside after, and the reverse. A category with no range
+         *     (not sensitive) has all four at 0.
+         */
+        AdminVariantPriceImpact: {
+            /** Sp Prices */
+            sp_prices: number;
+            /** Outside Now */
+            outside_now: number;
+            /** Outside After */
+            outside_after: number;
+            /** Moving Out */
+            moving_out: number;
+            /** Moving In */
+            moving_in: number;
+        };
+        /**
+         * AdminVariantUpdate
+         * @description Any subset of the editable fields; ``null`` is refused.
+         *
+         *     SVC-486: raising ``commission_pct`` above the current (rounded) percent is
+         *     always a 409 ``COMMISSION_INCREASE_NEEDS_NOTICE``. An increase is scheduled
+         *     instead (``POST .../commission-changes``). A lower percent still applies at
+         *     once, and is recorded and notified like a scheduled change. Any change of
+         *     percent while a change is scheduled is a 409 ``COMMISSION_CHANGE_SCHEDULED``.
+         *     ``confirm`` is deprecated and ignored. It is still accepted so an older
+         *     console that sends it doesn't get a 422.
+         */
+        AdminVariantUpdate: {
+            /** Label */
+            label?: string | null;
+            /** Base Price */
+            base_price?: number | string | null;
+            /** Commission Pct */
+            commission_pct?: number | string | null;
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Gst Percent */
+            gst_percent?: unknown;
+        };
+        /** AreaStats */
+        AreaStats: {
+            /** Sp Count */
+            sp_count: number;
+            /** Median Price */
+            median_price: number;
+            /** Min Price */
+            min_price: number;
+            /** Max Price */
+            max_price: number;
+            /** My Percentile */
+            my_percentile: number | null;
+            /** My Bucket */
+            my_bucket: ("lower" | "middle" | "upper") | null;
         };
         /** AssignRequest */
         AssignRequest: {
@@ -4178,6 +5298,8 @@ export interface components {
             service_amount: number;
             /** Platform Commission */
             platform_commission: number;
+            /** Commission Gst */
+            commission_gst: number;
             /** Provider Payout */
             provider_payout: number;
             /** Discount Amount */
@@ -4257,10 +5379,56 @@ export interface components {
              */
             created_at: string;
         };
+        /** BookingsDay */
+        BookingsDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Requested */
+            requested: number;
+            /** Accepted */
+            accepted: number;
+            /** En Route */
+            en_route: number;
+            /** In Progress */
+            in_progress: number;
+            /** Completed */
+            completed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Expired */
+            expired: number;
+            /** Refunded */
+            refunded: number;
+        };
         /** CancelBookingRequest */
         CancelBookingRequest: {
             /** Reason */
             reason: string;
+        };
+        /** CategoryPrices */
+        CategoryPrices: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+            /** Min */
+            min: number;
+            /** P25 */
+            p25: number;
+            /** Median */
+            median: number;
+            /** P75 */
+            p75: number;
+            /** Max */
+            max: number;
         };
         /**
          * CategoryPricingRow
@@ -4338,6 +5506,41 @@ export interface components {
             sort_order: number;
             /** Parent Id */
             parent_id: string | null;
+        };
+        /** ChurnMonth */
+        ChurnMonth: {
+            /** Signup Month */
+            signup_month: string;
+            /** Verified */
+            verified: number;
+            /** Churned */
+            churned: number;
+            /** Rate */
+            rate: number;
+        };
+        /**
+         * ClientEventBody
+         * @description The request body. A RootModel, because FastAPI rebuilds a bare annotated
+         *     union from ``Body(...)`` and drops its discriminator and validator.
+         */
+        ClientEventBody: components["schemas"]["SheetOpenedEvent"] | components["schemas"]["SheetAbandonedEvent"] | components["schemas"]["SpSelectedEvent"] | components["schemas"]["PriceChangeAtCheckoutEvent"] | components["schemas"]["TileComingSoonTappedEvent"];
+        /** ConsumerCohort */
+        ConsumerCohort: {
+            /**
+             * Signup Week
+             * Format: date
+             */
+            signup_week: string;
+            /** Size */
+            size: number;
+            d7: components["schemas"]["RetentionCell"];
+            d30: components["schemas"]["RetentionCell"];
+            d90: components["schemas"]["RetentionCell"];
+        };
+        /** ContactedCreate */
+        ContactedCreate: {
+            /** Body */
+            body?: string | null;
         };
         /**
          * CouponResponse
@@ -4438,6 +5641,8 @@ export interface components {
              * @default 1
              */
             quantity: number;
+            /** Quoted Price */
+            quoted_price?: number | string | null;
         };
         /**
          * CreateBookingRequest
@@ -4469,6 +5674,8 @@ export interface components {
             payment_method: string;
             /** Coupon Code */
             coupon_code?: string | null;
+            /** Sp Id */
+            sp_id?: string | null;
         };
         /** CreatePaymentOrderRequest */
         CreatePaymentOrderRequest: {
@@ -4508,6 +5715,92 @@ export interface components {
              * @default 60
              */
             duration_minutes: number;
+        };
+        /** CustomerBooking */
+        CustomerBooking: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /** Service Summary */
+            service_summary: string;
+            /** Total */
+            total: number;
+            payment_method: components["schemas"]["PaymentMethod"] | null;
+            provider: components["schemas"]["CustomerBookingProvider"] | null;
+            professional: components["schemas"]["CustomerBookingPro"] | null;
+        };
+        /** CustomerBookingPro */
+        CustomerBookingPro: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Display Name */
+            display_name: string;
+        };
+        /** CustomerBookingProvider */
+        CustomerBookingProvider: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Business Name */
+            business_name: string | null;
+        };
+        /**
+         * CustomerProfile
+         * @description ``GET /admin/support/customers/{id}``.
+         *
+         *     ``lifetime_spend``: over COMPLETED bookings, service_amount − discount_amount
+         *     + tip_amount, minus what dispute refunds on those bookings actually paid
+         *     back (a Razorpay refund that is PROCESSED, or a cash refund recorded as
+         *     paid). Cash and online both count. Cancelled and expired bookings count 0.
+         */
+        CustomerProfile: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Phone */
+            phone: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Address Count */
+            address_count: number;
+            /** Lifetime Bookings */
+            lifetime_bookings: number;
+            /** Completed Bookings */
+            completed_bookings: number;
+            /** Lifetime Spend */
+            lifetime_spend: number;
+            /** Recent Bookings */
+            recent_bookings: components["schemas"]["CustomerBooking"][];
         };
         /** DeactivateUserRequest */
         DeactivateUserRequest: {
@@ -4641,6 +5934,52 @@ export interface components {
             completed_count: number;
         };
         /**
+         * EligiblePro
+         * @description One of the SP's active Pros. ``refusal_code`` is what
+         *     ``POST .../reassign-pro`` would answer for them (a 409 code), or null when
+         *     they can take it. The current Pro is ``is_current`` with no refusal, and not
+         *     ``eligible``: there is nothing to change.
+         */
+        EligiblePro: {
+            /**
+             * Professional Id
+             * Format: uuid
+             */
+            professional_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Phone */
+            phone: string;
+            /** Is Self */
+            is_self: boolean;
+            /** Is Online */
+            is_online: boolean;
+            kyc_status: components["schemas"]["KYCStatus"];
+            /** Is Current */
+            is_current: boolean;
+            /** Eligible */
+            eligible: boolean;
+            /** Refusal Code */
+            refusal_code: string | null;
+        };
+        /** EligibleProsResponse */
+        EligibleProsResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Service Provider Id
+             * Format: uuid
+             */
+            service_provider_id: string;
+            /** Current Professional Id */
+            current_professional_id: string | null;
+            /** Pros */
+            pros: components["schemas"]["EligiblePro"][];
+        };
+        /**
          * ForceCancelBookingRequest
          * @description Admin-driven cancel request (SVC-299).
          *
@@ -4671,6 +6010,43 @@ export interface components {
             professional_id: string;
             /** Self Reenabled */
             self_reenabled: boolean;
+        };
+        /** GapCell */
+        GapCell: {
+            /** Pincode */
+            pincode: string;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Demand */
+            demand: number;
+            /** Unmet */
+            unmet: number;
+        };
+        /** GapService */
+        GapService: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** GmvWindow */
+        GmvWindow: {
+            /** Days */
+            days: number;
+            /** Gmv */
+            gmv: number;
+            /** Completed */
+            completed: number;
+            /** Previous Gmv */
+            previous_gmv: number | null;
+            /** Change Pct */
+            change_pct: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4805,6 +6181,157 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
         };
+        /** LookupBooking */
+        LookupBooking: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["BookingStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /** Service Summary */
+            service_summary: string;
+            /** Consumer Name */
+            consumer_name: string | null;
+            /** Consumer Phone */
+            consumer_phone: string | null;
+            /** Provider Name */
+            provider_name: string | null;
+            /**
+             * Matched By
+             * @enum {string}
+             */
+            matched_by: "id" | "id_suffix";
+        };
+        /** LookupCustomer */
+        LookupCustomer: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Phone */
+            phone: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Deleted */
+            deleted: boolean;
+            /** Booking Count */
+            booking_count: number;
+        };
+        /**
+         * LookupPro
+         * @description A team Pro. Nobody's Pro-for-self: that person is listed as the provider.
+         */
+        LookupPro: {
+            /**
+             * Professional Id
+             * Format: uuid
+             */
+            professional_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Phone */
+            phone: string;
+            /** Is Online */
+            is_online: boolean;
+            /** Is Active */
+            is_active: boolean;
+            service_provider: components["schemas"]["LookupProOwner"];
+        };
+        /** LookupProOwner */
+        LookupProOwner: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Business Name */
+            business_name: string | null;
+        };
+        /** LookupProvider */
+        LookupProvider: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Business Name */
+            business_name: string | null;
+            /** Phone */
+            phone: string;
+            kyc_status: components["schemas"]["KYCStatus"];
+            /** Is Online */
+            is_online: boolean;
+            /**
+             * Matched By
+             * @enum {string}
+             */
+            matched_by: "phone" | "name";
+        };
+        /**
+         * LookupResponse
+         * @description ``GET /admin/support/lookup``. ``interpreted_as`` lists every type the
+         *     input fits, and each was searched: "facade" is both a booking id suffix and
+         *     a name. Results are grouped by kind, so the screen never has to guess.
+         *     ``truncated`` names the kinds that had more rows than the cap.
+         */
+        LookupResponse: {
+            /** Query */
+            query: string;
+            /** Interpreted As */
+            interpreted_as: ("phone" | "booking_id" | "booking_id_suffix" | "name")[];
+            /** Customers */
+            customers: components["schemas"]["LookupCustomer"][];
+            /** Providers */
+            providers: components["schemas"]["LookupProvider"][];
+            /** Pros */
+            pros: components["schemas"]["LookupPro"][];
+            /** Bookings */
+            bookings: components["schemas"]["LookupBooking"][];
+            /** Truncated */
+            truncated: ("customers" | "providers" | "pros" | "bookings")[];
+        };
+        /** MarketInsightsResponse */
+        MarketInsightsResponse: {
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name: string;
+            /** My Price */
+            my_price: number | null;
+            /** Reference Price */
+            reference_price: number;
+            /** Insufficient Competition */
+            insufficient_competition: boolean;
+            area_stats: components["schemas"]["AreaStats"] | null;
+        };
         /**
          * NearbyProviderResponse
          * @description Slim response for the 'nearby providers' discovery endpoint.
@@ -4829,6 +6356,40 @@ export interface components {
             /** Distance Km */
             distance_km?: number | null;
         };
+        /** OverviewResponse */
+        OverviewResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Gmv */
+            gmv: components["schemas"]["GmvWindow"][];
+            /** Weekly */
+            weekly: components["schemas"]["OverviewWeek"][];
+            /** Daily */
+            daily: components["schemas"]["BookingsDay"][];
+            /** Cohorts */
+            cohorts: components["schemas"]["ConsumerCohort"][];
+        };
+        /** OverviewWeek */
+        OverviewWeek: {
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Gmv */
+            gmv: number;
+            /** Completed */
+            completed: number;
+            /** Commission */
+            commission: number;
+            /** Take Rate */
+            take_rate: number | null;
+            /** Aov */
+            aov: number | null;
+        };
         /**
          * PaymentMethod
          * @enum {string}
@@ -4849,6 +6410,11 @@ export interface components {
             razorpay_key_id: string;
         };
         /**
+         * PaymentStatus
+         * @enum {string}
+         */
+        PaymentStatus: "pending" | "paid" | "refunded" | "expired" | "refund_processing" | "refund_failed";
+        /**
          * PayoutBookingRow
          * @description One booking behind an SP's payout figures: the split that went into it.
          */
@@ -4866,6 +6432,8 @@ export interface components {
             discount_amount_paise: number;
             /** Platform Commission Paise */
             platform_commission_paise: number;
+            /** Commission Gst Paise */
+            commission_gst_paise: number;
             /** Provider Payout Paise */
             provider_payout_paise: number;
             /** Tip Amount Paise */
@@ -5032,6 +6600,49 @@ export interface components {
              * Format: date-time
              */
             released_at: string;
+        };
+        /** PriceChangeAtCheckout */
+        PriceChangeAtCheckout: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /**
+             * Sp Id
+             * Format: uuid
+             */
+            sp_id: string;
+            /** Old Price */
+            old_price: number | string;
+            /** New Price */
+            new_price: number | string;
+            /**
+             * User Action
+             * @enum {string}
+             */
+            user_action: "confirmed" | "abandoned";
+        };
+        /** PriceChangeAtCheckoutEvent */
+        PriceChangeAtCheckoutEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "marketplace.price_change_at_checkout";
+            properties: components["schemas"]["PriceChangeAtCheckout"];
         };
         /**
          * PriceUnit
@@ -5607,6 +7218,50 @@ export interface components {
              */
             interactive: boolean;
         };
+        /**
+         * RankedProvider
+         * @description One SP on the customer's "pick your SP" sheet (SVC-409).
+         *
+         *     Plain floats, never Decimal: a Decimal serialises as a JSON string. No field
+         *     has a default, so every one stays ``required`` in the OpenAPI schema.
+         */
+        RankedProvider: {
+            /**
+             * Sp Id
+             * Format: uuid
+             */
+            sp_id: string;
+            /** Name */
+            name: string | null;
+            /** Price Amount */
+            price_amount: number;
+            /** Price Unit */
+            price_unit: string;
+            /** Rating Avg */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
+            /** Distance Km */
+            distance_km: number;
+            /** Reliability Score */
+            reliability_score: number;
+            /** Score */
+            score: number;
+            /** Why */
+            why: string[];
+            /** Is Boosted */
+            is_boosted: boolean;
+            /** Outside Recommended Range */
+            outside_recommended_range: boolean;
+        };
+        /** ReassignProRequest */
+        ReassignProRequest: {
+            /**
+             * Professional Id
+             * Format: uuid
+             */
+            professional_id: string;
+        };
         /** ReassignRequest */
         ReassignRequest: {
             /**
@@ -5632,6 +7287,18 @@ export interface components {
             reactivated: boolean;
             /** Self Reenabled */
             self_reenabled: boolean;
+        };
+        /**
+         * RecommendedRange
+         * @description The sensitive category's range around the platform price, inclusive at
+         *     both ends (``app/services/price_range.py``). Exact, not rounded: round the
+         *     low bound up and the high one down for display.
+         */
+        RecommendedRange: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
         };
         /** RefreshTokenRequest */
         RefreshTokenRequest: {
@@ -5693,6 +7360,42 @@ export interface components {
         RemoveProResponse: {
             /** Self Reenabled */
             self_reenabled: boolean;
+        };
+        /** RetentionCell */
+        RetentionCell: {
+            /** Matured */
+            matured: number;
+            /** Rebooked */
+            rebooked: number;
+            /** Rate */
+            rate: number | null;
+        };
+        /**
+         * RetryDispatchResponse
+         * @description ``recipients``: how many SPs the new broadcast goes to, counted when the
+         *     button was pressed: everyone eligible, minus SPs who already accepted or
+         *     declined this booking. The pushes go out in the background and delivery is
+         *     best-effort.
+         */
+        RetryDispatchResponse: {
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            status: components["schemas"]["BookingStatus"];
+            /** Recipients */
+            recipients: number;
+            /**
+             * Retried At
+             * Format: date-time
+             */
+            retried_at: string;
+            /**
+             * Offer Expires At
+             * Format: date-time
+             */
+            offer_expires_at: string;
         };
         /** ReviewListResponse */
         ReviewListResponse: {
@@ -5787,6 +7490,47 @@ export interface components {
             phone: string;
         };
         /**
+         * ServiceAlertRequest
+         * @description The point the tile was shown for: the same lat/lng the app sent to
+         *     ``GET /services/from-prices``.
+         */
+        ServiceAlertRequest: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+        };
+        /**
+         * ServiceAlertResponse
+         * @description One open "Notify me" alert (SVC-484). ``kind`` is what the tile said
+         *     when the customer tapped: ``coming_soon`` or ``no_pros_online``. After
+         *     ``expires_at`` (created + 45 days) it's gone without a push.
+         */
+        ServiceAlertResponse: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "coming_soon" | "no_pros_online";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
          * ServiceDetailResponse
          * @description ``GET /services/{id}`` response — the ServiceResponse shape plus the
          *     three related-services buckets from SVC-291.
@@ -5869,6 +7613,30 @@ export interface components {
             answer: string;
         };
         /**
+         * ServiceFromPrice
+         * @description One service's tile price at the customer's point (SVC-415).
+         *
+         *     ``GET /services/from-prices`` returns one of these per ACTIVE service. A
+         *     service_id missing from the list is an inactive service: the client shows
+         *     its catalogue price, as when the request fails.
+         *
+         *     Plain float, never Decimal: a Decimal serialises as a JSON string. No field
+         *     has a default, so every one stays ``required`` in the OpenAPI schema.
+         */
+        ServiceFromPrice: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** From Price */
+            from_price: number | null;
+            /** Served */
+            served: boolean;
+            /** Variants */
+            variants: components["schemas"]["VariantFromPrice"][];
+        };
+        /**
          * ServiceProviderBrief
          * @description The business behind the job (SVC-324): the SP's brand, never payout details.
          */
@@ -5882,6 +7650,25 @@ export interface components {
             business_name: string | null;
             /** Business Image Url */
             business_image_url: string | null;
+        };
+        /** ServiceProvidersResponse */
+        ServiceProvidersResponse: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Variant Id */
+            service_variant_id: string | null;
+            /**
+             * Quoted At
+             * Format: date-time
+             */
+            quoted_at: string;
+            /** Ttl Seconds */
+            ttl_seconds: number;
+            /** Providers */
+            providers: components["schemas"]["RankedProvider"][];
         };
         /** ServiceResponse */
         ServiceResponse: {
@@ -5984,6 +7771,74 @@ export interface components {
          * @enum {string}
          */
         SettlementStatus: "pending" | "processing" | "completed" | "failed" | "reversed";
+        /** SheetAbandoned */
+        SheetAbandoned: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /** Time Spent Ms */
+            time_spent_ms: number;
+            /** Scroll Depth Pct */
+            scroll_depth_pct: number;
+        };
+        /** SheetAbandonedEvent */
+        SheetAbandonedEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "marketplace.sheet_abandoned";
+            properties: components["schemas"]["SheetAbandoned"];
+        };
+        /** SheetOpened */
+        SheetOpened: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /** Sp Count In Area */
+            sp_count_in_area: number;
+            /** Has Boosted */
+            has_boosted: boolean;
+            /** User Pincode */
+            user_pincode: string | null;
+        };
+        /** SheetOpenedEvent */
+        SheetOpenedEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "marketplace.sheet_opened";
+            properties: components["schemas"]["SheetOpened"];
+        };
         /** SmsLinkRequest */
         SmsLinkRequest: {
             /**
@@ -5991,6 +7846,157 @@ export interface components {
              * @description E.164 Indian mobile number
              */
             phone: string;
+        };
+        /** SpCohort */
+        SpCohort: {
+            /**
+             * Kyc Week
+             * Format: date
+             */
+            kyc_week: string;
+            /** Size */
+            size: number;
+            /** D30 */
+            d30: number | null;
+            /** D60 */
+            d60: number | null;
+            /** D90 */
+            d90: number | null;
+        };
+        /**
+         * SpPriceUpdate
+         * @description Either field or both. A price change leaves on/off as it is, except on a
+         *     variant priced for the first time, which starts on unless ``is_active``
+         *     says otherwise. ``is_active`` alone needs a price already set
+         *     (422 ``PRICE_REQUIRED``).
+         */
+        SpPriceUpdate: {
+            /** Price Amount */
+            price_amount?: number | string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** SpPricingResponse */
+        SpPricingResponse: {
+            /** Services */
+            services: components["schemas"]["SpServicePricingGroup"][];
+        };
+        /** SpSelected */
+        SpSelected: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * Service Variant Id
+             * Format: uuid
+             */
+            service_variant_id: string;
+            /**
+             * Sp Id
+             * Format: uuid
+             */
+            sp_id: string;
+            /** Sp Rank In Sheet */
+            sp_rank_in_sheet: number;
+            /** Sp Score */
+            sp_score: number;
+            /** Price Amount */
+            price_amount: number | string;
+            /** Is Boosted Sp */
+            is_boosted_sp: boolean;
+            /** Is Outside Range */
+            is_outside_range: boolean;
+        };
+        /** SpSelectedEvent */
+        SpSelectedEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "marketplace.sp_selected";
+            properties: components["schemas"]["SpSelected"];
+        };
+        /** SpServicePricingGroup */
+        SpServicePricingGroup: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name: string;
+            /** Price Unit */
+            price_unit: string;
+            /** Variants */
+            variants: components["schemas"]["SpVariantPricing"][];
+        };
+        /** SpVariantPricing */
+        SpVariantPricing: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** Label */
+            label: string;
+            /** Platform Price */
+            platform_price: number;
+            /** Price Unit */
+            price_unit: string;
+            recommended_range: components["schemas"]["RecommendedRange"] | null;
+            /** Price Amount */
+            price_amount: number | null;
+            /** Is Active */
+            is_active: boolean | null;
+            /** Outside Recommended Range */
+            outside_recommended_range: boolean;
+            take_home: components["schemas"]["TakeHome"] | null;
+            /** Commission Pct */
+            commission_pct: number;
+            /** Gst Pct */
+            gst_pct: number;
+            upcoming_commission: components["schemas"]["UpcomingCommission"] | null;
+        };
+        /** SpVariantPricingUpdateResponse */
+        SpVariantPricingUpdateResponse: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** Label */
+            label: string;
+            /** Platform Price */
+            platform_price: number;
+            /** Price Unit */
+            price_unit: string;
+            recommended_range: components["schemas"]["RecommendedRange"] | null;
+            /** Price Amount */
+            price_amount: number | null;
+            /** Is Active */
+            is_active: boolean | null;
+            /** Outside Recommended Range */
+            outside_recommended_range: boolean;
+            take_home: components["schemas"]["TakeHome"] | null;
+            /** Commission Pct */
+            commission_pct: number;
+            /** Gst Pct */
+            gst_pct: number;
+            upcoming_commission: components["schemas"]["UpcomingCommission"] | null;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
         };
         /** StartBookingRequest */
         StartBookingRequest: {
@@ -6024,6 +8030,81 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** SupplyGap */
+        SupplyGap: {
+            /** Pincodes */
+            pincodes: string[];
+            /** Services */
+            services: components["schemas"]["GapService"][];
+            /** Cells */
+            cells: components["schemas"]["GapCell"][];
+            /** Truncated */
+            truncated: boolean;
+            /** Total Pincodes */
+            total_pincodes: number;
+        };
+        /** SupplyResponse */
+        SupplyResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            active: components["schemas"]["ActiveSupply"];
+            /** Sp Cohorts */
+            sp_cohorts: components["schemas"]["SpCohort"][];
+            /** Churn */
+            churn: components["schemas"]["ChurnMonth"][];
+            supply_gap: components["schemas"]["SupplyGap"];
+            /** Prices */
+            prices: components["schemas"]["CategoryPrices"][];
+            /** Time To Accept */
+            time_to_accept: components["schemas"]["AcceptWeek"][];
+        };
+        /** SupportNote */
+        SupportNote: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Booking Id
+             * Format: uuid
+             */
+            booking_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "note" | "contacted";
+            /** Body */
+            body: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            author: components["schemas"]["SupportNoteAuthor"];
+        };
+        /** SupportNoteAuthor */
+        SupportNoteAuthor: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string | null;
+            /** Email */
+            email: string | null;
+            admin_role: components["schemas"]["AdminRole"] | null;
+        };
+        /** SupportNoteCreate */
+        SupportNoteCreate: {
+            /** Body */
+            body: string;
+        };
         /** TOTPSetupRequest */
         TOTPSetupRequest: {
             /** Challenge Token */
@@ -6040,6 +8121,18 @@ export interface components {
             challenge_token: string;
             /** Code */
             code: string;
+        };
+        /**
+         * TakeHome
+         * @description What the SP gets from one unit at its price (``commission.take_home``).
+         */
+        TakeHome: {
+            /** Commission */
+            commission: number;
+            /** Commission Gst */
+            commission_gst: number;
+            /** Sp Receives */
+            sp_receives: number;
         };
         /** TeamInviteCreate */
         TeamInviteCreate: {
@@ -6117,6 +8210,37 @@ export interface components {
             /** Pros */
             pros: components["schemas"]["TeamPickPro"][];
         };
+        /** TileComingSoonTapped */
+        TileComingSoonTapped: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "coming_soon" | "no_pros_online";
+            /** User Pincode */
+            user_pincode: string | null;
+        };
+        /** TileComingSoonTappedEvent */
+        TileComingSoonTappedEvent: {
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            name: "marketplace.tile_coming_soon_tapped";
+            properties: components["schemas"]["TileComingSoonTapped"];
+        };
         /**
          * TimelinePro
          * @description A Pro as the admin timeline names them.
@@ -6160,6 +8284,21 @@ export interface components {
             role: string;
             /** Is New User */
             is_new_user: boolean;
+        };
+        /**
+         * UpcomingCommission
+         * @description A commission change scheduled on the variant (SVC-486). From 00:00 IST
+         *     on ``effective_from``, the platform takes ``new_pct`` percent of this
+         *     option's price, and ``take_home`` changes with it.
+         */
+        UpcomingCommission: {
+            /** New Pct */
+            new_pct: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
         };
         /**
          * UpdateAddressRequest
@@ -6228,7 +8367,13 @@ export interface components {
              */
             language: "en" | "hi" | "mr";
         };
-        /** UpdateProfileRequest */
+        /**
+         * UpdateProfileRequest
+         * @description ``email`` (SVC-486): left out or null leaves it as it is. An empty string
+         *     clears it (saved as NULL). Otherwise it is trimmed, checked for a simple
+         *     ``name@domain.tld`` shape (a bad one is a 422), and saved lower-cased.
+         *     Commission-change notices go to it.
+         */
         UpdateProfileRequest: {
             /** Name */
             name?: string | null;
@@ -6292,6 +8437,23 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VariantFromPrice
+         * @description One active variant's "from ₹X" on the service sheet (SVC-496).
+         *
+         *     Plain float, never Decimal; no default, so both stay ``required``.
+         */
+        VariantFromPrice: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** From Price */
+            from_price: number | null;
+            /** Outside Recommended Range */
+            outside_recommended_range: boolean;
         };
         /** VerifyOTPRequest */
         VerifyOTPRequest: {
@@ -6651,6 +8813,90 @@ export interface operations {
                 "application/json": components["schemas"]["PushCapabilityReport"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_service_alerts_api_v1_users_me_service_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceAlertResponse"][];
+                };
+            };
+        };
+    };
+    put_service_alert_api_v1_users_me_service_alerts__service_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceAlertRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceAlertResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_service_alert_api_v1_users_me_service_alerts__service_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -7264,6 +9510,92 @@ export interface operations {
             };
         };
     };
+    get_my_pricing_api_v1_providers_me_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpPricingResponse"];
+                };
+            };
+        };
+    };
+    set_my_price_api_v1_providers_me_pricing__variant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpPriceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpVariantPricingUpdateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_market_insights_api_v1_providers_me_market_insights_get: {
+        parameters: {
+            query: {
+                service_variant_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketInsightsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     submit_kyc_api_v1_providers_me_kyc_post: {
         parameters: {
             query?: never;
@@ -7621,6 +9953,38 @@ export interface operations {
             };
         };
     };
+    service_from_prices_api_v1_services_from_prices_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceFromPrice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_service_api_v1_services__service_id__get: {
         parameters: {
             query?: never;
@@ -7716,6 +10080,42 @@ export interface operations {
             };
         };
     };
+    rank_service_providers_api_v1_services__service_id__providers_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                limit?: number;
+                variant_id?: string | null;
+            };
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceProvidersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_bookings_api_v1_bookings__get: {
         parameters: {
             query?: {
@@ -7773,14 +10173,14 @@ export interface operations {
                     "application/json": components["schemas"]["BookingResponse"];
                 };
             };
-            /** @description A request with this Idempotency-Key is already in progress. Retry after a short backoff. */
+            /** @description A request with this Idempotency-Key is already in progress. Retry after a short backoff. Or SP_UNAVAILABLE (SVC-479): the chosen sp_id can't take this cart right now; no booking was created, so pick another SP (also when that SP has no active price for an item's variant, SVC-411). Or PRICE_CHANGED (SVC-411): the chosen SP's price for an item differs from its quoted_price; details.items lists each one with its current_price, and no booking was created. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Idempotency-Key was reused with a different request body. Generate a new key for each distinct request. */
+            /** @description Idempotency-Key was reused with a different request body. Generate a new key for each distinct request. Or, with sp_id, an item without service_variant_id or quoted_price (SVC-411). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -8913,6 +11313,37 @@ export interface operations {
             };
         };
     };
+    ingest_event_api_v1_analytics_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientEventBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_api_v1_admin_auth_login_post: {
         parameters: {
             query?: never;
@@ -9383,7 +11814,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string | null;
-                /** @description Filter to bookings with (or without) a charged-back payment */
+                /** @description Filter to bookings that were (or were never) disputed: a charged-back payment or any customer dispute */
                 disputed?: boolean | null;
                 /** @description Created on or after this day, in IST (YYYY-MM-DD) */
                 created_from?: string | null;
@@ -9393,6 +11824,8 @@ export interface operations {
                 consumer_phone?: string | null;
                 /** @description Case-insensitive substring of the SP's name */
                 provider_name?: string | null;
+                /** @description Exactly this customer (their user id); finds a deleted account too */
+                consumer_id?: string | null;
                 /** @description Exactly this SP (its user id) */
                 provider_id?: string | null;
                 /** @description Exactly this Pro row */
@@ -10848,6 +13281,807 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminServiceDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_variant_api_v1_admin_catalog_services__service_id__variants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVariantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminVariantUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_commission_change_api_v1_admin_catalog_services__service_id__variants__variant_id__commission_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCommissionChangeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCommissionChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_commission_change_api_v1_admin_catalog_services__service_id__variants__variant_id__commission_changes__change_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCommissionChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_variant_api_v1_admin_catalog_services__service_id__variants__variant_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    variant_price_impact_api_v1_admin_catalog_services__service_id__variants__variant_id__price_impact_get: {
+        parameters: {
+            query: {
+                base_price: string;
+            };
+            header?: never;
+            path: {
+                service_id: string;
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVariantPriceImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_disputes_api_v1_admin_disputes_get: {
+        parameters: {
+            query?: {
+                status?: ("RAISED" | "IN_REVIEW" | "RESOLVED" | "CLOSED") | null;
+                reason_code?: ("NO_SHOW" | "QUALITY" | "BILLING" | "BEHAVIOR" | "OTHER") | null;
+                /** @description created_at >= this */
+                date_from?: string | null;
+                /** @description created_at < this */
+                date_to?: string | null;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dispute_api_v1_admin_disputes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDisputeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_booking_disputes_api_v1_admin_disputes_bookings__booking_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_dispute_api_v1_admin_disputes__dispute_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_dispute_api_v1_admin_disputes__dispute_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminDisputeResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_overview_api_v1_admin_analytics_overview_get: {
+        parameters: {
+            query?: {
+                /** @description Trend length in IST weeks, current week last. */
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_supply_api_v1_admin_analytics_supply_get: {
+        parameters: {
+            query?: {
+                /** @description Trend length in IST weeks, current week last. */
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    support_lookup_api_v1_admin_support_lookup_get: {
+        parameters: {
+            query: {
+                /** @description Phone, booking id or SP name */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    support_customer_api_v1_admin_support_customers__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProfile"];
+                };
+            };
+            /** @description USER_NOT_FOUND: no such customer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_support_notes_api_v1_admin_bookings__booking_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportNote"][];
+                };
+            };
+            /** @description No such booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_support_note_api_v1_admin_bookings__booking_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportNoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportNote"];
+                };
+            };
+            /** @description No such booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_contacted_api_v1_admin_bookings__booking_id__contacted_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ContactedCreate"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportNote"];
+                };
+            };
+            /** @description No such booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_dispatch_api_v1_admin_bookings__booking_id__retry_dispatch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetryDispatchResponse"];
+                };
+            };
+            /** @description No such booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BOOKING_NOT_REQUESTED (details.status): only a booking still waiting for a provider; DISPATCH_RETRY_TOO_SOON (details.retry_after_seconds): retried in the last 30 s; NO_ELIGIBLE_PROVIDERS (details.reason, e.g. none_online): nobody to offer it to, and nothing was changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eligible_pros_api_v1_admin_bookings__booking_id__eligible_pros_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibleProsResponse"];
+                };
+            };
+            /** @description No such booking */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BOOKING_NOT_REASSIGNABLE: not ACCEPTED with a provider */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reassign_pro_api_v1_admin_bookings__booking_id__reassign_pro_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassignProRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingResponse"];
+                };
+            };
+            /** @description No such booking; PRO_NOT_FOUND: not an active Pro of this SP */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BOOKING_NOT_REASSIGNABLE (details.status): not ACCEPTED with a provider; or the Pro can't take it: PRO_DECLINED_THIS_BOOKING, SELF_NOT_TAKING_JOBS, PRO_KYC_INCOMPLETE, PRO_OFFLINE, PRO_BUSY */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

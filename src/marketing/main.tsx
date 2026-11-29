@@ -17,7 +17,7 @@ import { createRoot } from "react-dom/client";
 
 import { MarketingHome } from "./MarketingHome";
 import { NotFoundPage } from "./NotFoundPage";
-import { applyRouteMeta, NOT_FOUND_META, ROUTE_META } from "./seo";
+import { applyRouteMeta, buildRouteMeta } from "./seo";
 import { getPostBySlug } from "./blog/registry";
 
 import "../styles.css";
@@ -40,6 +40,12 @@ const DownloadPage = lazy(() =>
 // lazy-loaded a second time inside BlogPost via the registry.
 const BlogIndex = lazy(() => import("./blog/BlogIndex").then((m) => ({ default: m.BlogIndex })));
 const BlogPost = lazy(() => import("./blog/BlogPost").then((m) => ({ default: m.BlogPost })));
+
+// Status page is lazy for the same reason as /blog — the homepage
+// shouldn't pay for surfaces most visitors never land on.
+const StatusPage = lazy(() =>
+  import("./status/StatusPage").then((m) => ({ default: m.StatusPage })),
+);
 
 // Mirrors the FOUC shell in index.marketing.html so a slow /download
 // chunk fetch shows the same brand background as the initial paint, not
@@ -77,6 +83,7 @@ function App() {
   // real not-found view carrying `noindex`.
   const isDownload = path === "/download" || path === "/download/";
   const isBlogIndex = path === "/blog" || path === "/blog/";
+  const isStatus = path === "/status" || path === "/status/";
   // Blog post slug extraction: any path matching `/blog/<slug>` (with or
   // without a trailing slash, no further segments). Trailing `.html` is
   // allowed because vite.marketing.config.ts emits `<slug>.html` per route
@@ -96,25 +103,12 @@ function App() {
   const isHome =
     path === "/" || path === "" || path === "/index.html" || path === "/index.marketing.html";
 
-  // Meta tags per route. Blog posts synthesize their meta from the post
-  // registry; blog index uses a static ROUTE_META entry.
-  let meta;
-  if (isDownload) meta = ROUTE_META["/download"];
-  else if (isBlogIndex) meta = ROUTE_META["/blog"];
-  else if (blogPost)
-    meta = {
-      title: `${blogPost.title} · EazyServ`,
-      description: blogPost.description,
-      canonicalPath: `/blog/${blogPost.slug}`,
-    };
-  else if (isHome) meta = ROUTE_META["/"];
-  else meta = NOT_FOUND_META;
-
-  // Applied during render rather than in an effect so the tags are set
-  // before a crawler's snapshot is taken. Writing to document.head is a
-  // side effect on an object outside React's tree, so StrictMode's double
-  // render is harmless — it simply sets the same values twice.
-  applyRouteMeta(meta);
+  // Shared pure resolver so build-time pre-rendering (vite config) and
+  // runtime head updates agree on exactly one answer per URL. Baking
+  // identical meta into the static shell AND re-applying it on mount
+  // means scrapers that don't run JS see the right tags immediately,
+  // while any future client-side navigation still updates them live.
+  applyRouteMeta(buildRouteMeta(path));
 
   if (isDownload)
     return (
@@ -132,6 +126,12 @@ function App() {
     return (
       <Suspense fallback={<DownloadFallback />}>
         <BlogIndex />
+      </Suspense>
+    );
+  if (isStatus)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <StatusPage />
       </Suspense>
     );
   if (isHome) return <MarketingHome />;
