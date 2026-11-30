@@ -448,7 +448,10 @@
       "upcomingCommission": "Commission changes to {{pct}}% from {{date}}"
     },
     "noMatch": "No services match “{{query}}”.",
-    "noActive": "No active services in this category."
+    "noActive": "No active services in this category.",
+    "requestEntry": "Request a new service",
+    "unverifiedSubmitted": "Verification pending: you'll get bookings once your KYC is verified",
+    "unverifiedKyc": "Complete your KYC to start getting bookings"
   },
   "business": {
     "logoAlt": "{{name}} logo",
@@ -567,5 +570,67 @@
     "removed": "Email removed",
     "invalid": "Enter a valid email address",
     "failed": "Couldn't save your email. Try again."
+  },
+  "requestService": {
+    "title": "Request a new service",
+    "stepOf": "Step {{step}} of 3",
+    "next": "Next",
+    "submit": "Submit request",
+    "submitting": "Submitting…",
+    "category": {
+      "heading": "Which category is it in?",
+      "refused": "That category can't take new services. Pick another one."
+    },
+    "details": {
+      "heading": "Describe the service",
+      "nameLabel": "Service name",
+      "namePlaceholder": "e.g. Balcony grill painting",
+      "descriptionLabel": "What's included",
+      "descriptionPlaceholder": "What you do and what the customer gets",
+      "required": "This is required",
+      "tooLong": "Keep it under {{max}} characters"
+    },
+    "suggestions": {
+      "heading": "Similar services already available",
+      "useInstead": "Use this instead",
+      "pendingElsewhere": "Another provider has already asked for this (under review)"
+    },
+    "price": {
+      "heading": "Your suggested price",
+      "hint": "Admin uses this as a starting point.",
+      "priceLabel": "Price (₹)",
+      "unitLabel": "Charged",
+      "invalid": "Enter a price above ₹0, with up to 2 decimals",
+      "unit": {
+        "perVisit": "Per visit",
+        "perSqft": "Per sq ft",
+        "perHour": "Per hour",
+        "perItem": "Per item"
+      }
+    },
+    "quota": {
+      "approaching": "You have {{pending}} pending requests. Slots left: {{left}}.",
+      "full": "You have {{max}} pending requests. Wait for admin to review before adding more."
+    },
+    "banned": {
+      "body": "You're temporarily blocked from new service requests. Try again on {{date}}.",
+      "support": "Think this is a mistake? Contact support:"
+    },
+    "errors": {
+      "rateLimited": "Too many tries. Wait a minute and try again.",
+      "invalid": "Some details aren't valid. Check them and try again.",
+      "failed": "Couldn't submit your request. Try again."
+    },
+    "duplicate": {
+      "title": "Looks like this might already exist",
+      "body": "These services are already offered. Use one of them, or submit yours if it's different.",
+      "submitAnyway": "Mine is different, submit anyway",
+      "cancel": "Go back"
+    },
+    "submitted": {
+      "title": "Request submitted",
+      "body": "Admin will review within 2 business days.",
+      "back": "Back to my services"
+    }
   }
 }

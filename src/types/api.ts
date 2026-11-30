@@ -683,6 +683,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/me/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Service Request
+         * @description Propose a new service. 423 ``SP_REQUEST_BANNED`` (``details.banned_until``),
+         *     429 ``REQUEST_QUOTA_EXCEEDED``, 422 ``SERVICE_REQUEST_INVALID``
+         *     (``details.field``), 409 ``SERVICE_REQUEST_LIKELY_DUPLICATE`` (``details.hits``;
+         *     resend with ``confirmed_unique: true`` to skip only that check).
+         */
+        post: operations["submit_service_request_api_v1_providers_me_service_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/me/service-requests/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Service Request Summary
+         * @description Pending count, the limit and an active ban's end, for the form's states.
+         */
+        get: operations["service_request_summary_api_v1_providers_me_service_requests_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/me/pricing": {
         parameters: {
             query?: never;
@@ -1064,6 +1107,23 @@ export interface paths {
         get: operations["rank_service_providers_api_v1_services__service_id__providers_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/similarity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find Similar Services */
+        post: operations["find_similar_services_api_v1_catalog_similarity_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1614,6 +1674,11 @@ export interface paths {
          *     ``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the
          *     retry settles the same bookings — pushing inline would notify the provider once
          *     per attempt.
+         *
+         *     When ``RAZORPAYX_ENABLED`` is False the endpoint accepts + logs without
+         *     verifying the signature or touching state. The empty-secret guard
+         *     (SVC-465) would otherwise 500 and make RazorpayX retry forever; a clean
+         *     200 stops the retry and leaves a log line for an operator to notice.
          */
         post: operations["razorpayx_payout_webhook_api_v1_payments_payout_webhook_post"];
         delete?: never;
@@ -3167,6 +3232,134 @@ export interface paths {
         get: operations["variant_price_impact_api_v1_admin_catalog_services__service_id__variants__variant_id__price_impact_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Service Requests
+         * @description Service requests by status, leaving out deleted SP accounts. ``rejected``
+         *     is both rejected kinds. Sorts: ``newest`` (default), ``sp`` (SP display name,
+         *     then newest), ``category`` (category name, then newest).
+         */
+        get: operations["list_service_requests_api_v1_admin_service_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Service Requests
+         * @description How many rows the list has across all pages, for the sidebar badge.
+         */
+        get: operations["count_service_requests_api_v1_admin_service_requests_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests/service-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Catalog Services
+         * @description Active catalog services for the recommend picker, by word similarity to
+         *     the name, any category. Under 2 characters (trimmed) returns [].
+         */
+        get: operations["search_catalog_services_api_v1_admin_service_requests_service_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Service Request
+         * @description One request with its SP, resolution, and (PENDING only) similar catalog
+         *     services and other SPs' pending requests. 404 ``SERVICE_REQUEST_NOT_FOUND``.
+         */
+        get: operations["get_service_request_api_v1_admin_service_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Service Request
+         * @description Reject a PENDING request with a reason the SP will see. Returns the
+         *     updated detail. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409
+         *     ``SERVICE_REQUEST_NOT_PENDING``.
+         */
+        post: operations["reject_service_request_api_v1_admin_service_requests__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/service-requests/{request_id}/reject-with-recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Service Request With Recommendation
+         * @description Reject a PENDING request by pointing the SP at an existing active service.
+         *     Returns the updated detail. 404, 409 as for reject; 422
+         *     ``RECOMMENDED_SERVICE_INVALID``.
+         */
+        post: operations["reject_service_request_with_recommendation_api_v1_admin_service_requests__request_id__reject_with_recommendation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4828,6 +5021,117 @@ export interface components {
             /** Priced Per Variant */
             priced_per_variant: boolean;
         };
+        /** AdminServiceRequestCount */
+        AdminServiceRequestCount: {
+            /** Count */
+            count: number;
+        };
+        /** AdminServiceRequestDetail */
+        AdminServiceRequestDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["ServiceRequestStatus"];
+            /** Proposed Name */
+            proposed_name: string;
+            /** Proposed Description */
+            proposed_description: string;
+            /** Proposed Price */
+            proposed_price: number;
+            proposed_price_unit: components["schemas"]["PriceUnit"];
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            sp: components["schemas"]["AdminServiceRequestSp"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Recommended Service Id */
+            recommended_service_id: string | null;
+            /** Recommended Service Name */
+            recommended_service_name: string | null;
+            /** Created Service Id */
+            created_service_id: string | null;
+            /** Created Service Name */
+            created_service_name: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Similar Services */
+            similar_services: components["schemas"]["AdminSimilarService"][];
+            /** Similar Pending */
+            similar_pending: components["schemas"]["AdminSimilarPendingRequest"][];
+        };
+        /** AdminServiceRequestRow */
+        AdminServiceRequestRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["ServiceRequestStatus"];
+            /** Proposed Name */
+            proposed_name: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category Name */
+            category_name: string;
+            /**
+             * Sp User Id
+             * Format: uuid
+             */
+            sp_user_id: string;
+            /** Sp Display Name */
+            sp_display_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AdminServiceRequestSp */
+        AdminServiceRequestSp: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Business Name */
+            business_name: string | null;
+            /** Name */
+            name: string | null;
+            /** Phone */
+            phone: string;
+        };
+        /** AdminServiceSearchHit */
+        AdminServiceSearchHit: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name: string;
+            /** Category Name */
+            category_name: string;
+            /** Base Price */
+            base_price: number;
+            price_unit: components["schemas"]["PriceUnit"];
+        };
         /**
          * AdminServiceUpdate
          * @description Any subset. ``null`` clears ``description``, ``min_qty`` or ``icon_key``
@@ -4898,6 +5202,39 @@ export interface components {
             /** Expires In */
             expires_in: number;
             admin: components["schemas"]["AdminUserResponse"];
+        };
+        /** AdminSimilarPendingRequest */
+        AdminSimilarPendingRequest: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Proposed Name */
+            proposed_name: string;
+            /** Category Name */
+            category_name: string;
+            /** Score */
+            score: number;
+            /** Sp Display Name */
+            sp_display_name: string;
+        };
+        /** AdminSimilarService */
+        AdminSimilarService: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name: string;
+            /** Category Name */
+            category_name: string;
+            /** Score */
+            score: number;
+            /** Base Price */
+            base_price: number;
+            price_unit: components["schemas"]["PriceUnit"];
         };
         /**
          * AdminTeamPro
@@ -7670,6 +8007,60 @@ export interface components {
             /** Providers */
             providers: components["schemas"]["RankedProvider"][];
         };
+        /** ServiceRequestRecommendBody */
+        ServiceRequestRecommendBody: {
+            /**
+             * Recommended Service Id
+             * Format: uuid
+             */
+            recommended_service_id: string;
+        };
+        /** ServiceRequestRejectBody */
+        ServiceRequestRejectBody: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * ServiceRequestStatus
+         * @enum {string}
+         */
+        ServiceRequestStatus: "PENDING" | "APPROVED" | "REJECTED_WITH_REASON" | "REJECTED_WITH_RECOMMENDATION";
+        /**
+         * ServiceRequestSubmit
+         * @description SVC-438: what the SP app posts. ``confirmed_unique`` is the SP's "mine is
+         *     different" after a 409; it skips only the duplicate check.
+         */
+        ServiceRequestSubmit: {
+            /** Proposed Name */
+            proposed_name: string;
+            /** Proposed Description */
+            proposed_description: string;
+            /**
+             * Proposed Category Id
+             * Format: uuid
+             */
+            proposed_category_id: string;
+            /** Proposed Price */
+            proposed_price: number | string;
+            proposed_price_unit: components["schemas"]["PriceUnit"];
+            /**
+             * Confirmed Unique
+             * @default false
+             */
+            confirmed_unique: boolean;
+        };
+        /**
+         * ServiceRequestSummary
+         * @description SVC-438: the SP app's "slots left" and "blocked until" states.
+         */
+        ServiceRequestSummary: {
+            /** Pending Count */
+            pending_count: number;
+            /** Max Pending */
+            max_pending: number;
+            /** Banned Until */
+            banned_until: string | null;
+        };
         /** ServiceResponse */
         ServiceResponse: {
             /**
@@ -7839,6 +8230,40 @@ export interface components {
             name: "marketplace.sheet_opened";
             properties: components["schemas"]["SheetOpened"];
         };
+        /**
+         * SimilarityHitResponse
+         * @description A catalog hit has ``service_id``; a pending hit has ``request_id``. A
+         *     pending hit never carries the other SP's id, description or price.
+         */
+        SimilarityHitResponse: {
+            /** Service Id */
+            service_id: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Service Name */
+            service_name: string;
+            /** Category Name */
+            category_name: string;
+            /** Score */
+            score: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "catalog" | "pending_request";
+        };
+        /** SimilarityRequest */
+        SimilarityRequest: {
+            /** Proposed Name */
+            proposed_name: string;
+            /**
+             * Proposed Description
+             * @default
+             */
+            proposed_description: string;
+            /** Category Id */
+            category_id?: string | null;
+        };
         /** SmsLinkRequest */
         SmsLinkRequest: {
             /**
@@ -7938,6 +8363,54 @@ export interface components {
             price_unit: string;
             /** Variants */
             variants: components["schemas"]["SpVariantPricing"][];
+        };
+        /**
+         * SpServiceRequestResponse
+         * @description SVC-438: a request as its SP sees it. ``ServiceRequestResponse`` minus
+         *     ``resolved_by``: which admin resolved it is not the SP's business.
+         */
+        SpServiceRequestResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sp Id
+             * Format: uuid
+             */
+            sp_id: string;
+            /** Proposed Name */
+            proposed_name: string;
+            /** Proposed Description */
+            proposed_description: string;
+            /**
+             * Proposed Category Id
+             * Format: uuid
+             */
+            proposed_category_id: string;
+            /** Proposed Price */
+            proposed_price: number;
+            proposed_price_unit: components["schemas"]["PriceUnit"];
+            status: components["schemas"]["ServiceRequestStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Recommended Service Id */
+            recommended_service_id: string | null;
+            /** Created Service Id */
+            created_service_id: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** SpVariantPricing */
         SpVariantPricing: {
@@ -9510,6 +9983,59 @@ export interface operations {
             };
         };
     };
+    submit_service_request_api_v1_providers_me_service_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequestSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpServiceRequestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    service_request_summary_api_v1_providers_me_service_requests_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestSummary"];
+                };
+            };
+        };
+    };
     get_my_pricing_api_v1_providers_me_pricing_get: {
         parameters: {
             query?: never;
@@ -10103,6 +10629,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceProvidersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_similar_services_api_v1_catalog_similarity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimilarityHitResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -13518,6 +14077,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminVariantPriceImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_service_requests_api_v1_admin_service_requests_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "all";
+                sort?: "newest" | "sp" | "category";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_service_requests_api_v1_admin_service_requests_count_get: {
+        parameters: {
+            query?: {
+                status?: "pending" | "approved" | "rejected" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_catalog_services_api_v1_admin_service_requests_service_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceSearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_service_request_api_v1_admin_service_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_service_request_api_v1_admin_service_requests__request_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequestRejectBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_service_request_with_recommendation_api_v1_admin_service_requests__request_id__reject_with_recommendation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequestRecommendBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestDetail"];
                 };
             };
             /** @description Validation Error */

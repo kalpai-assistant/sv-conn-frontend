@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useQuery,
   useMutation,
@@ -6,6 +7,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDuration } from "@/lib/duration";
 import type { components } from "@/types/api";
 
@@ -2188,5 +2190,71 @@ export const useProviderPayouts = (enabled = true) => {
     queryKey: ["payouts", "list"],
     queryFn: () => apiFetch<API_ProviderPayoutList>("/providers/me/payouts"),
     enabled,
+  });
+};
+
+// --- Service requests: an SP proposes a new catalog service (SVC-438) ---
+
+export type API_ServiceRequestSubmit = Schema<"ServiceRequestSubmit">;
+export type API_SpServiceRequest = Schema<"SpServiceRequestResponse">;
+export type API_ServiceRequestSummary = Schema<"ServiceRequestSummary">;
+export type API_SimilarityHit = Schema<"SimilarityHitResponse">;
+
+export const SERVICE_REQUEST_SUMMARY_KEY = ["serviceRequestSummary"] as const;
+
+// GET /providers/me/service-requests/summary → pending count, the limit (5)
+// and an active ban's end, for the request form's states.
+export const useServiceRequestSummary = () =>
+  useQuery({
+    queryKey: SERVICE_REQUEST_SUMMARY_KEY,
+    queryFn: () => apiFetch<API_ServiceRequestSummary>("/providers/me/service-requests/summary"),
+  });
+
+// POST /providers/me/service-requests. Errors reach the caller as ApiError,
+// told apart by status + `code`: 423 SP_REQUEST_BANNED (details.banned_until),
+// 429 REQUEST_QUOTA_EXCEEDED vs a code-less 429 (rate limit), 422
+// SERVICE_REQUEST_INVALID (details.field) or FastAPI's own 422, and 409
+// SERVICE_REQUEST_LIKELY_DUPLICATE (details.hits).
+export const useSubmitServiceRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: API_ServiceRequestSubmit) =>
+      apiFetch<API_SpServiceRequest>("/providers/me/service-requests", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SERVICE_REQUEST_SUMMARY_KEY }),
+  });
+};
+
+/** Below this the backend returns [] without a query, so neither do we. */
+export const SIMILARITY_MIN_NAME = 3;
+export const SIMILARITY_DEBOUNCE_MS = 300;
+
+// POST /catalog/similarity while the SP types: one call once the name and
+// description have been still for 300 ms, none for a name under 3 characters.
+// Suggestions are advice, so a failure (incl. the 30/min limit) just shows none.
+export const useCatalogSimilarity = (input: {
+  name: string;
+  description: string;
+  categoryId: string | null;
+}) => {
+  const name = useDebouncedValue(input.name.trim(), SIMILARITY_DEBOUNCE_MS);
+  const description = useDebouncedValue(input.description.trim(), SIMILARITY_DEBOUNCE_MS);
+  return useQuery({
+    queryKey: ["catalogSimilarity", input.categoryId, name, description],
+    queryFn: () =>
+      apiFetch<API_SimilarityHit[]>("/catalog/similarity", {
+        method: "POST",
+        body: JSON.stringify({
+          proposed_name: name,
+          proposed_description: description,
+          category_id: input.categoryId,
+        }),
+      }),
+    enabled: name.length >= SIMILARITY_MIN_NAME,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 60_000,
   });
 };

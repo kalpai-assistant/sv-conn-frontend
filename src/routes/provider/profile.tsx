@@ -170,6 +170,8 @@ function ProviderProfilePage() {
       )}
 
       <ServicesPicker
+        requestServiceEntry
+        kycStatus={profile?.kyc_status}
         openPricingFor={pricing}
         openPricingVariant={variant}
         onPricingHandled={() =>
