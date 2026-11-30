@@ -108,6 +108,12 @@ export function RequestServiceFlow({
   const errors = detailsErrors(name, description);
   const parsedPrice = parsePrice(price);
 
+  // Every step starts at the top, Back included. The router's own scroll
+  // restoration is off for this route (`restoresScroll`), so nothing races it.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [step]);
+
   // Kept while the SP is in the flow, so leaving it (Use this instead → Prices)
   // and coming back restores them. Never written from the submitted screen.
   useEffect(() => {

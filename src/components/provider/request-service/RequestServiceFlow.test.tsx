@@ -54,7 +54,11 @@ let hits: ReturnType<typeof hit>[];
 let submit: (body: Record<string, unknown>) => Promise<unknown>;
 let subscribe: () => Promise<unknown>;
 
+let scrollTo: ReturnType<typeof vi.spyOn>;
+
 beforeEach(() => {
+  // jsdom doesn't implement scrolling; the flow's step effect calls it.
+  scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   window.sessionStorage.clear();
   authUserId = "sp-1";
   summary = { pending_count: 0, max_pending: 5, banned_until: null };
@@ -78,7 +82,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  scrollTo.mockRestore();
+});
 
 const exit = vi.fn();
 
@@ -499,5 +506,21 @@ describe("answers kept while away from the flow", () => {
 
     expect(await screen.findByText("Which category is it in?")).toBeVisible();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+});
+
+describe("scroll", () => {
+  // FAILURE CAUGHT: a step opening at the previous step's scroll position, so
+  // Back to step 1 shows its bottom (the Next button) instead of its heading
+  // (seen on device, with the router's restoration on).
+  it("every step change, Back included, scrolls to the top", async () => {
+    renderWithRouter();
+    await toDetails();
+    scrollTo.mockClear();
+
+    act(() => historyBack());
+    await screen.findByText("Which category is it in?");
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
   });
 });
