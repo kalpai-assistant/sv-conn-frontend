@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
+import { formatBanDate } from "@/lib/service-request";
 
 const { apiFetch, navigate } = vi.hoisted(() => ({ apiFetch: vi.fn(), navigate: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -21,6 +22,12 @@ import {
   RequestServiceFlow,
   type RequestStep,
 } from "@/components/provider/request-service/RequestServiceFlow";
+
+// Built with the screen's own formatter: Node's locale data differs between
+// machines ("12 Dec 2026" here, something else on the CI runner).
+const BAN_TEXT = `You're temporarily blocked from new service requests. Try again on ${formatBanDate(
+  "2026-12-12T10:00:00+00:00",
+)}.`;
 
 const CATEGORIES = [
   { id: "cleaning", name: "Cleaning", slug: "cleaning", sort_order: 1, parent_id: null },
@@ -230,7 +237,7 @@ describe("submit errors", () => {
       new ApiError(423, "x", undefined, "SP_REQUEST_BANNED", {
         banned_until: "2026-12-12T10:00:00+00:00",
       }),
-      /Try again on 12 Dec 2026/,
+      BAN_TEXT,
     ],
     [
       "429 quota",
@@ -333,7 +340,7 @@ describe("summary states", () => {
     summary = { ...summary, banned_until: "2026-12-12T10:00:00+00:00" };
     renderFlow();
 
-    expect(await screen.findByText(/Try again on 12 Dec 2026/)).toBeVisible();
+    expect(await screen.findByText(BAN_TEXT)).toBeVisible();
     expect(screen.getByRole("link", { name: "support@eazyserv.com" })).toHaveAttribute(
       "href",
       "mailto:support@eazyserv.com",

@@ -5,6 +5,8 @@
  * Pure, so the rules are unit-tested without rendering the screen.
  */
 import { ApiError } from "@/lib/api";
+import { formatDate } from "@/i18n/format";
+import type { AppLanguage } from "@/i18n/languages";
 import type { API_SimilarityHit } from "@/hooks/useApi";
 
 export const PRICE_UNITS = ["PER_VISIT", "PER_SQFT", "PER_HOUR", "PER_ITEM"] as const;
@@ -133,4 +135,10 @@ export function quotaState(
   if (summary.pending_count >= 3)
     return { kind: "approaching", pending: summary.pending_count, left };
   return { kind: "ok" };
+}
+
+/** The ban's end as the form shows it, e.g. "12 Dec 2026". One place, so the
+ *  screen and its tests agree whatever the runtime's locale data. */
+export function formatBanDate(iso: string, lang: AppLanguage = "en"): string {
+  return formatDate(iso, { day: "numeric", month: "short", year: "numeric" }, lang);
 }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDate } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from "@/lib/contact";
 import {
@@ -19,6 +18,7 @@ import {
   SUGGESTIONS_SHOWN,
   classifySubmitError,
   detailsErrors,
+  formatBanDate,
   leafCategoryGroups,
   parsePrice,
   quotaState,
@@ -193,11 +193,7 @@ export function RequestServiceFlow({
         <Banner tone="danger">
           <p>
             {t("requestService.banned.body", {
-              date: formatDate(
-                quota.bannedUntil,
-                { day: "numeric", month: "short", year: "numeric" },
-                lang,
-              ),
+              date: formatBanDate(quota.bannedUntil, lang),
             })}
           </p>
           <p className="mt-1">{t("requestService.banned.support")}</p>
