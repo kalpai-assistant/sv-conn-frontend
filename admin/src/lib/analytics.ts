@@ -144,6 +144,59 @@ export interface SupplyResponse {
   time_to_accept: AcceptWeek[];
 }
 
+// --- Service requests (SVC-443) ---------------------------------------------
+// Shapes from the backend's app/analytics/schemas.py; definitions in its ADMIN.md
+// "Service requests (SVC-443)". Deleted SPs are left out of every number.
+
+export interface PendingRequests {
+  /** Pending at as_of; equals the admin queue's Pending count. */
+  current: number;
+  thirty_days_ago: number;
+  /** current - thirty_days_ago. */
+  change: number;
+}
+
+export interface ServiceRequestCounts {
+  /** Created in the week (or window). */
+  created: number;
+  /** Resolved in the week (or window): approved + both rejections. */
+  resolved: number;
+  approved: number;
+  rejected_with_reason: number;
+  rejected_with_recommendation: number;
+  /** approved / resolved; null with no resolutions. */
+  approval_rate: number | null;
+  p50_hours: number | null;
+  p90_hours: number | null;
+  /** service_request.submitted events, and those whose top 3 had a hit. */
+  submitted: number;
+  with_hits: number;
+  hit_rate: number | null;
+}
+
+export interface ServiceRequestWeek extends ServiceRequestCounts {
+  week_start: string;
+}
+
+export interface RequestedCategory {
+  category_id: string;
+  name: string;
+  /** The level-1 tile; null when the category is one. */
+  parent_name: string | null;
+  count: number;
+}
+
+export interface ServiceRequestsResponse {
+  as_of: string;
+  pending: PendingRequests;
+  /** Every count over the whole window. */
+  totals: ServiceRequestCounts;
+  weekly: ServiceRequestWeek[];
+  /** Created in the window, most first, at most 10. */
+  top_categories: RequestedCategory[];
+  spam_flagged_sps: number;
+}
+
 // --- The weeks selector ------------------------------------------------------
 
 export const WEEK_OPTIONS = [4, 12, 26, 52] as const;
@@ -169,6 +222,10 @@ export function overviewPath(weeks: WeeksOption): string {
 
 export function supplyPath(weeks: WeeksOption): string {
   return `/admin/analytics/supply?weeks=${weeks}`;
+}
+
+export function serviceRequestsPath(weeks: WeeksOption): string {
+  return `/admin/analytics/service-requests?weeks=${weeks}`;
 }
 
 // --- Text --------------------------------------------------------------------
@@ -497,4 +554,68 @@ export function isSupplyEmpty(data: SupplyResponse): boolean {
     data.prices.length === 0 &&
     data.time_to_accept.every((w) => w.accepted === 0)
   );
+}
+
+// --- Service requests mapping (SVC-443) ------------------------------------------
+
+/** Hours with one decimal: "52.0 h". Null is "N/A". */
+export function formatHours(hours: number | null | undefined): string {
+  if (hours === null || hours === undefined || !Number.isFinite(hours) || hours < 0) {
+    return NOT_AVAILABLE;
+  }
+  return `${hours.toFixed(1)} h`;
+}
+
+/** "3 of 8". */
+export function formatNOfN(n: number, total: number): string {
+  return `${n} of ${total}`;
+}
+
+/** A count's change with its sign: "+3", "−2", "0". */
+export function formatSignedCount(change: number): string {
+  if (change === 0) return "0";
+  return `${change > 0 ? "+" : "−"}${Math.abs(change)}`;
+}
+
+export interface RequestWeekPoint {
+  weekStart: string;
+  label: string;
+  created: number;
+  approved: number;
+  rejectedWithReason: number;
+  rejectedWithRecommendation: number;
+  resolved: number;
+  approvalRate: number | null;
+  p50: number | null;
+  p90: number | null;
+}
+
+export function toRequestWeekSeries(weeks: ServiceRequestWeek[]): RequestWeekPoint[] {
+  return weeks.map((w) => ({
+    weekStart: w.week_start,
+    label: formatDay(w.week_start),
+    created: w.created,
+    approved: w.approved,
+    rejectedWithReason: w.rejected_with_reason,
+    rejectedWithRecommendation: w.rejected_with_recommendation,
+    resolved: w.resolved,
+    approvalRate: w.approval_rate,
+    p50: w.p50_hours,
+    p90: w.p90_hours,
+  }));
+}
+
+export interface CategoryBarPoint {
+  id: string;
+  /** "Name · Parent", or the name alone for a level-1 category. */
+  label: string;
+  count: number;
+}
+
+export function toCategoryBars(categories: RequestedCategory[]): CategoryBarPoint[] {
+  return categories.map((c) => ({
+    id: c.category_id,
+    label: c.parent_name ? `${c.name} · ${c.parent_name}` : c.name,
+    count: c.count,
+  }));
 }
