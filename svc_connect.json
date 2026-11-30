@@ -1487,6 +1487,80 @@
         }
       }
     },
+    "/api/v1/providers/me/service-requests": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Submit Service Request",
+        "description": "Propose a new service. 423 ``SP_REQUEST_BANNED`` (``details.banned_until``),\n429 ``REQUEST_QUOTA_EXCEEDED``, 422 ``SERVICE_REQUEST_INVALID``\n(``details.field``), 409 ``SERVICE_REQUEST_LIKELY_DUPLICATE`` (``details.hits``;\nresend with ``confirmed_unique: true`` to skip only that check).",
+        "operationId": "submit_service_request_api_v1_providers_me_service_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequestSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpServiceRequestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/providers/me/service-requests/summary": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Service Request Summary",
+        "description": "Pending count, the limit and an active ban's end, for the form's states.",
+        "operationId": "service_request_summary_api_v1_providers_me_service_requests_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestSummary"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/providers/me/pricing": {
       "get": {
         "tags": [
@@ -2456,6 +2530,56 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/catalog/similarity": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Find Similar Services",
+        "operationId": "find_similar_services_api_v1_catalog_similarity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarityHitResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Find Similar Services Api V1 Catalog Similarity Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/bookings/": {
@@ -3871,7 +3995,7 @@
           "Payments"
         ],
         "summary": "Razorpayx Payout Webhook",
-        "description": "RazorpayX (payouts) webhook — verified against RAZORPAYX_WEBHOOK_SECRET.\n\nRazorpayX is a separate Razorpay product with its own webhook secret, so its\npayout.processed / payout.failed / payout.reversed events must arrive on a\ndedicated endpoint rather than the Payments webhook (different secret).\n\nThe provider's push is dispatched as a background task so it runs only after\n``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the\nretry settles the same bookings — pushing inline would notify the provider once\nper attempt.",
+        "description": "RazorpayX (payouts) webhook — verified against RAZORPAYX_WEBHOOK_SECRET.\n\nRazorpayX is a separate Razorpay product with its own webhook secret, so its\npayout.processed / payout.failed / payout.reversed events must arrive on a\ndedicated endpoint rather than the Payments webhook (different secret).\n\nThe provider's push is dispatched as a background task so it runs only after\n``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the\nretry settles the same bookings — pushing inline would notify the provider once\nper attempt.\n\nWhen ``RAZORPAYX_ENABLED`` is False the endpoint accepts + logs without\nverifying the signature or touching state. The empty-secret guard\n(SVC-465) would otherwise 500 and make RazorpayX retry forever; a clean\n200 stops the retry and leaves a log line for an operator to notice.",
         "operationId": "razorpayx_payout_webhook_api_v1_payments_payout_webhook_post",
         "responses": {
           "200": {
@@ -8294,6 +8418,391 @@
         }
       }
     },
+    "/api/v1/admin/service-requests": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List Service Requests",
+        "description": "Service requests by status, leaving out deleted SP accounts. ``rejected``\nis both rejected kinds. Sorts: ``newest`` (default), ``sp`` (SP display name,\nthen newest), ``category`` (category name, then newest).",
+        "operationId": "list_service_requests_api_v1_admin_service_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "all"
+              ],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "sp",
+                "category"
+              ],
+              "type": "string",
+              "default": "newest",
+              "title": "Sort"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Per Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminServiceRequestRow"
+                  },
+                  "title": "Response List Service Requests Api V1 Admin Service Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/service-requests/count": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Count Service Requests",
+        "description": "How many rows the list has across all pages, for the sidebar badge.",
+        "operationId": "count_service_requests_api_v1_admin_service_requests_count_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "all"
+              ],
+              "type": "string",
+              "default": "pending",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceRequestCount"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/service-requests/service-search": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Search Catalog Services",
+        "description": "Active catalog services for the recommend picker, by word similarity to\nthe name, any category. Under 2 characters (trimmed) returns [].",
+        "operationId": "search_catalog_services_api_v1_admin_service_requests_service_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminServiceSearchHit"
+                  },
+                  "title": "Response Search Catalog Services Api V1 Admin Service Requests Service Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/service-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Service Request",
+        "description": "One request with its SP, resolution, and (PENDING only) similar catalog\nservices and other SPs' pending requests. 404 ``SERVICE_REQUEST_NOT_FOUND``.",
+        "operationId": "get_service_request_api_v1_admin_service_requests__request_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceRequestDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/service-requests/{request_id}/reject": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reject Service Request",
+        "description": "Reject a PENDING request with a reason the SP will see. Returns the\nupdated detail. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409\n``SERVICE_REQUEST_NOT_PENDING``.",
+        "operationId": "reject_service_request_api_v1_admin_service_requests__request_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequestRejectBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceRequestDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/service-requests/{request_id}/reject-with-recommendation": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reject Service Request With Recommendation",
+        "description": "Reject a PENDING request by pointing the SP at an existing active service.\nReturns the updated detail. 404, 409 as for reject; 422\n``RECOMMENDED_SERVICE_INVALID``.",
+        "operationId": "reject_service_request_with_recommendation_api_v1_admin_service_requests__request_id__reject_with_recommendation_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequestRecommendBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceRequestDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/disputes": {
       "get": {
         "tags": [
@@ -12530,6 +13039,300 @@
         "title": "AdminServiceDetail",
         "description": "The tree row plus the description and every variant, active or not."
       },
+      "AdminServiceRequestCount": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "AdminServiceRequestCount"
+      },
+      "AdminServiceRequestDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceRequestStatus"
+          },
+          "proposed_name": {
+            "type": "string",
+            "title": "Proposed Name"
+          },
+          "proposed_description": {
+            "type": "string",
+            "title": "Proposed Description"
+          },
+          "proposed_price": {
+            "type": "number",
+            "title": "Proposed Price"
+          },
+          "proposed_price_unit": {
+            "$ref": "#/components/schemas/PriceUnit"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "sp": {
+            "$ref": "#/components/schemas/AdminServiceRequestSp"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "recommended_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Id"
+          },
+          "recommended_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Name"
+          },
+          "created_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Id"
+          },
+          "created_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Name"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "similar_services": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSimilarService"
+            },
+            "type": "array",
+            "title": "Similar Services"
+          },
+          "similar_pending": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSimilarPendingRequest"
+            },
+            "type": "array",
+            "title": "Similar Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "proposed_name",
+          "proposed_description",
+          "proposed_price",
+          "proposed_price_unit",
+          "category_id",
+          "category_name",
+          "created_at",
+          "sp",
+          "rejection_reason",
+          "recommended_service_id",
+          "recommended_service_name",
+          "created_service_id",
+          "created_service_name",
+          "resolved_at",
+          "similar_services",
+          "similar_pending"
+        ],
+        "title": "AdminServiceRequestDetail"
+      },
+      "AdminServiceRequestRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceRequestStatus"
+          },
+          "proposed_name": {
+            "type": "string",
+            "title": "Proposed Name"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "sp_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sp User Id"
+          },
+          "sp_display_name": {
+            "type": "string",
+            "title": "Sp Display Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "proposed_name",
+          "category_id",
+          "category_name",
+          "sp_user_id",
+          "sp_display_name",
+          "created_at"
+        ],
+        "title": "AdminServiceRequestRow"
+      },
+      "AdminServiceRequestSp": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "business_name",
+          "name",
+          "phone"
+        ],
+        "title": "AdminServiceRequestSp"
+      },
+      "AdminServiceSearchHit": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Service Id"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "base_price": {
+            "type": "number",
+            "title": "Base Price"
+          },
+          "price_unit": {
+            "$ref": "#/components/schemas/PriceUnit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id",
+          "service_name",
+          "category_name",
+          "base_price",
+          "price_unit"
+        ],
+        "title": "AdminServiceSearchHit"
+      },
       "AdminServiceUpdate": {
         "properties": {
           "category_id": {
@@ -12746,6 +13549,78 @@
           "admin"
         ],
         "title": "AdminSessionResponse"
+      },
+      "AdminSimilarPendingRequest": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "proposed_name": {
+            "type": "string",
+            "title": "Proposed Name"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "sp_display_name": {
+            "type": "string",
+            "title": "Sp Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "proposed_name",
+          "category_name",
+          "score",
+          "sp_display_name"
+        ],
+        "title": "AdminSimilarPendingRequest"
+      },
+      "AdminSimilarService": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Service Id"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "base_price": {
+            "type": "number",
+            "title": "Base Price"
+          },
+          "price_unit": {
+            "$ref": "#/components/schemas/PriceUnit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id",
+          "service_name",
+          "category_name",
+          "score",
+          "base_price",
+          "price_unit"
+        ],
+        "title": "AdminSimilarService"
       },
       "AdminTeamPro": {
         "properties": {
@@ -19346,6 +20221,126 @@
         ],
         "title": "ServiceProvidersResponse"
       },
+      "ServiceRequestRecommendBody": {
+        "properties": {
+          "recommended_service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recommended Service Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommended_service_id"
+        ],
+        "title": "ServiceRequestRecommendBody"
+      },
+      "ServiceRequestRejectBody": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "ServiceRequestRejectBody"
+      },
+      "ServiceRequestStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED_WITH_REASON",
+          "REJECTED_WITH_RECOMMENDATION"
+        ],
+        "title": "ServiceRequestStatus"
+      },
+      "ServiceRequestSubmit": {
+        "properties": {
+          "proposed_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Proposed Name"
+          },
+          "proposed_description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Proposed Description"
+          },
+          "proposed_category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Proposed Category Id"
+          },
+          "proposed_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Proposed Price"
+          },
+          "proposed_price_unit": {
+            "$ref": "#/components/schemas/PriceUnit"
+          },
+          "confirmed_unique": {
+            "type": "boolean",
+            "title": "Confirmed Unique",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposed_name",
+          "proposed_description",
+          "proposed_category_id",
+          "proposed_price",
+          "proposed_price_unit"
+        ],
+        "title": "ServiceRequestSubmit",
+        "description": "SVC-438: what the SP app posts. ``confirmed_unique`` is the SP's \"mine is\ndifferent\" after a 409; it skips only the duplicate check."
+      },
+      "ServiceRequestSummary": {
+        "properties": {
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count"
+          },
+          "max_pending": {
+            "type": "integer",
+            "title": "Max Pending"
+          },
+          "banned_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banned Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending_count",
+          "max_pending",
+          "banned_until"
+        ],
+        "title": "ServiceRequestSummary",
+        "description": "SVC-438: the SP app's \"slots left\" and \"blocked until\" states."
+      },
       "ServiceResponse": {
         "properties": {
           "id": {
@@ -19744,6 +20739,97 @@
         ],
         "title": "SheetOpenedEvent"
       },
+      "SimilarityHitResponse": {
+        "properties": {
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "catalog",
+              "pending_request"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id",
+          "request_id",
+          "service_name",
+          "category_name",
+          "score",
+          "source"
+        ],
+        "title": "SimilarityHitResponse",
+        "description": "A catalog hit has ``service_id``; a pending hit has ``request_id``. A\npending hit never carries the other SP's id, description or price."
+      },
+      "SimilarityRequest": {
+        "properties": {
+          "proposed_name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Proposed Name"
+          },
+          "proposed_description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Proposed Description",
+            "default": ""
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposed_name"
+        ],
+        "title": "SimilarityRequest"
+      },
       "SmsLinkRequest": {
         "properties": {
           "phone": {
@@ -19994,6 +21080,119 @@
           "variants"
         ],
         "title": "SpServicePricingGroup"
+      },
+      "SpServiceRequestResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sp_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sp Id"
+          },
+          "proposed_name": {
+            "type": "string",
+            "title": "Proposed Name"
+          },
+          "proposed_description": {
+            "type": "string",
+            "title": "Proposed Description"
+          },
+          "proposed_category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Proposed Category Id"
+          },
+          "proposed_price": {
+            "type": "number",
+            "title": "Proposed Price"
+          },
+          "proposed_price_unit": {
+            "$ref": "#/components/schemas/PriceUnit"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceRequestStatus"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "recommended_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Id"
+          },
+          "created_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Id"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sp_id",
+          "proposed_name",
+          "proposed_description",
+          "proposed_category_id",
+          "proposed_price",
+          "proposed_price_unit",
+          "status",
+          "rejection_reason",
+          "recommended_service_id",
+          "created_service_id",
+          "resolved_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SpServiceRequestResponse",
+        "description": "SVC-438: a request as its SP sees it. ``ServiceRequestResponse`` minus\n``resolved_by``: which admin resolved it is not the SP's business."
       },
       "SpVariantPricing": {
         "properties": {
