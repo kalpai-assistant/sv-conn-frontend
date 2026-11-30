@@ -373,3 +373,35 @@ describe("AuthFlow on /invite (SVC-322)", () => {
     });
   });
 });
+
+describe("OTP boxes sizing", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiFetch.mockImplementation((path: string) =>
+      path === "/auth/send-otp"
+        ? Promise.resolve({})
+        : Promise.reject(new Error(`unexpected call: ${path}`)),
+    );
+  });
+
+  // FAILURE CAUGHT: the six boxes going back to a fixed 48px each, which with
+  // the gaps is 348px and overflows the card on a 360px-wide phone (seen on
+  // device). jsdom can't measure layout, so this pins the classes; the real
+  // proof is the device check.
+  it("shares the row width instead of fixed-width boxes", async () => {
+    const user = userEvent.setup();
+    render(<AuthFlow onComplete={() => {}} />);
+    await user.type(screen.getByPlaceholderText("98765 43210"), PHONE);
+    await user.click(screen.getByRole("button", { name: /send otp/i }));
+    await screen.findByText(/verify otp/i);
+
+    const group = screen.getByTestId("otp-boxes");
+    expect(group).toHaveClass("w-full");
+    const boxes = Array.from(group.children);
+    expect(boxes).toHaveLength(6);
+    for (const box of boxes) {
+      expect(box).toHaveClass("flex-1", "min-w-0", "max-w-12");
+      expect(box).not.toHaveClass("w-12");
+    }
+  });
+});
