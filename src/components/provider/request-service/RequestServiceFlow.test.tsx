@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { formatBanDate } from "@/lib/service-request";
 
@@ -351,5 +351,71 @@ describe("summary states", () => {
     );
     expect(screen.getByRole("button", { name: "Window care" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+});
+
+/**
+ * The real router applies a navigation on a later tick, not inside the call.
+ * This harness does the same, and keeps a history stack so Back can be tested.
+ */
+let historyBack: () => void = () => {};
+
+function RouterHarness() {
+  const [stack, setStack] = useState<RequestStep[]>(["1"]);
+  const goTo = useCallback((next: RequestStep, opts?: { replace?: boolean }) => {
+    setTimeout(() => {
+      setStack((prev) => (opts?.replace ? [...prev.slice(0, -1), next] : [...prev, next]));
+    }, 0);
+  }, []);
+  historyBack = () => setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+  return <RequestServiceFlow step={stack[stack.length - 1]} goTo={goTo} onExit={exit} />;
+}
+
+function renderWithRouter() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterHarness />
+    </QueryClientProvider>,
+  );
+}
+
+describe("after a successful submit", () => {
+  // FAILURE CAUGHT: clearing the answers before the "done" navigation lands.
+  // The flow then renders step 3 with no category, its missing-answers guard
+  // sends the SP back to step 1, and the confirmation never shows (seen on
+  // device: the request was saved, the SP saw an empty form).
+  it("shows the submitted screen and stays on it", async () => {
+    renderWithRouter();
+    await toPrice();
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+
+    expect(await screen.findByText("Request submitted")).toBeVisible();
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(screen.getByText("Request submitted")).toBeVisible();
+    expect(screen.queryByText("Which category is it in?")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: Back from the submitted screen restoring the sent answers,
+  // so a second Submit files the same request twice (decision C2).
+  it("Back from it lands on an empty step 1 and never sends again", async () => {
+    renderWithRouter();
+    await toPrice();
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+    await screen.findByText("Request submitted");
+
+    act(() => historyBack());
+
+    expect(await screen.findByText("Which category is it in?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Window care" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Window care" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByLabelText("Service name")).toHaveValue("");
+    expect(screen.getByLabelText("What's included")).toHaveValue("");
+    expect(submitCalls()).toHaveLength(1);
   });
 });

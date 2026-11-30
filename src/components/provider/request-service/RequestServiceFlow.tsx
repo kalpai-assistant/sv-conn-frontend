@@ -100,6 +100,18 @@ export function RequestServiceFlow({
   const errors = detailsErrors(name, description);
   const parsedPrice = parsePrice(price);
 
+  // Cleared once the submitted screen is showing, so Back from it can't resubmit.
+  useEffect(() => {
+    if (step !== "done") return;
+    setDuplicates(null);
+    setCategoryId(null);
+    setName("");
+    setDescription("");
+    setPrice("");
+    setShowDetailsErrors(false);
+    setShowPriceError(false);
+  }, [step]);
+
   // A deep link or reload into a later step has no answers yet.
   const missingAnswers = (step === "2" || step === "3") && categoryId === null;
   useEffect(() => {
@@ -121,14 +133,10 @@ export function RequestServiceFlow({
       },
       {
         onSuccess: () => {
-          // Cleared, so Back from the submitted screen can't resubmit it.
-          setDuplicates(null);
-          setCategoryId(null);
-          setName("");
-          setDescription("");
-          setPrice("");
-          setShowDetailsErrors(false);
-          setShowPriceError(false);
+          // Navigate only. The router applies it on a later render; clearing
+          // the answers here would render step 3 with no category first, and
+          // the missing-answers guard would send the SP to step 1 instead of
+          // the submitted screen. The effect above clears them once it shows.
           goTo("done", { replace: true });
         },
         onError: (err) => {
