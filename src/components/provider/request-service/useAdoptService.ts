@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
@@ -13,7 +13,8 @@ import { useProviderServices, useToggleProviderService } from "@/hooks/useApi";
  * priced for them. Skips the subscribe when they already offer it.
  *
  * Subscribing still needs verified KYC: a 403 sets `kycBlocked`, and the caller
- * shows the same hint as the services list, without navigating.
+ * shows the same hint as the services list, without navigating. The hint is
+ * cleared when a new attempt starts; the caller clears it on a step change.
  */
 export function useAdoptService() {
   const { t, lang } = useT("provider");
@@ -28,7 +29,11 @@ export function useAdoptService() {
   const openPrices = (serviceId: string) =>
     void navigate({ to: "/provider/profile", search: { pricing: serviceId } });
 
+  // The hint belongs to one attempt: a new attempt or a step change clears it.
+  const clearKycBlocked = useCallback(() => setKycBlocked(false), []);
+
   const adopt = (serviceId: string) => {
+    setKycBlocked(false);
     if (subscribed?.includes(serviceId)) {
       openPrices(serviceId);
       return;
@@ -47,5 +52,5 @@ export function useAdoptService() {
     );
   };
 
-  return { adopt, adoptingId, kycBlocked };
+  return { adopt, adoptingId, kycBlocked, clearKycBlocked };
 }

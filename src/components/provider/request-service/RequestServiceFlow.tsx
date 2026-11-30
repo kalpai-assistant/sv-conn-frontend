@@ -69,7 +69,7 @@ export function RequestServiceFlow({
   const categories = useCategories();
   const summary = useServiceRequestSummary();
   const submit = useSubmitServiceRequest();
-  const { adopt, adoptingId, kycBlocked } = useAdoptService();
+  const { adopt, adoptingId, kycBlocked, clearKycBlocked } = useAdoptService();
 
   const userId = useOptionalAuth()?.user?.id;
   // Read once: answers kept from before the SP left this screen (fix (a)).
@@ -113,6 +113,11 @@ export function RequestServiceFlow({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [step]);
+
+  // A failed adopt's KYC hint is about that step's suggestions, not the next.
+  useEffect(() => {
+    clearKycBlocked();
+  }, [step, clearKycBlocked]);
 
   // Kept while the SP is in the flow, so leaving it (Use this instead → Prices)
   // and coming back restores them. Never written from the submitted screen.

@@ -182,6 +182,20 @@ describe("suggestions", () => {
       screen.getByText("Another provider has already asked for this (under review)"),
     ).toBeVisible();
   });
+
+  // FAILURE CAUGHT: the pending-request sentence cut to "…(unde…" on a 360px
+  // phone (seen on device); it is a sentence, so it must wrap.
+  it("lets the pending-request sentence wrap instead of truncating", async () => {
+    hits = [hit(1, "pending_request")];
+    renderFlow();
+    await toDetails();
+    fireEvent.change(screen.getByLabelText("Service name"), { target: { value: "Window" } });
+
+    const line = await screen.findByText(
+      "Another provider has already asked for this (under review)",
+    );
+    expect(line).not.toHaveClass("truncate");
+  });
 });
 
 describe("Use this instead", () => {
@@ -237,6 +251,43 @@ describe("Use this instead", () => {
 
     expect(await screen.findByText("Complete KYC to start receiving jobs.")).toBeVisible();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // FAILURE CAUGHT: a failed adopt's KYC hint following the SP to step 3,
+  // where there is nothing to adopt and it reads like a submit refusal (seen
+  // on device).
+  it("the KYC hint goes away on the next step", async () => {
+    subscribe = () => Promise.reject(new ApiError(403, "PROVIDER_NOT_VERIFIED"));
+    await adoptFirst();
+    await screen.findByText("Complete KYC to start receiving jobs.");
+
+    fireEvent.change(screen.getByLabelText("What's included"), {
+      target: { value: "Scrape, prime and paint." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await screen.findByLabelText("Price (₹)");
+    expect(screen.queryByText("Complete KYC to start receiving jobs.")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the hint from an earlier attempt staying up while a new
+  // attempt runs, so a retry that succeeds still flashes a refusal.
+  it("a new attempt clears the old hint", async () => {
+    let attempt = 0;
+    subscribe = () => {
+      attempt += 1;
+      return attempt === 1
+        ? Promise.reject(new ApiError(403, "PROVIDER_NOT_VERIFIED"))
+        : new Promise(() => {}); // the retry stays in flight
+    };
+    await adoptFirst();
+    await screen.findByText("Complete KYC to start receiving jobs.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Use this instead" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Complete KYC to start receiving jobs.")).toBeNull(),
+    );
   });
 });
 

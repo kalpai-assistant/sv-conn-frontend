@@ -28,11 +28,14 @@ export function SimilarHits({
         >
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-foreground">{hit.service_name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              {hit.source === "catalog"
-                ? hit.category_name
-                : t("requestService.suggestions.pendingElsewhere")}
-            </p>
+            {hit.source === "catalog" ? (
+              <p className="truncate text-xs text-muted-foreground">{hit.category_name}</p>
+            ) : (
+              // A sentence, not a label: wraps rather than cutting off "(under review)".
+              <p className="text-xs text-muted-foreground">
+                {t("requestService.suggestions.pendingElsewhere")}
+              </p>
+            )}
           </div>
           {hit.source === "catalog" && hit.service_id && (
             <button
