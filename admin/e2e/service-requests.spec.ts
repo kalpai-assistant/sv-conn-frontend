@@ -5,8 +5,8 @@
  * tokens and fixed colours can clash.
  *
  * Browsing writes nothing, so every write here is refused. The two rejects
- * (SVC-442) have their own spec, service-request-actions.spec.ts; Approve (SVC-441)
- * isn't wired yet.
+ * (SVC-442) have their own spec, service-request-actions.spec.ts, and Approve
+ * (SVC-441) has service-request-approve.spec.ts.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -71,6 +71,8 @@ function detail(row: Row) {
       business_name: row.sp_display_name,
       name: "Rakesh",
       phone: "+919800000001",
+      kyc_status: "verified",
+      is_active: true,
     },
     rejection_reason: resolved ? "Too close to an existing service." : null,
     recommended_service_id: null,
@@ -225,26 +227,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     for (const role of ["admin", "ops"] as const) {
-      // SVC-442 changed this on purpose: the two rejects are live now, and only
-      // Approve (SVC-441) is still disabled, with its note.
-      test(`${role} sees Approve disabled and both rejects live`, async ({ page }) => {
+      // SVC-441 changed this on purpose: Approve is live too, and its "Not
+      // available yet" title and note are gone.
+      test(`${role} sees all three actions live`, async ({ page }) => {
         const backend = await mockBackend(page, role);
         await page.goto("/operator/service-requests");
         await queue(page)
           .getByRole("button", { name: /Window cleaning/ })
           .click();
 
-        const approve = pane(page).getByRole("button", { name: "Approve" });
-        await expect(approve).toBeDisabled();
-        await expect(approve).toHaveAttribute("title", "Not available yet");
-        for (const name of ["Reject with reason", "Reject with recommendation"]) {
+        for (const name of ACTIONS) {
           const button = pane(page).getByRole("button", { name });
           await expect(button).toBeEnabled();
           await expect(button).not.toHaveAttribute("title", /.*/);
         }
-        await expect(
-          pane(page).getByText("Not available yet: approving comes in a later release."),
-        ).toBeVisible();
+        await expect(pane(page).getByText(/Not available yet/)).toHaveCount(0);
         await expect(pane(page).getByText(/Read-only/)).toHaveCount(0);
         expect(backend.writes).toEqual([]);
       });

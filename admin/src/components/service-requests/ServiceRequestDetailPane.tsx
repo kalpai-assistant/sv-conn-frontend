@@ -3,21 +3,23 @@
  * Names, descriptions and reasons come from SPs and admins, so every value is
  * rendered as text.
  *
- * The two rejects (SVC-442) open a dialog each. Approve isn't wired yet (SVC-441):
- * admin and ops see it disabled, with the reason as visible text too, because a
- * disabled button shows no tooltip in most browsers and can't take focus. Support
- * never gets any action: their line says the queue is read-only for them.
+ * Approve (SVC-441) and the two rejects (SVC-442) open a dialog each. Support
+ * never gets any action: their line says the queue is read-only for them. The SP
+ * line shows their KYC, because approve adds the service to them whatever it is.
  *
- * After a reject the pane shows the detail the POST returned, so the resolution
+ * After an action the pane shows the detail the POST returned, so the resolution
  * appears without a second fetch. The pane is keyed by request id, so that never
- * shows under another row.
+ * shows under another row. An approved request links to its new service.
  */
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { CheckCircle2, ListChecks, TriangleAlert, XCircle } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
+import { ApproveServiceDialog } from "@/components/service-requests/ApproveServiceDialog";
 import { RecommendServiceDialog } from "@/components/service-requests/RecommendServiceDialog";
 import { RejectWithReasonDialog } from "@/components/service-requests/RejectWithReasonDialog";
+import { AccountPill, KycStatusPill } from "@/components/teams/TeamBadges";
 import { Button } from "@/components/ui/button";
 import { formatKycAge } from "@/lib/kyc";
 import {
@@ -34,10 +36,9 @@ import {
 } from "@/lib/service-requests";
 import { useApiGet } from "@/lib/use-api-get";
 
-const NOT_YET = "Not available yet";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-type Dialog = "reason" | "recommend" | null;
+type Dialog = "approve" | "reason" | "recommend" | null;
 
 const STATUS_PILL: Record<ServiceRequestStatus, string> = {
   PENDING: "bg-secondary text-secondary-foreground",
@@ -135,7 +136,17 @@ function Resolution({ detail }: { detail: ServiceRequestDetail }) {
       {detail.status === "APPROVED" && (
         <p className="text-sm text-foreground [overflow-wrap:anywhere]">
           Added to the catalog as{" "}
-          <span className="font-medium">{detail.created_service_name ?? "a service"}</span>
+          {detail.created_service_id ? (
+            <Link
+              to="/operator/catalog/services/$serviceId"
+              params={{ serviceId: detail.created_service_id }}
+              className={`rounded-sm font-medium text-primary underline underline-offset-2 ${FOCUS}`}
+            >
+              {detail.created_service_name ?? "the new service"}
+            </Link>
+          ) : (
+            <span className="font-medium">{detail.created_service_name ?? "a service"}</span>
+          )}
         </p>
       )}
       {detail.status === "REJECTED_WITH_REASON" && (
@@ -174,7 +185,7 @@ function Actions({
   return (
     <section aria-label="Actions" className="space-y-2">
       <div className="flex flex-wrap gap-3">
-        <Button disabled title={NOT_YET}>
+        <Button className={FOCUS} onClick={() => onOpen("approve")}>
           <CheckCircle2 />
           Approve
         </Button>
@@ -187,9 +198,6 @@ function Actions({
           Reject with recommendation
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {NOT_YET}: approving comes in a later release.
-      </p>
     </section>
   );
 }
@@ -201,11 +209,11 @@ export function ServiceRequestDetailPane({
 }: {
   row: ServiceRequestRow;
   canAct: boolean;
-  /** A reject went through, or turned out stale: the queue and badge refetch. */
+  /** An action went through, or turned out stale: the queue and badge refetch. */
   onChanged: () => void;
 }) {
   const detail = useApiGet<ServiceRequestDetail>(serviceRequestPath(row.id));
-  // What a reject returned. Wins over the fetch, which may still be the PENDING one.
+  // What an action returned. Wins over the fetch, which may still be the PENDING one.
   const [resolved, setResolved] = useState<ServiceRequestDetail | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const data = resolved ?? (detail.status === "ready" ? detail.data : null);
@@ -244,11 +252,17 @@ export function ServiceRequestDetailPane({
         <>
           <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Proposed by</dt>
-            <dd className="[overflow-wrap:anywhere]">
-              {data.sp.display_name}
-              {data.sp.display_name !== data.sp.phone && (
-                <span className="text-muted-foreground"> · {data.sp.phone}</span>
-              )}
+            <dd className="space-y-1">
+              <span className="block [overflow-wrap:anywhere]">
+                {data.sp.display_name}
+                {data.sp.display_name !== data.sp.phone && (
+                  <span className="text-muted-foreground"> · {data.sp.phone}</span>
+                )}
+              </span>
+              <span className="flex flex-wrap gap-1.5">
+                <KycStatusPill status={data.sp.kyc_status} />
+                {!data.sp.is_active && <AccountPill active={false} />}
+              </span>
             </dd>
             {submitted && (
               <>
@@ -288,6 +302,13 @@ export function ServiceRequestDetailPane({
 
       {data && canAct && (
         <>
+          <ApproveServiceDialog
+            open={dialog === "approve"}
+            detail={data}
+            onClose={() => setDialog(null)}
+            onResolved={onResolved}
+            onStale={onStale}
+          />
           <RejectWithReasonDialog
             open={dialog === "reason"}
             requestId={data.id}

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
+import type { CatalogCategoryNode } from "@/lib/catalog";
 import {
+  APPROVE_DEFAULT_DURATION,
+  APPROVE_DEFAULT_PCT,
+  approveCategoryGroups,
+  approveErrorCopy,
+  approveFormFrom,
+  approvePreview,
+  serviceRequestApprovePath,
+  validateApproveForm,
+  type ApproveForm,
+  type ServiceRequestDetail,
   PICKER_SUGGESTIONS,
   SERVICE_REQUESTS_PENDING_COUNT_PATH,
   SR_REASON_MAX,
@@ -230,5 +241,247 @@ describe("reject refusals", () => {
     expect(rejectErrorCopy(conflict)).toMatch(/already resolved/);
     expect(rejectErrorCopy(badService)).toMatch(/Pick another/);
     expect(rejectErrorCopy(new Error("network"))).toMatch(/try again/);
+  });
+});
+
+// -- SVC-441: approve -------------------------------------------------------------
+
+function category(
+  id: string,
+  { active = true, children = [] as CatalogCategoryNode[] } = {},
+): CatalogCategoryNode {
+  return {
+    id,
+    name: id,
+    slug: id,
+    description: null,
+    icon_key: null,
+    sort_order: 0,
+    is_active: active,
+    parent_id: null,
+    children,
+    services: [],
+  };
+}
+
+// Cleaning holds services; Repairs holds an active and an inactive sub-category;
+// Old is inactive.
+const CATEGORIES = [
+  category("cleaning"),
+  category("repairs", {
+    children: [category("plumbing"), category("masonry", { active: false })],
+  }),
+  category("old", { active: false }),
+];
+
+function requestDetail(overrides: Partial<ServiceRequestDetail> = {}): ServiceRequestDetail {
+  return {
+    id: "sr-1",
+    status: "PENDING",
+    proposed_name: "Window cleaning",
+    proposed_description: "Indoor and outdoor windows.",
+    proposed_price: 299.5,
+    proposed_price_unit: "PER_SQFT",
+    category_id: "cleaning",
+    category_name: "cleaning",
+    created_at: "2026-11-26T09:30:00Z",
+    sp: {
+      user_id: "u-1",
+      display_name: "Rakesh Services",
+      business_name: "Rakesh Services",
+      name: "Rakesh",
+      phone: "+919800000001",
+      kyc_status: "submitted",
+      is_active: true,
+    },
+    rejection_reason: null,
+    recommended_service_id: null,
+    recommended_service_name: null,
+    created_service_id: null,
+    created_service_name: null,
+    resolved_at: null,
+    similar_services: [],
+    similar_pending: [],
+    ...overrides,
+  };
+}
+
+function approveForm(overrides: Partial<ApproveForm> = {}): ApproveForm {
+  return {
+    name: "  Window cleaning  ",
+    category_id: "cleaning",
+    description: "Indoor and outdoor windows.",
+    price_unit: "PER_VISIT",
+    base_price: "299",
+    min_qty: "",
+    duration_minutes: "90",
+    commission_pct: "30",
+    ...overrides,
+  };
+}
+
+describe("serviceRequestApprovePath", () => {
+  // FAILURE CAUGHT: approve posting to another route, or an id breaking out of the path.
+  it("posts to the request's /approve", () => {
+    expect(serviceRequestApprovePath("sr/1")).toBe("/admin/service-requests/sr%2F1/approve");
+  });
+});
+
+describe("approveCategoryGroups", () => {
+  // FAILURE CAUGHT: the select offering a parent or an inactive category, which the
+  // backend refuses for a new active service.
+  it("lists only active categories that hold services, grouped by L1", () => {
+    expect(
+      approveCategoryGroups(CATEGORIES).map((group) => ({
+        label: group.label,
+        ids: group.options.map((option) => option.id),
+      })),
+    ).toEqual([
+      { label: "cleaning", ids: ["cleaning"] },
+      { label: "repairs", ids: ["plumbing"] },
+    ]);
+  });
+});
+
+describe("approveFormFrom", () => {
+  // FAILURE CAUGHT: the defaults drifting from an hour and 30%, or the SP's price,
+  // unit, name or description not carried into the dialog.
+  it("starts from the proposal, an hour and 30%", () => {
+    expect(approveFormFrom(requestDetail(), CATEGORIES)).toEqual({
+      name: "Window cleaning",
+      category_id: "cleaning",
+      description: "Indoor and outdoor windows.",
+      price_unit: "PER_SQFT",
+      base_price: "299.5",
+      min_qty: "",
+      duration_minutes: "60",
+      commission_pct: "30",
+    });
+    expect([APPROVE_DEFAULT_DURATION, APPROVE_DEFAULT_PCT]).toEqual(["60", "30"]);
+  });
+
+  // FAILURE CAUGHT: a proposed category that can't take the service left selected,
+  // so the first Approve is refused.
+  it.each([["repairs"], ["masonry"], ["old"], ["gone"]])(
+    "leaves the category blank when %s can't take a service",
+    (id) => {
+      expect(approveFormFrom(requestDetail({ category_id: id }), CATEGORIES).category_id).toBe("");
+    },
+  );
+});
+
+describe("validateApproveForm", () => {
+  // FAILURE CAUGHT: an extra key (is_active, icon_key, is_sensitive) in the body,
+  // which the backend's extra="forbid" refuses on every approve; or the name sent
+  // untrimmed.
+  it("builds exactly the approve body", () => {
+    const check = validateApproveForm(approveForm(), CATEGORIES);
+    expect(check).toEqual({
+      ok: true,
+      values: {
+        name: "Window cleaning",
+        description: "Indoor and outdoor windows.",
+        category_id: "cleaning",
+        price_unit: "PER_VISIT",
+        base_price: 299,
+        duration_minutes: 90,
+        min_qty: null,
+        commission_pct: 30,
+      },
+    });
+  });
+
+  // FAILURE CAUGHT: a leftover min qty sent for PER_VISIT (backend 422), a blank
+  // description sent as "" instead of null, or min qty dropped for PER_SQFT.
+  it("sends min qty only for its units, and a blank description as null", () => {
+    const visit = validateApproveForm(
+      approveForm({ min_qty: "100", description: "  " }),
+      CATEGORIES,
+    );
+    expect(visit.ok && [visit.values.min_qty, visit.values.description]).toEqual([null, null]);
+    const sqft = validateApproveForm(
+      approveForm({ price_unit: "PER_SQFT", min_qty: "100", commission_pct: "33.33" }),
+      CATEGORIES,
+    );
+    expect(sqft.ok && [sqft.values.min_qty, sqft.values.commission_pct]).toEqual([100, 33.33]);
+  });
+
+  // FAILURE CAUGHT: a percent the backend refuses reaching it (100, 3 dp, blank).
+  it.each([
+    ["100", "At least 0 and below 100."],
+    ["12.345", "At most 2 decimal places."],
+    ["", "Enter the commission %."],
+    ["-1", "Enter a number."],
+  ])("refuses commission %j", (pct, error) => {
+    expect(validateApproveForm(approveForm({ commission_pct: pct }), CATEGORIES)).toEqual({
+      ok: false,
+      errors: { commission_pct: error },
+    });
+  });
+
+  // FAILURE CAUGHT: the catalog's service rules not applied to approve, so a name,
+  // category, duration or missing min qty only fails at the backend.
+  it("applies the catalog's service rules, next to a bad percent", () => {
+    const check = validateApproveForm(
+      approveForm({
+        name: "ab",
+        category_id: "repairs",
+        price_unit: "PER_HOUR",
+        min_qty: "",
+        duration_minutes: "14",
+        commission_pct: "100",
+      }),
+      CATEGORIES,
+    );
+    expect(check.ok).toBe(false);
+    expect(!check.ok && Object.keys(check.errors).sort()).toEqual([
+      "category_id",
+      "commission_pct",
+      "duration_minutes",
+      "min_qty",
+      "name",
+    ]);
+  });
+
+  // FAILURE CAUGHT: an inactive category accepted, since approve always makes an
+  // active service.
+  it("refuses an inactive category", () => {
+    const check = validateApproveForm(approveForm({ category_id: "masonry" }), CATEGORIES);
+    expect(!check.ok && check.errors.category_id).toMatch(/inactive/);
+  });
+});
+
+describe("approvePreview", () => {
+  // FAILURE CAUGHT: the preview rounding differently from the backend's split_at_pct
+  // (half up to paise), so the admin approves a split that isn't what's stored.
+  it("matches split_at_pct, and waits for a price and percent", () => {
+    expect(approvePreview(approveForm({ base_price: "299", commission_pct: "30" }))).toEqual({
+      commission: 89.7,
+      payout: 209.3,
+    });
+    expect(approvePreview(approveForm({ base_price: "299.99", commission_pct: "33.33" }))).toEqual({
+      commission: 99.99,
+      payout: 200,
+    });
+    expect(approvePreview(approveForm({ base_price: "" }))).toBeNull();
+    expect(approvePreview(approveForm({ commission_pct: "100" }))).toBeNull();
+  });
+});
+
+describe("approve refusals", () => {
+  // FAILURE CAUGHT: a 409 NOT_PENDING shown as a generic error (no refetch, so the
+  // admin can approve again), a 403 saying "reject", or a catalog refusal treated
+  // as an out-of-date screen and locking the dialog.
+  it("tells stale requests, roles and catalog refusals apart", () => {
+    const conflict = new ApiError(409, "x", "SERVICE_REQUEST_NOT_PENDING");
+    const taken = new ApiError(409, "A service with this name exists", "CATALOG_NAME_TAKEN");
+    expect(approveErrorCopy(conflict)).toMatch(/already resolved/);
+    expect(isStaleRequestError(conflict)).toBe(true);
+    expect(approveErrorCopy(new ApiError(403, "x"))).toBe(
+      "Your role can't approve service requests.",
+    );
+    expect(approveErrorCopy(taken)).toBe("A service with this name exists");
+    expect(isStaleRequestError(taken)).toBe(false);
+    expect(approveErrorCopy(new Error("network"))).toMatch(/Try again/);
   });
 });

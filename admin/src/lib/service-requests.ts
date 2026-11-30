@@ -1,12 +1,26 @@
 /**
- * The service request review queue (SVC-440) and its two rejects (SVC-442). The
- * contract is the "Service requests" section of the backend's ADMIN.md. Approve is
- * SVC-441 and isn't wired yet.
+ * The service request review queue (SVC-440), its two rejects (SVC-442) and
+ * approve (SVC-441). The contract is the "Service requests" section of the
+ * backend's ADMIN.md.
  */
 import { ApiError } from "@/lib/api";
 import type { AdminRole } from "@/lib/auth";
-import { unitLabel } from "@/lib/catalog";
+import {
+  PRICE_UNITS,
+  catalogErrorMessage,
+  serviceCategoryGroups,
+  unitLabel,
+  validateServiceForm,
+  type CatalogCategoryNode,
+  type CategoryOption,
+  type Check,
+  type FormErrors,
+  type PriceUnit,
+  type ServiceField,
+} from "@/lib/catalog";
+import { parsePct, splitAtPct, type Split } from "@/lib/catalog-variants";
 import { formatRupees } from "@/lib/money";
+import { parseMoney } from "@/lib/number-input";
 
 export const SR_PAGE_SIZE = 50;
 
@@ -64,6 +78,10 @@ export interface ServiceRequestDetail {
     business_name: string | null;
     name: string | null;
     phone: string;
+    /** SVC-441: approve adds the service whatever this is; bookings need "verified". */
+    kyc_status: string;
+    /** False when the account is deactivated or deleted: approve adds nothing to them. */
+    is_active: boolean;
   };
   rejection_reason: string | null;
   recommended_service_id: string | null;
@@ -282,14 +300,23 @@ export function pickerRows(
   }));
 }
 
+/** The copy for a refusal that means the request moved under the screen, or null. */
+function staleCopy(error: ApiError): string | null {
+  if (error.code === "SERVICE_REQUEST_NOT_PENDING") {
+    return "Someone else already resolved this request. The screen has been updated.";
+  }
+  if (error.code === "SERVICE_REQUEST_NOT_FOUND") {
+    return "This request no longer exists. The screen has been updated.";
+  }
+  return null;
+}
+
 /** Copy for a refused reject, by the backend's code. */
 export function rejectErrorCopy(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "SERVICE_REQUEST_NOT_PENDING") {
-      return "Someone else already resolved this request. The screen has been updated.";
-    }
-    if (error.code === "SERVICE_REQUEST_NOT_FOUND") {
-      return "This request no longer exists. The screen has been updated.";
+    const stale = staleCopy(error);
+    if (stale) {
+      return stale;
     }
     if (error.code === "RECOMMENDED_SERVICE_INVALID") {
       return "That service is no longer available. Pick another.";
@@ -309,4 +336,155 @@ export function isStaleRequestError(error: unknown): boolean {
       error.code === "SERVICE_REQUEST_NOT_FOUND" ||
       error.status === 403)
   );
+}
+
+// -- SVC-441: approve -------------------------------------------------------------
+
+export function serviceRequestApprovePath(id: string): string {
+  return `${serviceRequestPath(id)}/approve`;
+}
+
+/** The dialog's starting commission %. The admin can change it before approving. */
+export const APPROVE_DEFAULT_PCT = "30";
+/** The SP doesn't propose a duration, so the dialog starts at an hour. */
+export const APPROVE_DEFAULT_DURATION = "60";
+
+/** The approve dialog's inputs, as typed. */
+export interface ApproveForm {
+  name: string;
+  category_id: string;
+  description: string;
+  price_unit: PriceUnit;
+  base_price: string;
+  /** Only for PER_SQFT / PER_HOUR; ignored for the other units. */
+  min_qty: string;
+  duration_minutes: string;
+  commission_pct: string;
+}
+
+export type ApproveField = keyof ApproveForm;
+/** In the dialog's order: the first field with an error takes focus. */
+export const APPROVE_FIELDS: ApproveField[] = [
+  "name",
+  "category_id",
+  "description",
+  "price_unit",
+  "base_price",
+  "min_qty",
+  "duration_minutes",
+  "commission_pct",
+];
+
+/**
+ * The POST body. The backend refuses any other key (extra="forbid"): no
+ * is_active, icon_key or is_sensitive.
+ */
+export interface ApproveBody {
+  name: string;
+  description: string | null;
+  category_id: string;
+  price_unit: PriceUnit;
+  base_price: number;
+  duration_minutes: number;
+  min_qty: number | null;
+  commission_pct: number;
+}
+
+/**
+ * The categories an approved service can go in: active ones that hold services,
+ * grouped by L1. An approved service is active, and the backend refuses an
+ * inactive category or one with sub-categories, so neither is offered.
+ */
+export function approveCategoryGroups(
+  categories: CatalogCategoryNode[],
+): { label: string; options: CategoryOption[] }[] {
+  return serviceCategoryGroups(categories)
+    .map((group) => ({ ...group, options: group.options.filter((option) => option.isActive) }))
+    .filter((group) => group.options.length > 0);
+}
+
+/** 299 → "299", 299.5 → "299.5". */
+const money = (value: number) => String(Number(value.toFixed(2)));
+
+/**
+ * The dialog's starting values: the SP's proposal, an hour, 30%. The proposed
+ * category is kept only if a service can go in it; otherwise the admin picks one.
+ */
+export function approveFormFrom(
+  detail: ServiceRequestDetail,
+  categories: CatalogCategoryNode[],
+): ApproveForm {
+  const offered = approveCategoryGroups(categories).some((group) =>
+    group.options.some((option) => option.id === detail.category_id),
+  );
+  return {
+    name: detail.proposed_name,
+    category_id: offered ? detail.category_id : "",
+    description: detail.proposed_description,
+    price_unit: (PRICE_UNITS as readonly string[]).includes(detail.proposed_price_unit)
+      ? (detail.proposed_price_unit as PriceUnit)
+      : "PER_VISIT",
+    base_price: money(detail.proposed_price),
+    min_qty: "",
+    duration_minutes: APPROVE_DEFAULT_DURATION,
+    commission_pct: APPROVE_DEFAULT_PCT,
+  };
+}
+
+/**
+ * The catalog's own service rules (validateServiceForm, as for a new active
+ * service), plus the variant editor's percent rule.
+ */
+export function validateApproveForm(
+  form: ApproveForm,
+  categories: CatalogCategoryNode[],
+): Check<ApproveBody, ApproveField> {
+  const { commission_pct: pctText, ...service } = form;
+  const checked = validateServiceForm(
+    { ...service, icon_key: null, is_active: true },
+    { categories },
+  );
+  const errors: FormErrors<ApproveField> = {};
+  if (!checked.ok) {
+    for (const field of APPROVE_FIELDS) {
+      const error = checked.errors[field as ServiceField];
+      if (error) errors[field] = error;
+    }
+  }
+  const pct = parsePct(pctText);
+  if (!pct.ok) errors.commission_pct = pct.error;
+
+  if (!checked.ok || !pct.ok) return { ok: false, errors };
+  const values = checked.values;
+  return {
+    ok: true,
+    values: {
+      name: values.name,
+      description: values.description,
+      category_id: values.category_id,
+      price_unit: values.price_unit,
+      base_price: values.base_price,
+      duration_minutes: values.duration_minutes,
+      min_qty: values.min_qty,
+      commission_pct: pct.value,
+    },
+  };
+}
+
+/** What the Standard option will store, as typed, or null while price or % doesn't parse. */
+export function approvePreview(form: ApproveForm): Split | null {
+  const price = parseMoney(form.base_price);
+  if (!price.ok || price.value === null || price.value <= 0) return null;
+  const pct = parsePct(form.commission_pct);
+  return pct.ok ? splitAtPct(price.value, pct.value) : null;
+}
+
+/** Copy for a refused approve. A catalog refusal reads as the catalog form's would. */
+export function approveErrorCopy(error: unknown): string {
+  if (error instanceof ApiError) {
+    const stale = staleCopy(error);
+    if (stale) return stale;
+    if (error.status === 403) return "Your role can't approve service requests.";
+  }
+  return catalogErrorMessage(error);
 }

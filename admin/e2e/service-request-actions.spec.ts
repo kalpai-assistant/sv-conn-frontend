@@ -99,6 +99,8 @@ function detail(r: StoredRequest) {
       business_name: r.sp_display_name,
       name: "Rakesh",
       phone: "+919800000001",
+      kyc_status: "verified",
+      is_active: true,
     },
     rejection_reason: r.rejection_reason,
     recommended_service_id: r.recommended_service_id,
