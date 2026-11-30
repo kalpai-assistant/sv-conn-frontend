@@ -17,13 +17,17 @@ import {
   PRICE_UNITS,
   SUGGESTIONS_SHOWN,
   classifySubmitError,
+  clearRequestDraft,
   detailsErrors,
   formatBanDate,
   leafCategoryGroups,
   parsePrice,
   quotaState,
+  readRequestDraft,
+  writeRequestDraft,
   type PriceUnit,
 } from "@/lib/service-request";
+import { useOptionalAuth } from "@/lib/auth-context";
 import { DuplicateDialog } from "./DuplicateDialog";
 import { SimilarHits } from "./SimilarHits";
 import { useAdoptService } from "./useAdoptService";
@@ -43,8 +47,9 @@ const fieldClass =
 /**
  * "Request a new service" (SVC-438): category → name + description → price,
  * then submit. The step is the URL's (`?step=`), so the header arrow and the
- * hardware back button go back one step. The answers live here, in the route's
- * one mounted component, so going back keeps them.
+ * hardware back button go back one step. The answers live here, mirrored to a
+ * per-user session draft, so going back keeps them, even after leaving the
+ * screen for "Use this instead" and coming back.
  *
  * While the SP types, the detector's top 3 matches show under the name. A
  * catalog match can be adopted instead ("Use this instead"); the submit's own
@@ -66,11 +71,14 @@ export function RequestServiceFlow({
   const submit = useSubmitServiceRequest();
   const { adopt, adoptingId, kycBlocked } = useAdoptService();
 
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [unit, setUnit] = useState<PriceUnit>("PER_VISIT");
+  const userId = useOptionalAuth()?.user?.id;
+  // Read once: answers kept from before the SP left this screen (fix (a)).
+  const [draft] = useState(() => readRequestDraft(userId));
+  const [categoryId, setCategoryId] = useState<string | null>(draft?.categoryId ?? null);
+  const [name, setName] = useState(draft?.name ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [price, setPrice] = useState(draft?.price ?? "");
+  const [unit, setUnit] = useState<PriceUnit>(draft?.unit ?? "PER_VISIT");
   const [showDetailsErrors, setShowDetailsErrors] = useState(false);
   const [showPriceError, setShowPriceError] = useState(false);
   const [categoryRefused, setCategoryRefused] = useState(false);
@@ -100,9 +108,26 @@ export function RequestServiceFlow({
   const errors = detailsErrors(name, description);
   const parsedPrice = parsePrice(price);
 
+  // Kept while the SP is in the flow, so leaving it (Use this instead → Prices)
+  // and coming back restores them. Never written from the submitted screen.
+  useEffect(() => {
+    if (step === "done") return;
+    writeRequestDraft(userId, { categoryId, name, description, price, unit });
+  }, [step, userId, categoryId, name, description, price, unit]);
+
+  // A kept category that is no longer offered (switched off since) is dropped;
+  // on step 2/3 the guard below then starts the SP again at step 1.
+  useEffect(() => {
+    if (!categories.data || categoryId === null) return;
+    if (!groups.some((g) => g.leaves.some((leaf) => leaf.id === categoryId))) {
+      setCategoryId(null);
+    }
+  }, [categories.data, groups, categoryId]);
+
   // Cleared once the submitted screen is showing, so Back from it can't resubmit.
   useEffect(() => {
     if (step !== "done") return;
+    clearRequestDraft(userId);
     setDuplicates(null);
     setCategoryId(null);
     setName("");
@@ -110,7 +135,7 @@ export function RequestServiceFlow({
     setPrice("");
     setShowDetailsErrors(false);
     setShowPriceError(false);
-  }, [step]);
+  }, [step, userId]);
 
   // A deep link or reload into a later step has no answers yet.
   const missingAnswers = (step === "2" || step === "3") && categoryId === null;
@@ -182,7 +207,10 @@ export function RequestServiceFlow({
         <p className="text-sm text-muted-foreground">{t("requestService.submitted.body")}</p>
         <button
           type="button"
-          onClick={onExit}
+          onClick={() => {
+            clearRequestDraft(userId);
+            onExit();
+          }}
           className="mt-4 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("requestService.submitted.back")}

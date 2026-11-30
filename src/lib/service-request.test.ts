@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import {
+  readRequestDraft,
+  writeRequestDraft,
   classifySubmitError,
   leafCategoryGroups,
   parsePrice,
@@ -118,5 +120,39 @@ describe("parsePrice", () => {
     expect(parsePrice("1.999")).toBeNull();
     expect(parsePrice("100000000")).toBeNull();
     expect(parsePrice("abc")).toBeNull();
+  });
+});
+
+describe("request draft storage", () => {
+  // FAILURE CAUGHT: a malformed or older-shape draft crashing the flow or
+  // posting a unit the server refuses.
+  it("drops a malformed draft instead of trusting it", () => {
+    window.sessionStorage.setItem(
+      "requestService.draft.sp-9",
+      JSON.stringify({ categoryId: 1, name: "x", description: "", price: "", unit: "PER_DAY" }),
+    );
+    expect(readRequestDraft("sp-9")).toBeNull();
+    window.sessionStorage.setItem("requestService.draft.sp-9", "{not json");
+    expect(readRequestDraft("sp-9")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: an emptied form leaving a stale entry behind.
+  it("writing an empty draft removes it", () => {
+    writeRequestDraft("sp-9", {
+      categoryId: "c",
+      name: "n",
+      description: "",
+      price: "",
+      unit: "PER_VISIT",
+    });
+    expect(readRequestDraft("sp-9")?.name).toBe("n");
+    writeRequestDraft("sp-9", {
+      categoryId: null,
+      name: "",
+      description: "",
+      price: "",
+      unit: "PER_VISIT",
+    });
+    expect(window.sessionStorage.getItem("requestService.draft.sp-9")).toBeNull();
   });
 });

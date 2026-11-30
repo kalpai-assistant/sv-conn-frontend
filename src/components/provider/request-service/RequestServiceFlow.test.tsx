@@ -16,6 +16,10 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   apiFetch: (...args: unknown[]) => apiFetch(...args),
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+let authUserId: string | undefined = "sp-1";
+vi.mock("@/lib/auth-context", () => ({
+  useOptionalAuth: () => (authUserId ? { user: { id: authUserId } } : null),
+}));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 import {
@@ -51,6 +55,8 @@ let submit: (body: Record<string, unknown>) => Promise<unknown>;
 let subscribe: () => Promise<unknown>;
 
 beforeEach(() => {
+  window.sessionStorage.clear();
+  authUserId = "sp-1";
   summary = { pending_count: 0, max_pending: 5, banned_until: null };
   subscribed = [];
   hits = [];
@@ -189,7 +195,6 @@ describe("Use this instead", () => {
       expect(navigate).toHaveBeenCalledWith({
         to: "/provider/profile",
         search: { pricing: "svc-1" },
-        replace: true,
       }),
     );
     const posts = apiFetch.mock.calls.filter(
@@ -360,8 +365,8 @@ describe("summary states", () => {
  */
 let historyBack: () => void = () => {};
 
-function RouterHarness() {
-  const [stack, setStack] = useState<RequestStep[]>(["1"]);
+function RouterHarness({ initial = ["1"] }: { initial?: RequestStep[] }) {
+  const [stack, setStack] = useState<RequestStep[]>(initial);
   const goTo = useCallback((next: RequestStep, opts?: { replace?: boolean }) => {
     setTimeout(() => {
       setStack((prev) => (opts?.replace ? [...prev.slice(0, -1), next] : [...prev, next]));
@@ -371,11 +376,11 @@ function RouterHarness() {
   return <RequestServiceFlow step={stack[stack.length - 1]} goTo={goTo} onExit={exit} />;
 }
 
-function renderWithRouter() {
+function renderWithRouter(initial?: RequestStep[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <RouterHarness />
+      <RouterHarness initial={initial} />
     </QueryClientProvider>,
   );
 }
@@ -417,5 +422,82 @@ describe("after a successful submit", () => {
     expect(await screen.findByLabelText("Service name")).toHaveValue("");
     expect(screen.getByLabelText("What's included")).toHaveValue("");
     expect(submitCalls()).toHaveLength(1);
+  });
+});
+
+describe("answers kept while away from the flow", () => {
+  async function fillDetails() {
+    await toDetails();
+    fireEvent.change(screen.getByLabelText("Service name"), {
+      target: { value: "Balcony grill painting" },
+    });
+    fireEvent.change(screen.getByLabelText("What's included"), {
+      target: { value: "Scrape, prime and paint." },
+    });
+  }
+
+  // FAILURE CAUGHT: the answers living only in the mounted component, so
+  // "Use this instead" → Prices → Back lands on an empty step 1 (seen on
+  // device) and the SP retypes everything.
+  it("a remount at step 2 restores the answers", async () => {
+    const first = renderWithRouter();
+    await fillDetails();
+    first.unmount();
+
+    renderWithRouter(["1", "2"]);
+
+    expect(await screen.findByLabelText("Service name")).toHaveValue("Balcony grill painting");
+    expect(screen.getByLabelText("What's included")).toHaveValue("Scrape, prime and paint.");
+  });
+
+  // FAILURE CAUGHT: the draft outliving the submit, so coming back to step 2
+  // or 3 refills the sent request and a second Submit files it twice (C2).
+  it("after a success, a remount at step 2 or 3 starts empty at step 1", async () => {
+    const first = renderWithRouter();
+    await toPrice();
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+    await screen.findByText("Request submitted");
+    first.unmount();
+
+    for (const at of ["2", "3"] as const) {
+      const again = renderWithRouter(["1", at]);
+      expect(await screen.findByText("Which category is it in?")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+      again.unmount();
+    }
+  });
+
+  // FAILURE CAUGHT: one SP's half-written request shown to another SP who
+  // signs in on the same phone.
+  it("another SP signed in sees none of it", async () => {
+    const first = renderWithRouter();
+    await fillDetails();
+    first.unmount();
+
+    authUserId = "sp-2";
+    renderWithRouter(["1", "2"]);
+
+    expect(await screen.findByText("Which category is it in?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  // FAILURE CAUGHT: trusting a kept category that has been switched off since,
+  // which the server would refuse at submit with a 422.
+  it("drops a kept category that is no longer offered", async () => {
+    window.sessionStorage.setItem(
+      "requestService.draft.sp-1",
+      JSON.stringify({
+        categoryId: "gone",
+        name: "Balcony grill painting",
+        description: "x",
+        price: "",
+        unit: "PER_VISIT",
+      }),
+    );
+
+    renderWithRouter(["1", "2"]);
+
+    expect(await screen.findByText("Which category is it in?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 });

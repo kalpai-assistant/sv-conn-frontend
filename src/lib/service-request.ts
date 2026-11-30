@@ -142,3 +142,71 @@ export function quotaState(
 export function formatBanDate(iso: string, lang: AppLanguage = "en"): string {
   return formatDate(iso, { day: "numeric", month: "short", year: "numeric" }, lang);
 }
+
+/**
+ * The flow's answers, kept while the SP leaves the screen and comes back (e.g.
+ * "Use this instead" → Prices → Back). Per user, so another SP signing in on
+ * the same phone never sees them; session-scoped, so a cold start begins
+ * empty. Cleared once a request is sent, so Back can never resubmit it.
+ */
+export interface RequestDraft {
+  categoryId: string | null;
+  name: string;
+  description: string;
+  price: string;
+  unit: PriceUnit;
+}
+
+const DRAFT_KEY_PREFIX = "requestService.draft.";
+
+function draftKey(userId: string | undefined): string | null {
+  return userId ? `${DRAFT_KEY_PREFIX}${userId}` : null;
+}
+
+export function isEmptyDraft(d: RequestDraft): boolean {
+  return d.categoryId === null && !d.name && !d.description && !d.price;
+}
+
+export function readRequestDraft(userId: string | undefined): RequestDraft | null {
+  const key = draftKey(userId);
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Partial<RequestDraft>;
+    // Anything malformed (an older shape, a hand edit) is dropped, not trusted.
+    if (
+      (d.categoryId !== null && typeof d.categoryId !== "string") ||
+      typeof d.name !== "string" ||
+      typeof d.description !== "string" ||
+      typeof d.price !== "string" ||
+      !PRICE_UNITS.includes(d.unit as PriceUnit)
+    ) {
+      return null;
+    }
+    return d as RequestDraft;
+  } catch {
+    return null;
+  }
+}
+
+export function writeRequestDraft(userId: string | undefined, draft: RequestDraft): void {
+  const key = draftKey(userId);
+  if (!key || typeof window === "undefined") return;
+  try {
+    if (isEmptyDraft(draft)) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, JSON.stringify(draft));
+  } catch {
+    // Private mode / quota: the answers just don't survive leaving the screen.
+  }
+}
+
+export function clearRequestDraft(userId: string | undefined): void {
+  const key = draftKey(userId);
+  if (!key || typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing to do.
+  }
+}

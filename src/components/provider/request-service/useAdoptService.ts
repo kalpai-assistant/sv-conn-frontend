@@ -23,8 +23,10 @@ export function useAdoptService() {
   const [adoptingId, setAdoptingId] = useState<string | null>(null);
   const [kycBlocked, setKycBlocked] = useState(false);
 
+  // A push, not a replace: Back from Prices returns to the step the SP was on,
+  // and the flow's kept draft restores their answers there.
   const openPrices = (serviceId: string) =>
-    void navigate({ to: "/provider/profile", search: { pricing: serviceId }, replace: true });
+    void navigate({ to: "/provider/profile", search: { pricing: serviceId } });
 
   const adopt = (serviceId: string) => {
     if (subscribed?.includes(serviceId)) {
