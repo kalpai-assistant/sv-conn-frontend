@@ -73,7 +73,7 @@ export function AccountAvatar({
         <span
           aria-hidden
           data-testid="account-avatar-badge"
-          className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold leading-none text-destructive-foreground ring-2 ring-background"
+          className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground ring-2 ring-background"
         >
           {badgeCount > 9 ? "9+" : badgeCount}
         </span>
