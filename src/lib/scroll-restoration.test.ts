@@ -11,4 +11,20 @@ describe("restoresScroll", () => {
     expect(restoresScroll({ location: { pathname: "/" } })).toBe(true);
     expect(restoresScroll({ location: { pathname: "/bookings" } })).toBe(true);
   });
+
+  // FAILURE CAUGHT (SVC-439, device pass): the router's reset-to-top running
+  // after the tracker scrolled to the pushed row, leaving it under the bottom
+  // nav; or the opt-out leaking to the tracker without a focus (Back would
+  // lose the SP's place in the list).
+  it("is off for the request tracker only while it is focusing a row", () => {
+    const tracker = "/provider/service-requests";
+    expect(restoresScroll({ location: { pathname: tracker, search: { focus: "r1" } } })).toBe(
+      false,
+    );
+    expect(restoresScroll({ location: { pathname: tracker, search: {} } })).toBe(true);
+    expect(restoresScroll({ location: { pathname: tracker } })).toBe(true);
+    expect(
+      restoresScroll({ location: { pathname: "/provider/profile", search: { focus: "r1" } } }),
+    ).toBe(true);
+  });
 });

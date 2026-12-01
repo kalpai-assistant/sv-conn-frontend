@@ -15,7 +15,19 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   apiFetch: (...args: unknown[]) => apiFetch(...args),
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
+  // SVC-439: the submitted screen links to the tracker.
+  Link: ({
+    to,
+    children,
+    className,
+  }: React.PropsWithChildren<{ to: string; className?: string }>) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}));
 let authUserId: string | undefined = "sp-1";
 vi.mock("@/lib/auth-context", () => ({
   useOptionalAuth: () => (authUserId ? { user: { id: authUserId } } : null),
@@ -457,6 +469,17 @@ describe("after a successful submit", () => {
     await act(() => new Promise((r) => setTimeout(r, 20)));
     expect(screen.getByText("Request submitted")).toBeVisible();
     expect(screen.queryByText("Which category is it in?")).toBeNull();
+  });
+
+  // FAILURE CAUGHT (SVC-439): the submitted screen with no way to the tracker,
+  // where the admin's answer will show (SVC-438 comment 14997).
+  it("links to the SP's service requests", async () => {
+    renderWithRouter();
+    await toPrice();
+    fireEvent.click(screen.getByRole("button", { name: "Submit request" }));
+
+    const link = await screen.findByRole("link", { name: "See my service requests" });
+    expect(link).toHaveAttribute("href", "/provider/service-requests");
   });
 
   // FAILURE CAUGHT: Back from the submitted screen restoring the sent answers,

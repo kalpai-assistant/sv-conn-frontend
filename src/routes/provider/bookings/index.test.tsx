@@ -30,6 +30,11 @@ const bookings = vi.fn();
 const loading = vi.fn(() => false);
 const totals = vi.fn(() => ({ total: 0, truncated: false }));
 
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
+}));
 vi.mock("@/hooks/useApi", () => ({
   useBookings: () => ({ data: bookings(), isLoading: loading(), isError: false, error: null }),
   useBookingsTotal: () => totals(),

@@ -98,6 +98,36 @@ describe("service_available (SVC-484), which has no booking", () => {
   });
 });
 
+describe("service request resolutions (SVC-439), which have no booking", () => {
+  const RID = "5e439000-0000-0000-0000-000000000000";
+  const EVENTS = [
+    "service_request_approved",
+    "service_request_rejected",
+    "service_request_recommended",
+  ] as const;
+
+  // FAILURE CAUGHT: a resolution tap landing on Home (or nowhere) instead of
+  // the tracker on that request's row.
+  it.each(EVENTS)("%s opens the SP's tracker focused on that request", (event) => {
+    expect(routeForPayload({ event, service_request_id: RID }, "provider")).toBe(
+      `/provider/service-requests?focus=${RID}`,
+    );
+  });
+
+  // FAILURE CAUGHT: a consumer or team Pro (consumer-role) tapped into an
+  // SP-only route, which the role guard bounces.
+  it.each(EVENTS)("%s goes nowhere for a consumer or no role", (event) => {
+    expect(routeForPayload({ event, service_request_id: RID }, "consumer")).toBeNull();
+    expect(routeForPayload({ event, service_request_id: RID }, null)).toBeNull();
+  });
+
+  it("opens the tracker unfocused without an id", () => {
+    expect(routeForPayload({ event: "service_request_rejected" }, "provider")).toBe(
+      "/provider/service-requests",
+    );
+  });
+});
+
 describe("variant_added (SVC-487), which has no booking", () => {
   const SERVICE_ID = "5e1c0000-0000-0000-0000-000000000000";
   const VARIANT_ID = "7a110000-0000-0000-0000-000000000000";
@@ -277,6 +307,17 @@ describe("every target is a real route", () => {
     expect(fullPaths.has("/")).toBe(true);
     // The Profile list the alerts live on.
     expect(fullPaths.has("/service-alerts")).toBe(true);
+  });
+
+  it("includes the service request target (SVC-439)", async () => {
+    const source = (await import("@/routeTree.gen?raw")).default as unknown as string;
+    const fullPaths = new Set([...source.matchAll(/fullPath: '([^']+)'/g)].map((m) => m[1]));
+    const target = routeForPayload(
+      { event: "service_request_approved", service_request_id: "r" },
+      "provider",
+    );
+    expect(target?.split("?")[0]).toBe("/provider/service-requests");
+    expect(fullPaths.has("/provider/service-requests")).toBe(true);
   });
 
   it("includes variant_added's target (SVC-487)", async () => {

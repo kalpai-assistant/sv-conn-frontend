@@ -385,3 +385,63 @@ describe("commission_change (SVC-486)", () => {
     expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: TARGET });
   });
 });
+
+describe("a service request resolved with the app open (SVC-439)", () => {
+  const RID = "5e439000-0000-0000-0000-000000000000";
+  const push = (event: string) => ({ type: "service_request", event, service_request_id: RID });
+  const TARGET = `/provider/service-requests?focus=${RID}`;
+
+  // FAILURE CAUGHT: the foreground push ignored (Android shows nothing), so the
+  // badge and the tracker stay stale until the next refetch; or it yanks the SP
+  // off their screen.
+  it.each([
+    ["service_request_approved", "Service request approved"],
+    ["service_request_rejected", "Service request not approved"],
+    ["service_request_recommended", "Try a similar service"],
+  ])(
+    "%s: refetches the list and badge and offers the tracker, no navigation",
+    async (event, title) => {
+      const invalidate = await arrive(event, "provider", "en", push(event));
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["serviceRequests"] });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["serviceRequestSummary"] });
+      expect(toast).toHaveBeenCalledExactlyOnceWith(title, {
+        description: "Open your service requests to see what's next.",
+        action: expect.objectContaining({ label: "Open" }),
+      });
+      expect(navigate).not.toHaveBeenCalled();
+
+      toast.mock.calls[0][1].action.onClick();
+      expect(navigate).toHaveBeenCalledWith({ to: TARGET });
+    },
+  );
+
+  // FAILURE CAUGHT: a tap that opens the tracker without refetching, so the
+  // row the push is about isn't in the cached list and nothing is focused.
+  it("on a tap: refreshes the list and badge, then opens the tracker on the row", async () => {
+    auth.user = { role: "provider" };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({
+      notification: { data: push("service_request_recommended") },
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["serviceRequests"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["serviceRequestSummary"] });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: TARGET });
+  });
+
+  it("does nothing for a consumer", async () => {
+    const invalidate = await arrive(
+      "service_request_approved",
+      "consumer",
+      "en",
+      push("service_request_approved"),
+    );
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+});

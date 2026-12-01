@@ -18,6 +18,11 @@ vi.mock("@tanstack/react-router", () => ({
   useSearch: () => ({}),
 }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
+}));
 vi.mock("@/hooks/useApi", () => ({
   useUpdateServiceArea: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateBusinessName: () => ({ mutateAsync: vi.fn(), isPending: false }),

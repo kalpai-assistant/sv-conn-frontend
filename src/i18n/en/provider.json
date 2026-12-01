@@ -451,7 +451,10 @@
     "noActive": "No active services in this category.",
     "requestEntry": "Request a new service",
     "unverifiedSubmitted": "Verification pending: you'll get bookings once your KYC is verified",
-    "unverifiedKyc": "Complete your KYC to start getting bookings"
+    "unverifiedKyc": "Complete your KYC to start getting bookings",
+    "myRequests": "My service requests",
+    "myRequestsUnseen_one": "My service requests, {{count}} update",
+    "myRequestsUnseen_other": "My service requests, {{count}} updates"
   },
   "business": {
     "logoAlt": "{{name}} logo",
@@ -630,7 +633,38 @@
     "submitted": {
       "title": "Request submitted",
       "body": "Admin will review within 2 business days.",
-      "back": "Back to my services"
+      "back": "Back to my services",
+      "track": "See my service requests"
     }
+  },
+  "serviceRequests": {
+    "title": "My service requests",
+    "avatarBadge_one": "Your profile, {{count}} service request update",
+    "avatarBadge_other": "Your profile, {{count}} service request updates",
+    "status": {
+      "PENDING": "In review",
+      "APPROVED": "Approved",
+      "REJECTED_WITH_REASON": "Not approved",
+      "REJECTED_WITH_RECOMMENDATION": "Suggestion"
+    },
+    "pending": "Submitted {{when}} · Admin review within 2 business days",
+    "submittedToday": "today",
+    "submittedYesterday": "yesterday",
+    "submittedDaysAgo_one": "{{count}} day ago",
+    "submittedDaysAgo_other": "{{count}} days ago",
+    "approved": "Added to your services",
+    "suggests": "Admin suggests: {{name}}",
+    "adopted": "You added {{name}}",
+    "reason": "Reason: {{reason}}",
+    "setPrice": "Set your price",
+    "useInstead": "Use this instead",
+    "dismiss": "Dismiss",
+    "adoptInactive": "That service is no longer offered.",
+    "adoptFailed": "Couldn't add it. Please try again.",
+    "archived": "Archived",
+    "emptyTitle": "No service requests yet",
+    "emptyBody": "Ask us to add a service you offer that isn't listed.",
+    "loadError": "Couldn't load your requests.",
+    "retry": "Try again"
   }
 }
