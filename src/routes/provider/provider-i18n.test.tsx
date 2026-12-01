@@ -46,6 +46,11 @@ vi.mock("@/lib/fcm", () => ({
   getPushPermission: () => Promise.resolve("granted"),
   enablePushNotifications: vi.fn(),
 }));
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
+}));
 vi.mock("@/hooks/useApi", () => ({
   useBookings: () => bookings(),
   useProviderProfile: () => profile(),

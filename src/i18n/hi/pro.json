@@ -111,6 +111,10 @@
     "variantAddedTitle": "नए विकल्प का दाम तय करें",
     "variantAddedBody": "अपना दाम तय करें ताकि ग्राहक इसे बुक कर सकें।",
     "commissionChangeTitle": "कमीशन में बदलाव",
-    "commissionChangeBody": "आपके एक विकल्प के कमीशन में बदलाव हुआ है। देखने के लिए अपने दाम खोलें।"
+    "commissionChangeBody": "आपके एक विकल्प के कमीशन में बदलाव हुआ है। देखने के लिए अपने दाम खोलें।",
+    "serviceRequestApprovedTitle": "सर्विस रिक्वेस्ट मंज़ूर हुई",
+    "serviceRequestRejectedTitle": "सर्विस रिक्वेस्ट मंज़ूर नहीं हुई",
+    "serviceRequestRecommendedTitle": "मिलती-जुलती सर्विस आज़माएँ",
+    "serviceRequestBody": "आगे क्या करना है, देखने के लिए अपनी सर्विस रिक्वेस्ट खोलें।"
   }
 }

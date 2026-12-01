@@ -25,7 +25,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import type { PluginListenerHandle } from "@capacitor/core";
-import { PROVIDER_PRICING_KEY } from "@/hooks/useApi";
+import { PROVIDER_PRICING_KEY, refreshServiceRequests } from "@/hooks/useApi";
 import { PRO_ME_QUERY_KEY } from "@/hooks/usePro";
 import { useAuth } from "@/lib/auth-context";
 import i18n from "@/i18n";
@@ -50,7 +50,25 @@ export type NotificationEvent =
   | "kyc_rejected" // to an SP or a team Pro: an admin rejected their documents (SVC-444)
   | "service_available" // to a consumer: a service they asked to be told about is available (SVC-484)
   | "variant_added" // to an SP: ops added an option to a service they offer, set its price (SVC-487)
-  | "commission_change"; // to an SP: the commission on an option they price is changing (SVC-486)
+  | "commission_change" // to an SP: the commission on an option they price is changing (SVC-486)
+  // SVC-439: to an SP, an admin resolved their service request.
+  | "service_request_approved"
+  | "service_request_rejected"
+  | "service_request_recommended";
+
+/** SVC-439: the three resolution pushes; all open the SP's request tracker. */
+const SERVICE_REQUEST_EVENTS: ReadonlySet<string> = new Set([
+  "service_request_approved",
+  "service_request_rejected",
+  "service_request_recommended",
+]);
+
+/** SVC-439: each resolution push's foreground toast title (pro.json). */
+const SERVICE_REQUEST_TOAST_TITLE: Record<string, string> = {
+  service_request_approved: "pushToast.serviceRequestApprovedTitle",
+  service_request_rejected: "pushToast.serviceRequestRejectedTitle",
+  service_request_recommended: "pushToast.serviceRequestRecommendedTitle",
+};
 
 export interface NotificationPayload {
   event: NotificationEvent | string;
@@ -66,6 +84,8 @@ export interface NotificationPayload {
   // SVC-486 commission_change: the scheduled change (or its cancellation). The
   // data carries no service name or percent, so nothing shown can quote them.
   change_id?: string;
+  // SVC-439 service_request_*: the request whose row the tracker scrolls to.
+  service_request_id?: string;
   // Future fields land here; unknown keys are ignored.
 }
 
@@ -130,6 +150,17 @@ export function routeForPayload(data: NotificationPayload, role: ViewerRole): st
     const params = new URLSearchParams({ pricing: data.service_id });
     if (data.variant_id) params.set("variant", data.variant_id);
     return `/provider/profile?${params.toString()}`;
+  }
+
+  // An admin resolved the SP's service request (SVC-439). The tracker opens
+  // scrolled to that row, where the reason and "Use this instead" are. Only an
+  // SP proposes services; without an id the tracker opens unfocused.
+  if (SERVICE_REQUEST_EVENTS.has(event)) {
+    if (role !== "provider") return null;
+    const id = data.service_request_id;
+    return id
+      ? `/provider/service-requests?${new URLSearchParams({ focus: id }).toString()}`
+      : "/provider/service-requests";
   }
 
   if (!bookingId) return null;
@@ -248,6 +279,7 @@ function refreshForPushTap(data: NotificationPayload, queryClient: QueryClient):
   if (data.event === "service_available") refreshAfterServiceAvailable(queryClient);
   if (data.event === "variant_added") refreshAfterVariantAdded(queryClient);
   if (data.event === "commission_change") refreshAfterCommissionChange(queryClient);
+  if (SERVICE_REQUEST_EVENTS.has(data.event)) refreshServiceRequests(queryClient);
 }
 
 /**
@@ -457,6 +489,19 @@ export function useNotificationRouter(): void {
             refreshAfterCommissionChange(queryClient);
             toast(t("pushToast.commissionChangeTitle"), {
               description: t("pushToast.commissionChangeBody"),
+              action: { label: t("pushToast.open"), onClick: () => navigate({ to: target }) },
+            });
+            return;
+          }
+          // A request resolved with the app open (SVC-439). Offered, like
+          // "variant_added"; the list and the badge refetch either way. The
+          // data has no service name, so the body is generic.
+          if (SERVICE_REQUEST_EVENTS.has(data.event)) {
+            const target = routeForPayload(data, role);
+            if (!target) return;
+            refreshServiceRequests(queryClient);
+            toast(t(SERVICE_REQUEST_TOAST_TITLE[data.event]), {
+              description: t("pushToast.serviceRequestBody"),
               action: { label: t("pushToast.open"), onClick: () => navigate({ to: target }) },
             });
             return;

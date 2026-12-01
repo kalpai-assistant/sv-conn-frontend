@@ -690,7 +690,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List My Service Requests
+         * @description The SP's requests, newest first, with the created / recommended service's
+         *     name and whether it is still active, the SP's seen / dismissed / adopted
+         *     marks and ``archived`` (adopted, or dismissed over 7 days ago).
+         */
+        get: operations["list_my_service_requests_api_v1_providers_me_service_requests_get"];
         put?: never;
         /**
          * Submit Service Request
@@ -720,6 +726,71 @@ export interface paths {
         get: operations["service_request_summary_api_v1_providers_me_service_requests_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/me/service-requests/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark My Service Requests Seen
+         * @description Mark every resolved request as seen (the tracker opened). Idempotent.
+         */
+        post: operations["mark_my_service_requests_seen_api_v1_providers_me_service_requests_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/me/service-requests/{request_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss My Service Request
+         * @description Dismiss a resolved request; it moves to Archived 7 days later. A repeat
+         *     keeps the first time. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409
+         *     ``SERVICE_REQUEST_NOT_RESOLVED``.
+         */
+        post: operations["dismiss_my_service_request_api_v1_providers_me_service_requests__request_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/providers/me/service-requests/{request_id}/adopt-recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt Service Request Recommendation
+         * @description Add the admin's suggested service to the SP's services (KYC not needed),
+         *     with no price. The request's status is unchanged. 404
+         *     ``SERVICE_REQUEST_NOT_FOUND``, 409 ``SERVICE_REQUEST_NOT_RECOMMENDATION`` /
+         *     ``SERVICE_REQUEST_ALREADY_ADOPTED``, 422 ``RECOMMENDED_SERVICE_INACTIVE``.
+         */
+        post: operations["adopt_service_request_recommendation_api_v1_providers_me_service_requests__request_id__adopt_recommendation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3366,6 +3437,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/service-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Service Request
+         * @description Approve a PENDING request: create the catalog service and its Standard
+         *     variant at ``commission_pct``, add it to the proposing SP (unless their
+         *     account is deactivated or deleted), resolve the request. Returns the updated
+         *     detail. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409 ``SERVICE_REQUEST_NOT_PENDING``,
+         *     422 ``CATALOG_INVALID`` (``details.field``), 409 ``CATALOG_NAME_TAKEN``.
+         */
+        post: operations["approve_service_request_api_v1_admin_service_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/disputes": {
         parameters: {
             query?: never;
@@ -3492,6 +3587,23 @@ export interface paths {
         };
         /** Analytics Supply */
         get: operations["analytics_supply_api_v1_admin_analytics_supply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics/service-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analytics Service Requests */
+        get: operations["analytics_service_requests_api_v1_admin_analytics_service_requests_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5116,6 +5228,9 @@ export interface components {
             name: string | null;
             /** Phone */
             phone: string;
+            kyc_status: components["schemas"]["KYCStatus"];
+            /** Is Active */
+            is_active: boolean;
         };
         /** AdminServiceSearchHit */
         AdminServiceSearchHit: {
@@ -6875,6 +6990,15 @@ export interface components {
         PayoutMethodSelect: {
             method: components["schemas"]["PayoutMethod"];
         };
+        /** PendingRequests */
+        PendingRequests: {
+            /** Current */
+            current: number;
+            /** Thirty Days Ago */
+            thirty_days_ago: number;
+            /** Change */
+            change: number;
+        };
         /**
          * PendingSettlementProvider
          * @description One provider with money owed, as shown in the admin payouts list.
@@ -7698,6 +7822,20 @@ export interface components {
             /** Self Reenabled */
             self_reenabled: boolean;
         };
+        /** RequestedCategory */
+        RequestedCategory: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Name */
+            name: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Count */
+            count: number;
+        };
         /** RetentionCell */
         RetentionCell: {
             /** Matured */
@@ -8007,6 +8145,73 @@ export interface components {
             /** Providers */
             providers: components["schemas"]["RankedProvider"][];
         };
+        /**
+         * ServiceRequestAdoptResponse
+         * @description SVC-439: the service now in the SP's services; the app opens its Prices.
+         */
+        ServiceRequestAdoptResponse: {
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+        };
+        /**
+         * ServiceRequestApproveBody
+         * @description SVC-441: the service as the admin approves it. Every field but
+         *     ``commission_pct`` goes through the catalog's own create rules
+         *     (``AdminServiceCreate``). ``min_qty`` is for PER_SQFT / PER_HOUR only.
+         *     ``commission_pct`` is the platform's percent of ``base_price`` on the new
+         *     Standard variant (0 ≤ pct < 100, 2 dp). Duration and percent are required:
+         *     no server default on money. No ``is_sensitive`` (the service follows its
+         *     category) and no ``icon_key``.
+         */
+        ServiceRequestApproveBody: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Price Unit */
+            price_unit: string;
+            /** Base Price */
+            base_price: number | string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Min Qty */
+            min_qty?: number | null;
+            /** Commission Pct */
+            commission_pct: number | string;
+        };
+        /** ServiceRequestCounts */
+        ServiceRequestCounts: {
+            /** Created */
+            created: number;
+            /** Resolved */
+            resolved: number;
+            /** Approved */
+            approved: number;
+            /** Rejected With Reason */
+            rejected_with_reason: number;
+            /** Rejected With Recommendation */
+            rejected_with_recommendation: number;
+            /** Approval Rate */
+            approval_rate: number | null;
+            /** P50 Hours */
+            p50_hours: number | null;
+            /** P90 Hours */
+            p90_hours: number | null;
+            /** Submitted */
+            submitted: number;
+            /** With Hits */
+            with_hits: number;
+            /** Hit Rate */
+            hit_rate: number | null;
+        };
         /** ServiceRequestRecommendBody */
         ServiceRequestRecommendBody: {
             /**
@@ -8019,6 +8224,14 @@ export interface components {
         ServiceRequestRejectBody: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * ServiceRequestSeenResponse
+         * @description SVC-439: the unseen count after ``POST .../seen`` (0).
+         */
+        ServiceRequestSeenResponse: {
+            /** Unseen Resolved Count */
+            unseen_resolved_count: number;
         };
         /**
          * ServiceRequestStatus
@@ -8060,6 +8273,54 @@ export interface components {
             max_pending: number;
             /** Banned Until */
             banned_until: string | null;
+            /** Unseen Resolved Count */
+            unseen_resolved_count: number;
+        };
+        /** ServiceRequestWeek */
+        ServiceRequestWeek: {
+            /** Created */
+            created: number;
+            /** Resolved */
+            resolved: number;
+            /** Approved */
+            approved: number;
+            /** Rejected With Reason */
+            rejected_with_reason: number;
+            /** Rejected With Recommendation */
+            rejected_with_recommendation: number;
+            /** Approval Rate */
+            approval_rate: number | null;
+            /** P50 Hours */
+            p50_hours: number | null;
+            /** P90 Hours */
+            p90_hours: number | null;
+            /** Submitted */
+            submitted: number;
+            /** With Hits */
+            with_hits: number;
+            /** Hit Rate */
+            hit_rate: number | null;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** ServiceRequestsResponse */
+        ServiceRequestsResponse: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            pending: components["schemas"]["PendingRequests"];
+            totals: components["schemas"]["ServiceRequestCounts"];
+            /** Weekly */
+            weekly: components["schemas"]["ServiceRequestWeek"][];
+            /** Top Categories */
+            top_categories: components["schemas"]["RequestedCategory"][];
+            /** Spam Flagged Sps */
+            spam_flagged_sps: number;
         };
         /** ServiceResponse */
         ServiceResponse: {
@@ -8363,6 +8624,54 @@ export interface components {
             price_unit: string;
             /** Variants */
             variants: components["schemas"]["SpVariantPricing"][];
+        };
+        /**
+         * SpServiceRequestListItem
+         * @description SVC-439: one row of the SP app's request tracker. No ``resolved_by``.
+         *
+         *     The ``*_service_name`` / ``*_service_active`` pairs are null when their id
+         *     is. A service is only ever soft-deleted, so a set id always has a name; a
+         *     false ``*_active`` means the admin has since switched it off, and the app
+         *     hides the action that would open it.
+         */
+        SpServiceRequestListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Proposed Name */
+            proposed_name: string;
+            status: components["schemas"]["ServiceRequestStatus"];
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Created Service Id */
+            created_service_id: string | null;
+            /** Created Service Name */
+            created_service_name: string | null;
+            /** Created Service Active */
+            created_service_active: boolean | null;
+            /** Recommended Service Id */
+            recommended_service_id: string | null;
+            /** Recommended Service Name */
+            recommended_service_name: string | null;
+            /** Recommended Service Active */
+            recommended_service_active: boolean | null;
+            /** Seen At */
+            seen_at: string | null;
+            /** Dismissed At */
+            dismissed_at: string | null;
+            /** Adopted At */
+            adopted_at: string | null;
+            /** Archived */
+            archived: boolean;
         };
         /**
          * SpServiceRequestResponse
@@ -9983,6 +10292,26 @@ export interface operations {
             };
         };
     };
+    list_my_service_requests_api_v1_providers_me_service_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpServiceRequestListItem"][];
+                };
+            };
+        };
+    };
     submit_service_request_api_v1_providers_me_service_requests_post: {
         parameters: {
             query?: never;
@@ -10032,6 +10361,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceRequestSummary"];
+                };
+            };
+        };
+    };
+    mark_my_service_requests_seen_api_v1_providers_me_service_requests_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestSeenResponse"];
+                };
+            };
+        };
+    };
+    dismiss_my_service_request_api_v1_providers_me_service_requests__request_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpServiceRequestListItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adopt_service_request_recommendation_api_v1_providers_me_service_requests__request_id__adopt_recommendation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestAdoptResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -14288,6 +14699,41 @@ export interface operations {
             };
         };
     };
+    approve_service_request_api_v1_admin_service_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceRequestApproveBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServiceRequestDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_disputes_api_v1_admin_disputes_get: {
         parameters: {
             query?: {
@@ -14507,6 +14953,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_service_requests_api_v1_admin_analytics_service_requests_get: {
+        parameters: {
+            query?: {
+                /** @description Trend length in IST weeks, current week last. */
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceRequestsResponse"];
                 };
             };
             /** @description Validation Error */

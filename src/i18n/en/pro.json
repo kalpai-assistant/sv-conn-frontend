@@ -111,6 +111,10 @@
     "variantAddedTitle": "New option to price",
     "variantAddedBody": "Set your price so customers can book it.",
     "commissionChangeTitle": "Commission update",
-    "commissionChangeBody": "The commission on one of your options has an update. Open your prices to see it."
+    "commissionChangeBody": "The commission on one of your options has an update. Open your prices to see it.",
+    "serviceRequestApprovedTitle": "Service request approved",
+    "serviceRequestRejectedTitle": "Service request not approved",
+    "serviceRequestRecommendedTitle": "Try a similar service",
+    "serviceRequestBody": "Open your service requests to see what's next."
   }
 }

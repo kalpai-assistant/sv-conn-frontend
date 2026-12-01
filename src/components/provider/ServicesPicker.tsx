@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MyServiceRequestsLink } from "@/components/provider/service-requests/MyServiceRequestsLink";
 import { formatRupees } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
@@ -368,13 +369,17 @@ export function ServicesPicker({
           </div>
 
           {requestServiceEntry && !locked && (
-            <Link
-              to="/provider/request-service"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <Plus className="h-4 w-4" aria-hidden />
-              {t("services.requestEntry")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <Link
+                to="/provider/request-service"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+                {t("services.requestEntry")}
+              </Link>
+              {/* SVC-439: the tracker, with the unseen count. */}
+              <MyServiceRequestsLink />
+            </div>
           )}
 
           {/* Category grid — only when not searching and not drilled in. */}

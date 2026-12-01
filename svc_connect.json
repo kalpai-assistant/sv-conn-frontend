@@ -1488,6 +1488,35 @@
       }
     },
     "/api/v1/providers/me/service-requests": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List My Service Requests",
+        "description": "The SP's requests, newest first, with the created / recommended service's\nname and whether it is still active, the SP's seen / dismissed / adopted\nmarks and ``archived`` (adopted, or dismissed over 7 days ago).",
+        "operationId": "list_my_service_requests_api_v1_providers_me_service_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpServiceRequestListItem"
+                  },
+                  "type": "array",
+                  "title": "Response List My Service Requests Api V1 Providers Me Service Requests Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "Providers"
@@ -1559,6 +1588,131 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/providers/me/service-requests/seen": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Mark My Service Requests Seen",
+        "description": "Mark every resolved request as seen (the tracker opened). Idempotent.",
+        "operationId": "mark_my_service_requests_seen_api_v1_providers_me_service_requests_seen_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestSeenResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/providers/me/service-requests/{request_id}/dismiss": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Dismiss My Service Request",
+        "description": "Dismiss a resolved request; it moves to Archived 7 days later. A repeat\nkeeps the first time. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409\n``SERVICE_REQUEST_NOT_RESOLVED``.",
+        "operationId": "dismiss_my_service_request_api_v1_providers_me_service_requests__request_id__dismiss_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpServiceRequestListItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/providers/me/service-requests/{request_id}/adopt-recommendation": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Adopt Service Request Recommendation",
+        "description": "Add the admin's suggested service to the SP's services (KYC not needed),\nwith no price. The request's status is unchanged. 404\n``SERVICE_REQUEST_NOT_FOUND``, 409 ``SERVICE_REQUEST_NOT_RECOMMENDATION`` /\n``SERVICE_REQUEST_ALREADY_ADOPTED``, 422 ``RECOMMENDED_SERVICE_INACTIVE``.",
+        "operationId": "adopt_service_request_recommendation_api_v1_providers_me_service_requests__request_id__adopt_recommendation_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestAdoptResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/providers/me/pricing": {
@@ -8803,6 +8957,65 @@
         }
       }
     },
+    "/api/v1/admin/service-requests/{request_id}/approve": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Approve Service Request",
+        "description": "Approve a PENDING request: create the catalog service and its Standard\nvariant at ``commission_pct``, add it to the proposing SP (unless their\naccount is deactivated or deleted), resolve the request. Returns the updated\ndetail. 404 ``SERVICE_REQUEST_NOT_FOUND``, 409 ``SERVICE_REQUEST_NOT_PENDING``,\n422 ``CATALOG_INVALID`` (``details.field``), 409 ``CATALOG_NAME_TAKEN``.",
+        "operationId": "approve_service_request_api_v1_admin_service_requests__request_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequestApproveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminServiceRequestDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/disputes": {
       "get": {
         "tags": [
@@ -9237,6 +9450,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/service-requests": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Analytics Service Requests",
+        "operationId": "analytics_service_requests_api_v1_admin_analytics_service_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "weeks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 52,
+              "minimum": 1,
+              "description": "Trend length in IST weeks, current week last.",
+              "default": 12,
+              "title": "Weeks"
+            },
+            "description": "Trend length in IST weeks, current week last."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequestsResponse"
                 }
               }
             }
@@ -13288,6 +13553,13 @@
           "phone": {
             "type": "string",
             "title": "Phone"
+          },
+          "kyc_status": {
+            "$ref": "#/components/schemas/KYCStatus"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
           }
         },
         "type": "object",
@@ -13296,7 +13568,9 @@
           "display_name",
           "business_name",
           "name",
-          "phone"
+          "phone",
+          "kyc_status",
+          "is_active"
         ],
         "title": "AdminServiceRequestSp"
       },
@@ -17672,6 +17946,29 @@
         "title": "PayoutMethodSelect",
         "description": "Switch payouts to a method the provider already has stored (SVC-148)."
       },
+      "PendingRequests": {
+        "properties": {
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "thirty_days_ago": {
+            "type": "integer",
+            "title": "Thirty Days Ago"
+          },
+          "change": {
+            "type": "integer",
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "thirty_days_ago",
+          "change"
+        ],
+        "title": "PendingRequests"
+      },
       "PendingSettlementProvider": {
         "properties": {
           "provider_id": {
@@ -19533,6 +19830,42 @@
         "title": "RemoveProResponse",
         "description": "``DELETE /providers/me/team/{pro_id}`` (SVC-326)."
       },
+      "RequestedCategory": {
+        "properties": {
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category_id",
+          "name",
+          "parent_name",
+          "count"
+        ],
+        "title": "RequestedCategory"
+      },
       "RetentionCell": {
         "properties": {
           "matured": {
@@ -20221,6 +20554,189 @@
         ],
         "title": "ServiceProvidersResponse"
       },
+      "ServiceRequestAdoptResponse": {
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Service Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service_id"
+        ],
+        "title": "ServiceRequestAdoptResponse",
+        "description": "SVC-439: the service now in the SP's services; the app opens its Prices."
+      },
+      "ServiceRequestApproveBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id"
+          },
+          "price_unit": {
+            "type": "string",
+            "title": "Price Unit"
+          },
+          "base_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Base Price"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "title": "Duration Minutes"
+          },
+          "min_qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Qty"
+          },
+          "commission_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Commission Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "category_id",
+          "price_unit",
+          "base_price",
+          "duration_minutes",
+          "commission_pct"
+        ],
+        "title": "ServiceRequestApproveBody",
+        "description": "SVC-441: the service as the admin approves it. Every field but\n``commission_pct`` goes through the catalog's own create rules\n(``AdminServiceCreate``). ``min_qty`` is for PER_SQFT / PER_HOUR only.\n``commission_pct`` is the platform's percent of ``base_price`` on the new\nStandard variant (0 ≤ pct < 100, 2 dp). Duration and percent are required:\nno server default on money. No ``is_sensitive`` (the service follows its\ncategory) and no ``icon_key``."
+      },
+      "ServiceRequestCounts": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "rejected_with_reason": {
+            "type": "integer",
+            "title": "Rejected With Reason"
+          },
+          "rejected_with_recommendation": {
+            "type": "integer",
+            "title": "Rejected With Recommendation"
+          },
+          "approval_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Rate"
+          },
+          "p50_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Hours"
+          },
+          "p90_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Hours"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "with_hits": {
+            "type": "integer",
+            "title": "With Hits"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "resolved",
+          "approved",
+          "rejected_with_reason",
+          "rejected_with_recommendation",
+          "approval_rate",
+          "p50_hours",
+          "p90_hours",
+          "submitted",
+          "with_hits",
+          "hit_rate"
+        ],
+        "title": "ServiceRequestCounts"
+      },
       "ServiceRequestRecommendBody": {
         "properties": {
           "recommended_service_id": {
@@ -20249,6 +20765,20 @@
           "reason"
         ],
         "title": "ServiceRequestRejectBody"
+      },
+      "ServiceRequestSeenResponse": {
+        "properties": {
+          "unseen_resolved_count": {
+            "type": "integer",
+            "title": "Unseen Resolved Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unseen_resolved_count"
+        ],
+        "title": "ServiceRequestSeenResponse",
+        "description": "SVC-439: the unseen count after ``POST .../seen`` (0)."
       },
       "ServiceRequestStatus": {
         "type": "string",
@@ -20330,16 +20860,161 @@
               }
             ],
             "title": "Banned Until"
+          },
+          "unseen_resolved_count": {
+            "type": "integer",
+            "title": "Unseen Resolved Count"
           }
         },
         "type": "object",
         "required": [
           "pending_count",
           "max_pending",
-          "banned_until"
+          "banned_until",
+          "unseen_resolved_count"
         ],
         "title": "ServiceRequestSummary",
         "description": "SVC-438: the SP app's \"slots left\" and \"blocked until\" states."
+      },
+      "ServiceRequestWeek": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "Approved"
+          },
+          "rejected_with_reason": {
+            "type": "integer",
+            "title": "Rejected With Reason"
+          },
+          "rejected_with_recommendation": {
+            "type": "integer",
+            "title": "Rejected With Recommendation"
+          },
+          "approval_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Rate"
+          },
+          "p50_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Hours"
+          },
+          "p90_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90 Hours"
+          },
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted"
+          },
+          "with_hits": {
+            "type": "integer",
+            "title": "With Hits"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "resolved",
+          "approved",
+          "rejected_with_reason",
+          "rejected_with_recommendation",
+          "approval_rate",
+          "p50_hours",
+          "p90_hours",
+          "submitted",
+          "with_hits",
+          "hit_rate",
+          "week_start"
+        ],
+        "title": "ServiceRequestWeek"
+      },
+      "ServiceRequestsResponse": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/PendingRequests"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/ServiceRequestCounts"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceRequestWeek"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "top_categories": {
+            "items": {
+              "$ref": "#/components/schemas/RequestedCategory"
+            },
+            "type": "array",
+            "title": "Top Categories"
+          },
+          "spam_flagged_sps": {
+            "type": "integer",
+            "title": "Spam Flagged Sps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "pending",
+          "totals",
+          "weekly",
+          "top_categories",
+          "spam_flagged_sps"
+        ],
+        "title": "ServiceRequestsResponse"
       },
       "ServiceResponse": {
         "properties": {
@@ -21080,6 +21755,179 @@
           "variants"
         ],
         "title": "SpServicePricingGroup"
+      },
+      "SpServiceRequestListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "proposed_name": {
+            "type": "string",
+            "title": "Proposed Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ServiceRequestStatus"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Id"
+          },
+          "created_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Name"
+          },
+          "created_service_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Active"
+          },
+          "recommended_service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Id"
+          },
+          "recommended_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Name"
+          },
+          "recommended_service_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Service Active"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "dismissed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissed At"
+          },
+          "adopted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adopted At"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "proposed_name",
+          "status",
+          "rejection_reason",
+          "created_at",
+          "resolved_at",
+          "created_service_id",
+          "created_service_name",
+          "created_service_active",
+          "recommended_service_id",
+          "recommended_service_name",
+          "recommended_service_active",
+          "seen_at",
+          "dismissed_at",
+          "adopted_at",
+          "archived"
+        ],
+        "title": "SpServiceRequestListItem",
+        "description": "SVC-439: one row of the SP app's request tracker. No ``resolved_by``.\n\nThe ``*_service_name`` / ``*_service_active`` pairs are null when their id\nis. A service is only ever soft-deleted, so a set id always has a name; a\nfalse ``*_active`` means the admin has since switched it off, and the app\nhides the action that would open it."
       },
       "SpServiceRequestResponse": {
         "properties": {

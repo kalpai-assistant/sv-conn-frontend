@@ -451,7 +451,10 @@
     "noActive": "या कॅटेगरीत कोणतीही चालू सर्व्हिस नाही.",
     "requestEntry": "नवीन सेवेची विनंती करा",
     "unverifiedSubmitted": "पडताळणी बाकी आहे: KYC पडताळल्यावर तुम्हाला बुकिंग मिळू लागतील",
-    "unverifiedKyc": "बुकिंग मिळवण्यासाठी तुमचे KYC पूर्ण करा"
+    "unverifiedKyc": "बुकिंग मिळवण्यासाठी तुमचे KYC पूर्ण करा",
+    "myRequests": "माझ्या सर्व्हिस विनंत्या",
+    "myRequestsUnseen_one": "माझ्या सर्व्हिस विनंत्या, {{count}} अपडेट",
+    "myRequestsUnseen_other": "माझ्या सर्व्हिस विनंत्या, {{count}} अपडेट्स"
   },
   "business": {
     "logoAlt": "{{name}} चा लोगो",
@@ -630,7 +633,38 @@
     "submitted": {
       "title": "विनंती पाठवली",
       "body": "अ‍ॅडमिन 2 कामकाजाच्या दिवसांत तपासणी करेल.",
-      "back": "माझ्या सेवांवर परत जा"
+      "back": "माझ्या सेवांवर परत जा",
+      "track": "माझ्या सर्व्हिस विनंत्या पहा"
     }
+  },
+  "serviceRequests": {
+    "title": "माझ्या सर्व्हिस विनंत्या",
+    "avatarBadge_one": "तुमची प्रोफाइल, सर्व्हिस विनंतीवर {{count}} अपडेट",
+    "avatarBadge_other": "तुमची प्रोफाइल, सर्व्हिस विनंत्यांवर {{count}} अपडेट्स",
+    "status": {
+      "PENDING": "तपासणीत",
+      "APPROVED": "मंजूर",
+      "REJECTED_WITH_REASON": "मंजूर नाही",
+      "REJECTED_WITH_RECOMMENDATION": "सूचना"
+    },
+    "pending": "{{when}} पाठवली · ॲडमिन 2 कामकाजाच्या दिवसांत तपासतील",
+    "submittedToday": "आज",
+    "submittedYesterday": "काल",
+    "submittedDaysAgo_one": "{{count}} दिवसापूर्वी",
+    "submittedDaysAgo_other": "{{count}} दिवसांपूर्वी",
+    "approved": "तुमच्या सर्व्हिसेसमध्ये जोडली",
+    "suggests": "ॲडमिनची सूचना: {{name}}",
+    "adopted": "तुम्ही {{name}} जोडली",
+    "reason": "कारण: {{reason}}",
+    "setPrice": "तुमचा दर ठरवा",
+    "useInstead": "त्याऐवजी हे वापरा",
+    "dismiss": "काढून टाका",
+    "adoptInactive": "ही सर्व्हिस आता उपलब्ध नाही.",
+    "adoptFailed": "जोडता आली नाही. पुन्हा प्रयत्न करा.",
+    "archived": "जुन्या",
+    "emptyTitle": "अजून सर्व्हिस विनंती नाही",
+    "emptyBody": "तुम्ही देता पण यादीत नसलेली सर्व्हिस जोडायला सांगा.",
+    "loadError": "तुमच्या विनंत्या लोड झाल्या नाहीत.",
+    "retry": "पुन्हा प्रयत्न करा"
   }
 }

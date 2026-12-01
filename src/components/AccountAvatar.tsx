@@ -32,6 +32,8 @@ export function AccountAvatar({
   name,
   photoUrl,
   className,
+  badgeCount = 0,
+  badgeLabel,
 }: {
   /** Which Profile this opens — the two roles have separate screens. */
   to: "/profile" | "/provider/profile";
@@ -40,16 +42,24 @@ export function AccountAvatar({
   /** Provider photo. Consumers have none; omit it. */
   photoUrl?: string | null;
   className?: string;
+  /**
+   * SVC-439: a count on the corner (an SP's resolved service requests they
+   * haven't seen). 0 or unset shows nothing. Only the SP call sites pass it.
+   */
+  badgeCount?: number;
+  /** The link's accessible name while the badge shows, e.g. "Your profile, 2 updates". */
+  badgeLabel?: string;
 }) {
   const initials = initialsFrom(name);
+  const badge = badgeCount > 0;
 
   return (
     <Link
       to={to}
       // Named for where it goes, not what it shows: a screen reader announcing
       // "avatar" tells the user nothing about the destination.
-      aria-label="Your profile"
-      className={`shrink-0 rounded-full ring-offset-background transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${className ?? ""}`}
+      aria-label={badge && badgeLabel ? badgeLabel : "Your profile"}
+      className={`relative shrink-0 rounded-full ring-offset-background transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${className ?? ""}`}
     >
       <Avatar className="h-9 w-9 border border-border">
         {/* Radix swaps in the fallback only once the image errors or is absent,
@@ -59,6 +69,15 @@ export function AccountAvatar({
           {initials ?? <User className="h-4 w-4 text-muted-foreground" />}
         </AvatarFallback>
       </Avatar>
+      {badge && (
+        <span
+          aria-hidden
+          data-testid="account-avatar-badge"
+          className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold leading-none text-destructive-foreground ring-2 ring-background"
+        >
+          {badgeCount > 9 ? "9+" : badgeCount}
+        </span>
+      )}
     </Link>
   );
 }

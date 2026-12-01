@@ -40,6 +40,11 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { name: "Ravi" } 
 
 const useEarningsSummary = vi.fn();
 const useEarnings = vi.fn();
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
+}));
 vi.mock("@/hooks/useApi", () => ({
   useEarningsSummary: () => useEarningsSummary(),
   useEarnings: (range: string) => useEarnings(range),

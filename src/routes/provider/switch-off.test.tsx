@@ -60,6 +60,11 @@ vi.mock("@/lib/camera", () => ({
   captureNativePhoto: vi.fn(),
   captureLivePhoto: vi.fn(),
 }));
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
+}));
 vi.mock("@/hooks/useApi", () => ({
   useBookings: () => query([]),
   useProviderProfile: () => ({

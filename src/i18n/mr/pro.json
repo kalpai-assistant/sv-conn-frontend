@@ -111,6 +111,10 @@
     "variantAddedTitle": "नव्या पर्यायाचा दर ठरवा",
     "variantAddedBody": "ग्राहकांना बुक करता यावे म्हणून तुमचा दर ठरवा.",
     "commissionChangeTitle": "कमिशनमध्ये बदल",
-    "commissionChangeBody": "तुमच्या एका पर्यायाच्या कमिशनमध्ये बदल झाला आहे. पाहण्यासाठी तुमचे दर उघडा."
+    "commissionChangeBody": "तुमच्या एका पर्यायाच्या कमिशनमध्ये बदल झाला आहे. पाहण्यासाठी तुमचे दर उघडा.",
+    "serviceRequestApprovedTitle": "सर्व्हिस विनंती मंजूर झाली",
+    "serviceRequestRejectedTitle": "सर्व्हिस विनंती मंजूर झाली नाही",
+    "serviceRequestRecommendedTitle": "मिळतीजुळती सर्व्हिस वापरून पहा",
+    "serviceRequestBody": "पुढे काय करायचे ते पाहण्यासाठी तुमच्या सर्व्हिस विनंत्या उघडा."
   }
 }

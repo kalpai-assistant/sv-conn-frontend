@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Info, Loader2 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useT } from "@/i18n/LanguageProvider";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from "@/lib/contact";
@@ -226,6 +227,13 @@ export function RequestServiceFlow({
         >
           {t("requestService.submitted.back")}
         </button>
+        {/* SVC-439: where the admin's answer will show. */}
+        <Link
+          to="/provider/service-requests"
+          className="text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {t("requestService.submitted.track")}
+        </Link>
       </div>
     );
   }

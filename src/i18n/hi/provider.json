@@ -451,7 +451,10 @@
     "noActive": "इस कैटेगरी में कोई चालू सर्विस नहीं।",
     "requestEntry": "नई सेवा का अनुरोध करें",
     "unverifiedSubmitted": "जाँच बाकी है: KYC सत्यापित होते ही आपको बुकिंग मिलने लगेंगी",
-    "unverifiedKyc": "बुकिंग पाने के लिए अपना KYC पूरा करें"
+    "unverifiedKyc": "बुकिंग पाने के लिए अपना KYC पूरा करें",
+    "myRequests": "मेरी सर्विस रिक्वेस्ट",
+    "myRequestsUnseen_one": "मेरी सर्विस रिक्वेस्ट, {{count}} अपडेट",
+    "myRequestsUnseen_other": "मेरी सर्विस रिक्वेस्ट, {{count}} अपडेट"
   },
   "business": {
     "logoAlt": "{{name}} का लोगो",
@@ -630,7 +633,38 @@
     "submitted": {
       "title": "अनुरोध भेज दिया गया",
       "body": "एडमिन 2 कार्य दिवसों में इसकी जाँच करेगा।",
-      "back": "मेरी सेवाओं पर वापस जाएँ"
+      "back": "मेरी सेवाओं पर वापस जाएँ",
+      "track": "मेरी सर्विस रिक्वेस्ट देखें"
     }
+  },
+  "serviceRequests": {
+    "title": "मेरी सर्विस रिक्वेस्ट",
+    "avatarBadge_one": "आपकी प्रोफ़ाइल, सर्विस रिक्वेस्ट पर {{count}} अपडेट",
+    "avatarBadge_other": "आपकी प्रोफ़ाइल, सर्विस रिक्वेस्ट पर {{count}} अपडेट",
+    "status": {
+      "PENDING": "जाँच में",
+      "APPROVED": "मंज़ूर",
+      "REJECTED_WITH_REASON": "मंज़ूर नहीं",
+      "REJECTED_WITH_RECOMMENDATION": "सुझाव"
+    },
+    "pending": "{{when}} भेजी गई · एडमिन 2 कामकाजी दिनों में जाँच करेंगे",
+    "submittedToday": "आज",
+    "submittedYesterday": "कल",
+    "submittedDaysAgo_one": "{{count}} दिन पहले",
+    "submittedDaysAgo_other": "{{count}} दिन पहले",
+    "approved": "आपकी सर्विसेज़ में जोड़ दी गई",
+    "suggests": "एडमिन का सुझाव: {{name}}",
+    "adopted": "आपने {{name}} जोड़ी",
+    "reason": "कारण: {{reason}}",
+    "setPrice": "अपना दाम तय करें",
+    "useInstead": "इसके बजाय यह लें",
+    "dismiss": "हटाएँ",
+    "adoptInactive": "यह सर्विस अब उपलब्ध नहीं है।",
+    "adoptFailed": "जोड़ नहीं पाए। फिर से कोशिश करें।",
+    "archived": "पुरानी",
+    "emptyTitle": "अभी कोई सर्विस रिक्वेस्ट नहीं",
+    "emptyBody": "जो सर्विस आप देते हैं और लिस्ट में नहीं है, उसे जोड़ने के लिए कहें।",
+    "loadError": "आपकी रिक्वेस्ट लोड नहीं हो पाईं।",
+    "retry": "फिर से कोशिश करें"
   }
 }

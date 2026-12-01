@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, History, MapPin } from "lucide-react";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { useServiceRequestBadge } from "@/hooks/useServiceRequestBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { JobRowSkeleton } from "@/components/skeletons/JobRowSkeleton";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
@@ -42,6 +43,7 @@ function ProviderBookingsPage() {
   const { total, truncated } = useBookingsTotal();
   // Only for the header avatar’s initials.
   const { user } = useAuth();
+  const requestBadge = useServiceRequestBadge();
 
   const all: Booking[] = data ?? [];
   const active = all.filter((b) => activeStatuses.includes(b.status as BookingStatus));
@@ -63,7 +65,12 @@ function ProviderBookingsPage() {
           reach rather than a relocation. */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h1>
-        <AccountAvatar to="/provider/profile" name={user?.name} />
+        <AccountAvatar
+          to="/provider/profile"
+          name={user?.name}
+          badgeCount={requestBadge.count}
+          badgeLabel={requestBadge.label}
+        />
       </div>
 
       {/* Same control as the consumer list, so the gesture means the same thing
