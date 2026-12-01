@@ -602,7 +602,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       for (const title of REQUEST_CHARTS) {
         await expect(card(page, title).locator("svg.recharts-surface").first()).toBeVisible();
       }
-      await expect(card(page, "Top proposed categories")).toContainText("Deep cleaning · Cleaning");
+      await expect(card(page, "Top proposed categories")).toContainText(
+        /Deep cleaning ·\s*Cleaning/,
+      );
       await expect(requestsSection(page).locator("svg.recharts-surface")).toHaveCount(4);
       // The supply charts are still there above it.
       await expect(page.getByRole("region", { name: "Active supply" })).toBeVisible();
