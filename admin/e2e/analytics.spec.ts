@@ -4,6 +4,9 @@
  * dense the way app/analytics/service.py sends it: every day and every week of
  * the range. Each flow runs in both colour schemes, because night mode only
  * swaps tokens and a fixed colour would clash.
+ *
+ * SVC-443 adds the Supply page's "Service requests" section, which makes its own
+ * call to /analytics/service-requests; mockBackend answers that too.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -223,15 +226,111 @@ function emptySupply(weeks: number): Json {
   };
 }
 
+function serviceRequestWeek(week_start: string, i: number): Json {
+  // The oldest week had no resolutions and no submits: rates and hours are null.
+  if (i === 0) {
+    return {
+      week_start,
+      created: 1,
+      resolved: 0,
+      approved: 0,
+      rejected_with_reason: 0,
+      rejected_with_recommendation: 0,
+      approval_rate: null,
+      p50_hours: null,
+      p90_hours: null,
+      submitted: 0,
+      with_hits: 0,
+      hit_rate: null,
+    };
+  }
+  return {
+    week_start,
+    created: 2 + (i % 3),
+    resolved: 2,
+    approved: 1,
+    rejected_with_reason: i % 2,
+    rejected_with_recommendation: 1 - (i % 2),
+    approval_rate: 0.5,
+    p50_hours: 4 + i,
+    p90_hours: 20 + i * 2,
+    submitted: 2,
+    with_hits: i % 2,
+    hit_rate: (i % 2) / 2,
+  };
+}
+
+function serviceRequests(weeks: number): Json {
+  return {
+    as_of: AS_OF,
+    pending: { current: 7, thirty_days_ago: 4, change: 3 },
+    totals: {
+      created: 30,
+      resolved: 8,
+      approved: 5,
+      rejected_with_reason: 2,
+      rejected_with_recommendation: 1,
+      approval_rate: 0.625,
+      p50_hours: 6.5,
+      p90_hours: 52,
+      submitted: 8,
+      with_hits: 3,
+      hit_rate: 0.375,
+    },
+    weekly: weekStarts(weeks).map(serviceRequestWeek),
+    top_categories: [
+      { category_id: "k1", name: "Deep cleaning", parent_name: "Cleaning", count: 6 },
+      { category_id: "k2", name: "Painting", parent_name: null, count: 2 },
+    ],
+    spam_flagged_sps: 2,
+  };
+}
+
+function emptyServiceRequests(weeks: number): Json {
+  const zero = {
+    created: 0,
+    resolved: 0,
+    approved: 0,
+    rejected_with_reason: 0,
+    rejected_with_recommendation: 0,
+    approval_rate: null,
+    p50_hours: null,
+    p90_hours: null,
+    submitted: 0,
+    with_hits: 0,
+    hit_rate: null,
+  };
+  return {
+    as_of: AS_OF,
+    pending: { current: 0, thirty_days_ago: 0, change: 0 },
+    totals: zero,
+    weekly: weekStarts(weeks).map((week_start) => ({ week_start, ...zero })),
+    top_categories: [],
+    spam_flagged_sps: 0,
+  };
+}
+
 async function mockBackend(
   page: Page,
   role: Role,
-  { empty = false, failing = false }: { empty?: boolean; failing?: boolean } = {},
+  {
+    empty = false,
+    failing = false,
+    emptyRequests = empty,
+    requestsFailing = false,
+  }: {
+    empty?: boolean;
+    failing?: boolean;
+    /** The service requests body alone; defaults to `empty`. */
+    emptyRequests?: boolean;
+    /** Fails only /analytics/service-requests (SVC-443). */
+    requestsFailing?: boolean;
+  } = {},
 ) {
   const requests: string[] = [];
   // Fails every analytics call until a test flips it: StrictMode's double
   // mount would otherwise spend a one-shot failure on the aborted first call.
-  const state = { failing };
+  const state = { failing, requestsFailing };
   await page.addInitScript(
     ([key, token]) => window.sessionStorage.setItem(key, token),
     [TOKEN_KEY, "session-1"],
@@ -250,16 +349,21 @@ async function mockBackend(
         json: { id: "a1", email: `${role}@eazyserv.local`, role, last_login_at: null },
       });
     }
-    const match = path.match(/^\/analytics\/(overview|supply)$/);
+    const match = path.match(/^\/analytics\/(overview|supply|service-requests)$/);
     if (match) {
       requests.push(`${path}${url.search}`);
       if (role === "support") {
         return route.fulfill({ status: 403, json: { message: "Forbidden", code: "FORBIDDEN" } });
       }
-      if (state.failing) {
+      if (state.failing || (match[1] === "service-requests" && state.requestsFailing)) {
         return route.fulfill({ status: 500, json: { message: "boom" } });
       }
       const weeks = Number(url.searchParams.get("weeks") ?? 12);
+      if (match[1] === "service-requests") {
+        return route.fulfill({
+          json: emptyRequests ? emptyServiceRequests(weeks) : serviceRequests(weeks),
+        });
+      }
       const body =
         match[1] === "overview"
           ? empty
@@ -464,6 +568,124 @@ for (const colorScheme of ["light", "dark"] as const) {
       state.failing = false;
       await page.getByRole("button", { name: "Try again" }).click();
       await expect(page.getByRole("region", { name: "GMV" })).toContainText("₹12,450");
+    });
+
+    // --- Service requests (SVC-443) -----------------------------------------------
+
+    const requestsSection = (page: Page) => page.getByRole("region", { name: "Service requests" });
+    const REQUEST_CHARTS = [
+      "Requests by week",
+      "Approvals by week",
+      "Time to resolution",
+      "Top proposed categories",
+    ];
+
+    test("ops sees the service requests section on Supply: five tiles and four charts", async ({
+      page,
+    }) => {
+      // Fails if: a tile reads the wrong field, a chart isn't drawn, or a chart throws.
+      const errors = watchErrors(page);
+      const { requests } = await mockBackend(page, "ops");
+      await page.goto("/analytics/supply");
+
+      const tiles = page.getByRole("region", { name: "Service request totals" });
+      await expect(tiles).toContainText("Pending requests7");
+      await expect(tiles).toContainText("+3 vs 30 days ago (4)");
+      await expect(tiles).toContainText("Approval rate62.5%");
+      await expect(tiles).toContainText("5 approved of 8 resolved");
+      await expect(tiles).toContainText("Time to resolution, p9052.0 h");
+      await expect(tiles).toContainText("p50 6.5 h");
+      await expect(tiles).toContainText("Requests with suggestions37.5%");
+      await expect(tiles).toContainText("3 of 8 submitted");
+      await expect(tiles).toContainText("Spam-flagged SPs2");
+
+      for (const title of REQUEST_CHARTS) {
+        await expect(card(page, title).locator("svg.recharts-surface").first()).toBeVisible();
+      }
+      await expect(card(page, "Top proposed categories")).toContainText(
+        /Deep cleaning ·\s*Cleaning/,
+      );
+      await expect(requestsSection(page).locator("svg.recharts-surface")).toHaveCount(4);
+      // The supply charts are still there above it.
+      await expect(page.getByRole("region", { name: "Active supply" })).toBeVisible();
+
+      expect(unique(requests)).toContain("/analytics/service-requests?weeks=12");
+      expect(errors).toEqual([]);
+    });
+
+    test("changing weeks refetches the service requests", async ({ page }) => {
+      // Fails if: the section ignores the page's range and stays on 12 weeks.
+      const { requests } = await mockBackend(page, "admin");
+      await page.goto("/analytics/supply");
+      await expect(page.getByRole("region", { name: "Service request totals" })).toBeVisible();
+
+      await page.getByRole("radiogroup", { name: "Weeks shown" }).getByText("4 weeks").click();
+      await expect.poll(() => requests).toContain("/analytics/service-requests?weeks=4");
+      await expect(page.getByRole("region", { name: "Service request totals" })).toBeVisible();
+    });
+
+    test("with no supply data the service requests section still shows", async ({ page }) => {
+      // Fails if: the section moves inside the supply body, which an empty supply hides.
+      const errors = watchErrors(page);
+      await mockBackend(page, "admin", { empty: true, emptyRequests: false });
+      await page.goto("/analytics/supply");
+
+      await expect(page.getByText("No supply data yet.")).toBeVisible();
+      await expect(page.getByRole("region", { name: "Service request totals" })).toContainText(
+        "Pending requests7",
+      );
+      await expect(requestsSection(page).locator("svg.recharts-surface")).toHaveCount(4);
+      expect(errors).toEqual([]);
+    });
+
+    test("an empty service requests response shows 0 and N/A, and each chart's empty state", async ({
+      page,
+    }) => {
+      // Fails if: an all-zero answer draws empty axes, or [] / null crashes a chart.
+      const errors = watchErrors(page);
+      await mockBackend(page, "admin", { emptyRequests: true });
+      await page.goto("/analytics/supply");
+
+      const tiles = page.getByRole("region", { name: "Service request totals" });
+      await expect(tiles).toContainText("Pending requests0");
+      await expect(tiles).toContainText("Approval rateN/A");
+      await expect(tiles).toContainText("Time to resolution, p90N/A");
+      await expect(tiles).toContainText("Requests with suggestionsN/A");
+      await expect(tiles).toContainText("0 of 0 submitted");
+      await expect(tiles).toContainText("Spam-flagged SPs0");
+      for (const title of REQUEST_CHARTS) {
+        await expect(card(page, title)).toBeVisible();
+      }
+      await expect(card(page, "Requests by week")).toContainText("No requests in these weeks.");
+      await expect(requestsSection(page).locator("svg.recharts-surface")).toHaveCount(0);
+      // The supply charts above are unaffected.
+      await expect(page.getByRole("region", { name: "Active supply" })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    test("the service requests call failing keeps the supply charts and retries", async ({
+      page,
+    }) => {
+      // Fails if: one failed call blanks the whole page, or retry doesn't call again.
+      const { state, requests } = await mockBackend(page, "admin", { requestsFailing: true });
+      await page.goto("/analytics/supply");
+
+      const section = requestsSection(page);
+      await expect(section.getByRole("alert")).toContainText(
+        "Couldn't load the service request metrics.",
+      );
+      await expect(page.getByRole("region", { name: "Active supply" })).toContainText("14");
+      await expect(page.getByRole("table", { name: "Supply gap" })).toBeVisible();
+
+      const calls = () =>
+        requests.filter((r) => r.startsWith("/analytics/service-requests")).length;
+      const before = calls();
+      state.requestsFailing = false;
+      await section.getByRole("button", { name: "Try again" }).click();
+      await expect(page.getByRole("region", { name: "Service request totals" })).toContainText(
+        "Pending requests7",
+      );
+      expect(calls()).toBeGreaterThan(before);
     });
 
     test("support has no Analytics section, and typing the URL lands on home", async ({ page }) => {
