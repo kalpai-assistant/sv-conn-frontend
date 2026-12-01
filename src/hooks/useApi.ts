@@ -2277,6 +2277,16 @@ export const useAdoptRecommendation = () => {
         `/providers/me/service-requests/${id}/adopt-recommendation`,
         { method: "POST" },
       ),
+    // Runs before the caller's onSuccess, which opens /provider/profile?pricing=.
+    // ServicesPicker's deep-open reads ["providerServices"] once on mount; a warm
+    // cache without the new service would make it skip Prices and clear the
+    // param before the refetch lands. An empty (never fetched) cache is left
+    // alone: the profile fetches it fresh.
+    onSuccess: ({ service_id }) => {
+      queryClient.setQueryData<string[]>(["providerServices"], (old) =>
+        old && !old.includes(service_id) ? [...old, service_id] : old,
+      );
+    },
     onSettled: () => {
       refreshServiceRequests(queryClient);
       void queryClient.invalidateQueries({ queryKey: ["providerServices"] });

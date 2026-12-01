@@ -102,13 +102,16 @@ beforeEach(() => {
   });
 });
 
-function renderTracker(focus?: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderTracker(focus?: string, client = newClient()) {
   return render(
     <QueryClientProvider client={client}>
       <ServiceRequestTracker focus={focus} />
     </QueryClientProvider>,
   );
+}
+
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
 const row = (id: string) => screen.getByTestId(`service-request-${id}`);
@@ -205,6 +208,37 @@ describe("actions", () => {
       }),
     );
     expect(calls("/r1/adopt-recommendation")).toHaveLength(1);
+  });
+
+  // FAILURE CAUGHT (tracking review B1): the SP came from the profile, so
+  // ["providerServices"] is warm without the adopted service. ServicesPicker's
+  // one-shot deep-open then misses it, skips Prices and clears ?pricing before
+  // the refetch lands. The cache must hold the id by the time we navigate.
+  it("adds the adopted service to a warm services cache before navigating", async () => {
+    const client = newClient();
+    client.setQueryData(["providerServices"], ["svc-other"]);
+    let cachedAtNavigate: unknown;
+    navigate.mockImplementation(() => {
+      cachedAtNavigate = client.getQueryData(["providerServices"]);
+    });
+    renderTracker(undefined, client);
+    await screen.findByTestId("service-request-r1");
+
+    fireEvent.click(within(row("r1")).getByRole("button", { name: "Use this instead" }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(cachedAtNavigate).toEqual(["svc-other", "svc-alt"]);
+  });
+
+  it("leaves a never-fetched services cache empty", async () => {
+    const client = newClient();
+    renderTracker(undefined, client);
+    await screen.findByTestId("service-request-r1");
+
+    fireEvent.click(within(row("r1")).getByRole("button", { name: "Use this instead" }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(client.getQueryState(["providerServices"])?.data).toBeUndefined();
   });
 
   // FAILURE CAUGHT: a failed adopt navigating anyway (Prices without the
