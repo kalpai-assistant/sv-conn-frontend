@@ -43,6 +43,9 @@ import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceI
 import { Route as TrackingBookingIdRouteImport } from './routes/tracking.$bookingId'
 import { Route as AdminTeamsIndexRouteImport } from './routes/admin.teams.index'
 import { Route as AdminTeamsSpUserIdRouteImport } from './routes/admin.teams.$spUserId'
+import { Route as AdminTelephonyDncRouteImport } from './routes/admin.telephony.dnc'
+import { Route as AdminTelephonyPoolRouteImport } from './routes/admin.telephony.pool'
+import { Route as AdminTelephonyRecordsRouteImport } from './routes/admin.telephony.records'
 import { Route as ProJobsIndexRouteImport } from './routes/pro/jobs/index'
 import { Route as ProJobsBookingIdRouteImport } from './routes/pro/jobs/$bookingId'
 import { Route as ProviderBookingsIndexRouteImport } from './routes/provider/bookings/index'
@@ -221,6 +224,21 @@ const AdminTeamsSpUserIdRoute = AdminTeamsSpUserIdRouteImport.update({
   path: '/admin/teams/$spUserId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminTelephonyDncRoute = AdminTelephonyDncRouteImport.update({
+  id: '/admin/telephony/dnc',
+  path: '/admin/telephony/dnc',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminTelephonyPoolRoute = AdminTelephonyPoolRouteImport.update({
+  id: '/admin/telephony/pool',
+  path: '/admin/telephony/pool',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminTelephonyRecordsRoute = AdminTelephonyRecordsRouteImport.update({
+  id: '/admin/telephony/records',
+  path: '/admin/telephony/records',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProJobsIndexRoute = ProJobsIndexRouteImport.update({
   id: '/pro/jobs/',
   path: '/pro/jobs/',
@@ -293,6 +311,9 @@ export interface FileRoutesByFullPath {
   '/pro/': typeof ProIndexRoute
   '/provider/': typeof ProviderIndexRoute
   '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
+  '/admin/telephony/dnc': typeof AdminTelephonyDncRoute
+  '/admin/telephony/pool': typeof AdminTelephonyPoolRoute
+  '/admin/telephony/records': typeof AdminTelephonyRecordsRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
@@ -336,6 +357,9 @@ export interface FileRoutesByTo {
   '/pro': typeof ProIndexRoute
   '/provider': typeof ProviderIndexRoute
   '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
+  '/admin/telephony/dnc': typeof AdminTelephonyDncRoute
+  '/admin/telephony/pool': typeof AdminTelephonyPoolRoute
+  '/admin/telephony/records': typeof AdminTelephonyRecordsRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
@@ -380,6 +404,9 @@ export interface FileRoutesById {
   '/pro/': typeof ProIndexRoute
   '/provider/': typeof ProviderIndexRoute
   '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
+  '/admin/telephony/dnc': typeof AdminTelephonyDncRoute
+  '/admin/telephony/pool': typeof AdminTelephonyPoolRoute
+  '/admin/telephony/records': typeof AdminTelephonyRecordsRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
@@ -425,6 +452,9 @@ export interface FileRouteTypes {
     | '/pro/'
     | '/provider/'
     | '/admin/teams/$spUserId'
+    | '/admin/telephony/dnc'
+    | '/admin/telephony/pool'
+    | '/admin/telephony/records'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
@@ -468,6 +498,9 @@ export interface FileRouteTypes {
     | '/pro'
     | '/provider'
     | '/admin/teams/$spUserId'
+    | '/admin/telephony/dnc'
+    | '/admin/telephony/pool'
+    | '/admin/telephony/records'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
@@ -511,6 +544,9 @@ export interface FileRouteTypes {
     | '/pro/'
     | '/provider/'
     | '/admin/teams/$spUserId'
+    | '/admin/telephony/dnc'
+    | '/admin/telephony/pool'
+    | '/admin/telephony/records'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
@@ -554,6 +590,9 @@ export interface RootRouteChildren {
   ProIndexRoute: typeof ProIndexRoute
   ProviderIndexRoute: typeof ProviderIndexRoute
   AdminTeamsSpUserIdRoute: typeof AdminTeamsSpUserIdRoute
+  AdminTelephonyDncRoute: typeof AdminTelephonyDncRoute
+  AdminTelephonyPoolRoute: typeof AdminTelephonyPoolRoute
+  AdminTelephonyRecordsRoute: typeof AdminTelephonyRecordsRoute
   ProJobsBookingIdRoute: typeof ProJobsBookingIdRoute
   ProviderBookingsBookingIdRoute: typeof ProviderBookingsBookingIdRoute
   ProviderTeamInviteRoute: typeof ProviderTeamInviteRoute
@@ -804,6 +843,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTeamsSpUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/telephony/dnc': {
+      id: '/admin/telephony/dnc'
+      path: '/admin/telephony/dnc'
+      fullPath: '/admin/telephony/dnc'
+      preLoaderRoute: typeof AdminTelephonyDncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/telephony/pool': {
+      id: '/admin/telephony/pool'
+      path: '/admin/telephony/pool'
+      fullPath: '/admin/telephony/pool'
+      preLoaderRoute: typeof AdminTelephonyPoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/telephony/records': {
+      id: '/admin/telephony/records'
+      path: '/admin/telephony/records'
+      fullPath: '/admin/telephony/records'
+      preLoaderRoute: typeof AdminTelephonyRecordsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pro/jobs/': {
       id: '/pro/jobs/'
       path: '/pro/jobs'
@@ -900,6 +960,9 @@ const rootRouteChildren: RootRouteChildren = {
   ProIndexRoute: ProIndexRoute,
   ProviderIndexRoute: ProviderIndexRoute,
   AdminTeamsSpUserIdRoute: AdminTeamsSpUserIdRoute,
+  AdminTelephonyDncRoute: AdminTelephonyDncRoute,
+  AdminTelephonyPoolRoute: AdminTelephonyPoolRoute,
+  AdminTelephonyRecordsRoute: AdminTelephonyRecordsRoute,
   ProJobsBookingIdRoute: ProJobsBookingIdRoute,
   ProviderBookingsBookingIdRoute: ProviderBookingsBookingIdRoute,
   ProviderTeamInviteRoute: ProviderTeamInviteRoute,
@@ -913,12 +976,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
