@@ -653,6 +653,7 @@
     "submittedDaysAgo_one": "{{count}} दिन पहले",
     "submittedDaysAgo_other": "{{count}} दिन पहले",
     "approved": "आपकी सर्विसेज़ में जोड़ दी गई",
+    "approvedAs": "{{name}} आपकी सर्विसेज़ में जोड़ दी गई",
     "suggests": "एडमिन का सुझाव: {{name}}",
     "adopted": "आपने {{name}} जोड़ी",
     "reason": "कारण: {{reason}}",

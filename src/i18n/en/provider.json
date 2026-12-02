@@ -653,6 +653,7 @@
     "submittedDaysAgo_one": "{{count}} day ago",
     "submittedDaysAgo_other": "{{count}} days ago",
     "approved": "Added to your services",
+    "approvedAs": "Added to your services as {{name}}",
     "suggests": "Admin suggests: {{name}}",
     "adopted": "You added {{name}}",
     "reason": "Reason: {{reason}}",

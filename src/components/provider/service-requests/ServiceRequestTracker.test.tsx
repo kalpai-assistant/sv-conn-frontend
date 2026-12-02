@@ -132,7 +132,7 @@ describe("rows by status", () => {
     expect(pending.queryByRole("link")).toBeNull();
 
     const approved = within(row("a1"));
-    expect(approved.getByText("Added to your services")).toBeVisible();
+    expect(approved.getByText("Added to your services as Balcony grill painting")).toBeVisible();
     expect(approved.getByRole("link", { name: "Set your price" })).toHaveAttribute(
       "href",
       "/provider/profile?pricing=svc-new",
@@ -148,6 +148,47 @@ describe("rows by status", () => {
     expect(rejected.getByText("Reason: Too vague, add detail")).toBeVisible();
     expect(rejected.getByRole("button", { name: "Dismiss" })).toBeVisible();
     expect(rejected.queryByRole("button", { name: "Use this instead" })).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the admin approves "Aquarium Cleaning" as "Aquarium Tank
+  // Cleaning" and the SP's row never says so (SVC-435 E2E F1): the SP looks
+  // in their services for a name that isn't there. The title stays what the
+  // SP typed; the line names the service the admin created.
+  it("names the service the admin created when it was approved under a new name", async () => {
+    rows = [
+      base("a2", {
+        status: "APPROVED",
+        proposed_name: "Aquarium Cleaning",
+        created_service_id: "svc-aq",
+        created_service_name: "Aquarium Tank Cleaning",
+        created_service_active: true,
+      }),
+    ];
+    renderTracker();
+    await screen.findByTestId("service-request-a2");
+
+    const approved = within(row("a2"));
+    expect(approved.getByText("Aquarium Cleaning")).toBeVisible();
+    expect(approved.getByText("Added to your services as Aquarium Tank Cleaning")).toBeVisible();
+  });
+
+  // FAILURE CAUGHT: an approved row whose created service name is missing
+  // (null from the API) renders "…as " or "…as null" instead of the plain line.
+  it("keeps the plain approved line when the created service has no name", async () => {
+    rows = [
+      base("a3", {
+        status: "APPROVED",
+        created_service_id: "svc-x",
+        created_service_name: null,
+        created_service_active: true,
+      }),
+    ];
+    renderTracker();
+    await screen.findByTestId("service-request-a3");
+
+    const approved = within(row("a3"));
+    expect(approved.getByText("Added to your services")).toBeVisible();
+    expect(approved.queryByText(/as\s*(null)?$/)).toBeNull();
   });
 
   // FAILURE CAUGHT: an action offered for a service the admin has since

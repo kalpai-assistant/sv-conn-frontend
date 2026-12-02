@@ -72,7 +72,15 @@ export const ServiceRequestRow = forwardRef<HTMLLIElement, ServiceRequestRowProp
               })}
             </p>
           )}
-          {status === "APPROVED" && <p>{t("serviceRequests.approved")}</p>}
+          {status === "APPROVED" && (
+            // The admin may approve under a different name than the SP typed:
+            // say what it is called now, as the push does.
+            <p>
+              {row.created_service_name
+                ? t("serviceRequests.approvedAs", { name: row.created_service_name })
+                : t("serviceRequests.approved")}
+            </p>
+          )}
           {status === "REJECTED_WITH_RECOMMENDATION" &&
             (row.adopted_at ? (
               <p>{t("serviceRequests.adopted", { name: row.recommended_service_name ?? "" })}</p>
