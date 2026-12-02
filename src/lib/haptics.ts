@@ -40,6 +40,20 @@ export function hapticImpactLight(): void {
 }
 
 /**
+ * Fire the medium-weight "commitment made" tap.
+ *
+ * Added for SVC-491: the provider online-toggle is the single most
+ * important commitment of a session — reserved for that one gesture and
+ * any future gesture that carries the same weight. Lighter than
+ * `hapticSuccess`'s triple-buzz (that's the arrival signal, not the
+ * commitment signal).
+ */
+export function hapticImpactMedium(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => undefined);
+}
+
+/**
  * Fire the stronger triple-buzz pattern iOS reserves for "operation
  * succeeded".
  *
@@ -51,4 +65,20 @@ export function hapticImpactLight(): void {
 export function hapticSuccess(): void {
   if (!Capacitor.isNativePlatform()) return;
   void Haptics.notification({ type: NotificationType.Success }).catch(() => undefined);
+}
+
+/**
+ * Fire the attention-grabbing Warning pattern iOS reserves for "pay
+ * attention to this".
+ *
+ * Added for SVC-492 — the incoming-booking-request card appears with a
+ * short countdown the provider has to beat. The pattern is deliberately
+ * louder than a Light tap and distinct from Success so the user can tell
+ * "offer arrived" from "booking confirmed" through-pocket without looking
+ * at the screen. Only one call site, matching the Success/Medium
+ * discipline: reserved for the one gesture that carries this weight.
+ */
+export function hapticWarning(): void {
+  if (!Capacitor.isNativePlatform()) return;
+  void Haptics.notification({ type: NotificationType.Warning }).catch(() => undefined);
 }
