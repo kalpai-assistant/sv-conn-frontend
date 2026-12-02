@@ -29,7 +29,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { AccountAvatar } from "@/components/AccountAvatar";
-import { ProviderHeader } from "@/components/provider/ProviderHeader";
+import { ProviderHomeHero } from "@/components/provider/ProviderHomeHero";
 import { MyServiceRequestsLink } from "@/components/provider/service-requests/MyServiceRequestsLink";
 
 let unseen: number;
@@ -76,10 +76,10 @@ describe("AccountAvatar's badge", () => {
 });
 
 describe("the SP's avatars", () => {
-  // FAILURE CAUGHT: the SP header not wired to the summary, so the badge never
+  // FAILURE CAUGHT: the SP Home hero not wired to the summary, so the badge never
   // shows after a resolution.
-  it("Home's header shows the unseen count", async () => {
-    renderWith(<ProviderHeader title="Home" name="Ravi" />);
+  it("Home's hero shows the unseen count", async () => {
+    renderWith(<ProviderHomeHero name="Ravi" />);
     expect(await screen.findByTestId("account-avatar-badge")).toHaveTextContent("2");
     expect(screen.getByRole("link")).toHaveAccessibleName(
       "Your profile, 2 service request updates",
@@ -90,16 +90,19 @@ describe("the SP's avatars", () => {
   // SP-only endpoint from a shared component (403 noise on every screen).
   it("never asks for the summary when the user isn't a provider", async () => {
     auth.user = { role: "consumer" };
-    renderWith(<ProviderHeader title="Home" name="Ravi" />);
+    renderWith(<ProviderHomeHero name="Ravi" />);
     await new Promise((r) => setTimeout(r, 20));
-    expect(apiFetch).not.toHaveBeenCalled();
+    // The hero also fetches its own earnings summary; only the badge's
+    // service-request summary is under test here.
+    const paths = apiFetch.mock.calls.map((c) => c[0]);
+    expect(paths).not.toContain("/providers/me/service-requests/summary");
     expect(screen.queryByTestId("account-avatar-badge")).toBeNull();
   });
 
   // FAILURE CAUGHT: a fourth tab or a removed prop leaving one SP tab without
   // the badge, or a consumer / Pro avatar wired to the SP's summary.
   it.each([
-    ["@/components/provider/ProviderHeader?raw", true],
+    ["@/components/provider/ProviderHomeHero?raw", true],
     ["@/routes/provider/bookings/index?raw", true],
     ["@/routes/provider/earnings?raw", true],
     ["@/components/home/LocationBar?raw", false],
