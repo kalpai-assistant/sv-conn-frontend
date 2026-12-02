@@ -1,6 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, MapPin, Users, WalletCards } from "lucide-react";
-import type { ReactNode } from "react";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { z } from "zod";
+import { useState, type ReactNode } from "react";
+import { ChevronRight, Mail, MapPin, Users, WalletCards } from "lucide-react";
+import { EmailSheet } from "@/components/provider/EmailSheet";
 import { BackButton } from "@/components/BackButton";
 import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -16,7 +18,17 @@ import { useProviderProfile } from "@/hooks/useApi";
 import { useTeam } from "@/hooks/useTeam";
 import { displayVersion } from "@/lib/version";
 
+// SVC-487: a "variant_added" push tap lands here with the service to price
+// and its new option, and the services list below opens that service's Prices
+// panel on the option's row. Both cleared once handled, so Back or a reload
+// doesn't open it again.
+const searchSchema = z.object({
+  pricing: z.string().optional(),
+  variant: z.string().optional(),
+});
+
 export const Route = createFileRoute("/provider/profile")({
+  validateSearch: searchSchema,
   component: ProviderProfilePage,
 });
 
@@ -48,6 +60,9 @@ function ProviderProfilePage() {
   const { data: team } = useTeam();
   const teamSize = team?.filter((member) => !member.is_self).length ?? 0;
   const { t } = useT("provider");
+  const { pricing, variant } = useSearch({ from: "/provider/profile" });
+  const navigate = useNavigate();
+  const [emailOpen, setEmailOpen] = useState(false);
   // Brand + version, the same in every language — built here rather than as
   // JSX text so the no-literal-string rule has nothing to translate (SVC-376).
   const versionLabel = `EazyServ · v${displayVersion()}`;
@@ -161,12 +176,41 @@ function ProviderProfilePage() {
 
         {/* Services picker carries its own heading + list; dropping it in
             the work section groups the two things that shape "what this
-            provider does" together. */}
-        <ServicesPicker />
+            provider does" together. SVC-487: `variant_added` push lands
+            here with pricing + variant params and opens the matching
+            Prices panel; props are cleared once handled so Back / reload
+            doesn't re-open it. */}
+        <ServicesPicker
+          openPricingFor={pricing}
+          openPricingVariant={variant}
+          onPricingHandled={() =>
+            void navigate({ to: "/provider/profile", search: {}, replace: true })
+          }
+        />
       </Section>
 
       {/* ── Settings ──────────────────────────────────────────────────── */}
       <Section title={t("profile.sectionSettings")}>
+        {/* Email (SVC-486): where commission-change notices go, besides
+            push. Change or clear it here; the home nudge only adds one. */}
+        <button
+          type="button"
+          onClick={() => setEmailOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-lg border border-border p-4 text-left transition-colors hover:bg-secondary/50"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Mail className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">{t("profile.email")}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {user?.email || t("profile.emailNone")}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </button>
+        <EmailSheet open={emailOpen} onOpenChange={setEmailOpen} />
+
         {/* The only way back from a declined notification prompt. The row
             has existed since SVC-67 but was mounted solely on the consumer
             profile, and `__root.tsx` bounces a provider off every

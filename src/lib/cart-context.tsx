@@ -31,6 +31,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./auth-context";
 import type { Service } from "./mock-data";
 import type { PrefillItem } from "@/components/home/banner-destination";
+import { applyPriceChanges, type CartPriceChange } from "./cart-pricing";
 
 // v2 (SVC-232): line items gained `variantId`. A cart persisted under v1
 // predates that field, so loading one would send no service_variant_id and
@@ -57,12 +58,66 @@ export interface CartLineItem {
   unitPrice: number;
   quantity: number;
   duration?: string;
+  // SVC-416: the SP the customer picked on the pro-selection sheet, and the
+  // price quote they picked it at. Optional on the v2 cart (no key bump):
+  // lines added before this, or through `add()`, carry none of these. Such a
+  // line is a "Choose a pro" line (SVC-417): it shows no price, is left out of
+  // `subtotal`, and blocks Book until a pro is picked. Nothing clears it.
+  // When set, `unitPrice` equals `quotedPrice`. The steppers
+  // (`updateQuantity`) only change `quantity`, so a line keeps its SP and
+  // quote across +/−.
+  spId?: string;
+  /** Null when the SP has no name; the UI shows "Service pro". */
+  spName?: string | null;
+  quotedPrice?: number;
+  /**
+   * ISO timestamp of the quote. Informational only: nothing expires on it.
+   * The server re-checks every chosen-pro booking against the live price
+   * and answers 409 PRICE_CHANGED (SVC-417 decision 2).
+   */
+  quotedAt?: string;
+  /** The variant the quote was priced for, as the ranking response named it. */
+  serviceVariantId?: string;
+  outsideRecommendedRange?: boolean;
+}
+
+/** The quote fields a line carries once a pro is picked. */
+const QUOTE_FIELDS = [
+  "spId",
+  "spName",
+  "quotedPrice",
+  "quotedAt",
+  "serviceVariantId",
+  "outsideRecommendedRange",
+] as const;
+
+/** The same line as a "Choose a pro" line: variant and quantity kept. */
+function withoutQuote(line: CartLineItem): CartLineItem {
+  const next = { ...line };
+  for (const field of QUOTE_FIELDS) delete next[field];
+  return next;
+}
+
+/** What the pro-selection sheet hands the cart when a customer picks an SP. */
+export interface CartSpQuote {
+  spId: string;
+  spName: string | null;
+  quotedPrice: number;
+  quotedAt: string;
+  serviceVariantId: string;
+  outsideRecommendedRange: boolean;
 }
 
 interface CartContextValue {
   items: CartLineItem[];
   totalQuantity: number;
+  /**
+   * The lines with a pro, at their quoted price. "Choose a pro" lines are
+   * left out: they have no price yet (SVC-417).
+   */
   subtotal: number;
+  /** How many lines still need a pro. While > 0, no total is a real one. */
+  needsProCount: number;
   add: (service: Service, quantity?: number, variantId?: string) => void;
   // SVC-347: batch add used by `coupon-prefill-cart` banner taps. Resolves
   // each `serviceId` against the cached service catalogue so pricing +
@@ -72,6 +127,30 @@ interface CartContextValue {
   // longer in the catalogue) so a caller can log or toast — the dropped
   // services are reported, not swallowed silently.
   addMany: (items: PrefillItem[]) => { skipped: string[] };
+  /**
+   * SVC-416: add a service at the price an SP quoted for it.
+   *
+   * One line per service, like `add()`. A service already in the cart has its
+   * variant, SP and price replaced, and its quantity kept: the customer
+   * changed who does it or which option, not how many. A new line starts at 1.
+   *
+   * `replaceOtherSps` is the "Replace cart?" answer: it also drops every line
+   * held by a different SP, in the same update. Lines with no SP stay, as
+   * "Choose a pro" lines.
+   */
+  addQuoted: (
+    service: Service,
+    variantId: string,
+    quote: CartSpQuote,
+    options?: { replaceOtherSps?: boolean },
+  ) => void;
+  /** SVC-411: store the prices a 409 PRICE_CHANGED returned. */
+  applyPriceChanges: (changes: CartPriceChange[]) => void;
+  /**
+   * SVC-411: a 409 SP_UNAVAILABLE. That pro's lines go back to "Choose a pro";
+   * their variant and quantity stay, so the sheet reopens on the same option.
+   */
+  clearPro: (spId: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -149,9 +228,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           // per service (uix_booking_item_service), so this replaces the
           // choice rather than adding a second line — and re-prices the line
           // to match. Quantity is preserved: the user changed which option
-          // they want, not how many.
+          // they want, not how many. Any pro quote was for the OLD variant,
+          // so it goes too: the line becomes "Choose a pro" (SVC-417).
           next[existing] = {
-            ...line,
+            ...withoutQuote(line),
             variantId: variant?.id,
             variantLabel: variant?.label,
             unitPrice: variant?.price ?? service.price,
@@ -203,6 +283,53 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [add, queryClient],
   );
 
+  const addQuoted = useCallback(
+    (
+      service: Service,
+      variantId: string,
+      quote: CartSpQuote,
+      options?: { replaceOtherSps?: boolean },
+    ) => {
+      const variant = service.variants.find((v) => v.id === variantId);
+      const quoted = {
+        variantId: variant?.id ?? variantId,
+        variantLabel: variant?.label,
+        unitPrice: quote.quotedPrice,
+        duration: variant?.duration ?? service.duration,
+        spId: quote.spId,
+        spName: quote.spName,
+        quotedPrice: quote.quotedPrice,
+        quotedAt: quote.quotedAt,
+        serviceVariantId: quote.serviceVariantId,
+        outsideRecommendedRange: quote.outsideRecommendedRange,
+      };
+
+      setItems((prev) => {
+        const kept = options?.replaceOtherSps
+          ? prev.filter((i) => i.serviceId === service.id || !i.spId || i.spId === quote.spId)
+          : prev;
+        const existing = kept.findIndex((i) => i.serviceId === service.id);
+        if (existing >= 0) {
+          const next = [...kept];
+          // Every quote field overrides the old line; `quantity` survives
+          // because `quoted` carries none.
+          next[existing] = { ...kept[existing], ...quoted };
+          return next;
+        }
+        return [...kept, { serviceId: service.id, name: service.name, quantity: 1, ...quoted }];
+      });
+    },
+    [],
+  );
+
+  const applyChanges = useCallback((changes: CartPriceChange[]) => {
+    setItems((prev) => applyPriceChanges(prev, changes));
+  }, []);
+
+  const clearPro = useCallback((spId: string) => {
+    setItems((prev) => prev.map((i) => (i.spId === spId ? withoutQuote(i) : i)));
+  }, []);
+
   const updateQuantity = useCallback((serviceId: string, quantity: number) => {
     setItems((prev) => {
       if (quantity <= 0) {
@@ -222,9 +349,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const totalQuantity = items.reduce((n, i) => n + i.quantity, 0);
-    const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
-    return { items, totalQuantity, subtotal, add, addMany, updateQuantity, remove, clear };
-  }, [items, add, addMany, updateQuantity, remove, clear]);
+    const subtotal = items.reduce((s, i) => (i.spId ? s + i.unitPrice * i.quantity : s), 0);
+    const needsProCount = items.filter((i) => !i.spId).length;
+    return {
+      items,
+      totalQuantity,
+      subtotal,
+      needsProCount,
+      add,
+      addMany,
+      addQuoted,
+      applyPriceChanges: applyChanges,
+      clearPro,
+      updateQuantity,
+      remove,
+      clear,
+    };
+  }, [items, add, addMany, addQuoted, applyChanges, clearPro, updateQuantity, remove, clear]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

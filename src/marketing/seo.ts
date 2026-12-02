@@ -7,15 +7,25 @@
  * identical title, identical canonical, so Google sees one page duplicated
  * rather than two pages.
  *
- * Google renders JavaScript before indexing, so setting these on mount
- * works. It is still second-best — the tags are absent from the initial
- * HTML, which costs nothing with Google but matters for crawlers that do
- * not execute JS (most social scrapers, some AI crawlers). If the site
- * grows past a few pages, pre-rendering one HTML file per route is the
- * proper fix; this keeps the zero-backend static build in the meantime.
+ * TWO CONSUMERS
+ *   1. `vite.marketing.config.ts` calls `buildRouteMeta(path)` at build
+ *      time to bake per-route <title>/og tags into each emitted HTML
+ *      shell (SVC-499). That's what fixes WhatsApp/LinkedIn previews
+ *      and makes blog posts indexable as distinct pages — scrapers that
+ *      don't run JS get the right meta without evaluating React.
+ *   2. `main.tsx` calls `applyRouteMeta()` on mount for the same reason,
+ *      kept as a defence against cases where a route is reached through
+ *      client-side navigation (none today, but if one is ever added a
+ *      silent drift between `document.head` and the static shell would
+ *      be hard to notice).
+ *
+ * Both paths resolve identical values via `buildRouteMeta()` so a single
+ * definition is the only source of truth.
  */
 
-const SITE = "https://eazyserv.com";
+import { getPostMetaBySlug } from "./blog/post-meta";
+
+export const SITE = "https://eazyserv.com";
 
 export type RouteMeta = {
   title: string;
@@ -39,6 +49,18 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "Get the EazyServ app to book home services in Pune. Direct Android download, plus an install guide for iPhone.",
     canonicalPath: "/download",
   },
+  "/blog": {
+    title: "The EazyServ blog — notes from building in public, in Pune",
+    description:
+      "Honest updates, mistakes, and the occasional win as we build a home-services marketplace for Pune.",
+    canonicalPath: "/blog",
+  },
+  "/status": {
+    title: "System status — EazyServ",
+    description:
+      "What's working and what isn't on EazyServ. We post incidents here, even partial ones.",
+    canonicalPath: "/status",
+  },
 };
 
 export const NOT_FOUND_META: RouteMeta = {
@@ -47,6 +69,43 @@ export const NOT_FOUND_META: RouteMeta = {
   canonicalPath: "/",
   noindex: true,
 };
+
+/**
+ * Pure path → RouteMeta resolver. No DOM, no window, safe to call from
+ * Node (build time) or the browser (runtime).
+ *
+ * The routing rules here must stay in step with `main.tsx`'s switch —
+ * if that recognises a URL as /download or a blog post, this must
+ * resolve the same meta. A mismatch would produce a page that renders
+ * one route's content under another route's <head>.
+ */
+export function buildRouteMeta(pathname: string): RouteMeta {
+  // Normalise to the same forms `main.tsx` tests against so one list
+  // of edge cases covers both.
+  const path = pathname || "/";
+
+  if (path === "/" || path === "" || path === "/index.html" || path === "/index.marketing.html") {
+    return ROUTE_META["/"];
+  }
+  if (path === "/download" || path === "/download/") return ROUTE_META["/download"];
+  if (path === "/blog" || path === "/blog/") return ROUTE_META["/blog"];
+  if (path === "/status" || path === "/status/") return ROUTE_META["/status"];
+
+  const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
+  const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "index" ? blogSlugMatch[1] : null;
+  if (blogSlug) {
+    const post = getPostMetaBySlug(blogSlug);
+    if (post) {
+      return {
+        title: `${post.title} · EazyServ`,
+        description: post.description,
+        canonicalPath: `/blog/${post.slug}`,
+      };
+    }
+  }
+
+  return NOT_FOUND_META;
+}
 
 /** Create the tag if it's missing, then set it. */
 function setMeta(selector: string, create: () => HTMLElement, attr: string, value: string) {

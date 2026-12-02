@@ -189,3 +189,199 @@ describe("the Pro's foreground toasts in their language (SVC-395)", () => {
     expect(toast).toHaveBeenCalledExactlyOnceWith(title, { description: body });
   });
 });
+
+describe("a service came available (SVC-484)", () => {
+  const SID = "5e1c0000-0000-0000-0000-000000000000";
+  const PUSH = {
+    type: "service_alert",
+    event: "service_available",
+    service_id: SID,
+    service_name: "Deep cleaning",
+    count: "1",
+  };
+
+  it("in the foreground: refreshes the tiles and alerts, stays put, no toast", async () => {
+    const invalidate = await arrive("service_available", "consumer", "en", PUSH);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["from-prices"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["service-alerts"] });
+    expect(navigate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("on a tap: refreshes, then opens the service's sheet", async () => {
+    auth.user = { role: "consumer" };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({ notification: { data: PUSH } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["from-prices"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["service-alerts"] });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: `/service/${SID}` });
+  });
+
+  it("on a tap of a combined push: opens Home", async () => {
+    auth.user = { role: "consumer" };
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: new QueryClient() }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({
+      notification: { data: { ...PUSH, count: "3" } },
+    });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: "/" });
+  });
+});
+
+describe("a new option to price (SVC-487)", () => {
+  const SID = "5e1c0000-0000-0000-0000-000000000000";
+  // The backend's payload: no service name or label in it.
+  const PUSH = { type: "pricing", event: "variant_added", service_id: SID, variant_id: "v1" };
+  const TARGET = `/provider/profile?pricing=${SID}&variant=v1`;
+
+  it("in the foreground: refreshes the SP's prices and offers the panel, no navigation", async () => {
+    const invalidate = await arrive("variant_added", "provider", "en", PUSH);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["providerPricing"] });
+    expect(toast).toHaveBeenCalledExactlyOnceWith("New option to price", {
+      description: "Set your price so customers can book it.",
+      action: expect.objectContaining({ label: "Open" }),
+    });
+    expect(navigate).not.toHaveBeenCalled();
+
+    toast.mock.calls[0][1].action.onClick();
+    expect(navigate).toHaveBeenCalledWith({ to: TARGET });
+  });
+
+  // The title word for word the push's (backend PROVIDER_PUSH_TRANSLATIONS),
+  // the line its body's last sentence.
+  it.each([
+    ["hi", "नए विकल्प का दाम तय करें", "अपना दाम तय करें ताकि ग्राहक इसे बुक कर सकें।", "खोलें"],
+    ["mr", "नव्या पर्यायाचा दर ठरवा", "ग्राहकांना बुक करता यावे म्हणून तुमचा दर ठरवा.", "उघडा"],
+  ] as const)("%s: the toast is translated", async (lang, title, description, open) => {
+    await arrive("variant_added", "provider", lang, PUSH);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(title, {
+      description,
+      action: expect.objectContaining({ label: open }),
+    });
+  });
+
+  it.each(["consumer", "admin"])("does nothing for a %s", async (role) => {
+    const invalidate = await arrive("variant_added", role, "en", PUSH);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without a service id", async () => {
+    const { service_id: _, ...noService } = PUSH;
+    const invalidate = await arrive("variant_added", "provider", "en", noService);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("on a tap: refreshes, then opens the service's Prices panel", async () => {
+    auth.user = { role: "provider" };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({ notification: { data: PUSH } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["providerPricing"] });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: TARGET });
+  });
+
+  it("on a tap as a consumer: goes nowhere", async () => {
+    auth.user = { role: "consumer" };
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: new QueryClient() }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({ notification: { data: PUSH } });
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("commission_change (SVC-486)", () => {
+  const SID = "5e1c0000-0000-0000-0000-000000000000";
+  // The backend's payload: no service name or percent in it, and the same
+  // event for a scheduled, an applied and a cancelled change.
+  const PUSH = {
+    type: "pricing",
+    event: "commission_change",
+    service_id: SID,
+    variant_id: "v1",
+    change_id: "cc1",
+  };
+  const TARGET = `/provider/profile?pricing=${SID}&variant=v1`;
+
+  it("in the foreground: refreshes the SP's prices and offers the panel, no navigation", async () => {
+    const invalidate = await arrive("commission_change", "provider", "en", PUSH);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["providerPricing"] });
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Commission update", {
+      description:
+        "The commission on one of your options has an update. Open your prices to see it.",
+      action: expect.objectContaining({ label: "Open" }),
+    });
+    expect(navigate).not.toHaveBeenCalled();
+
+    toast.mock.calls[0][1].action.onClick();
+    expect(navigate).toHaveBeenCalledWith({ to: TARGET });
+  });
+
+  it.each([
+    [
+      "hi",
+      "कमीशन में बदलाव",
+      "आपके एक विकल्प के कमीशन में बदलाव हुआ है। देखने के लिए अपने दाम खोलें।",
+      "खोलें",
+    ],
+    [
+      "mr",
+      "कमिशनमध्ये बदल",
+      "तुमच्या एका पर्यायाच्या कमिशनमध्ये बदल झाला आहे. पाहण्यासाठी तुमचे दर उघडा.",
+      "उघडा",
+    ],
+  ] as const)("%s: the toast is translated", async (lang, title, description, open) => {
+    await arrive("commission_change", "provider", lang, PUSH);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(title, {
+      description,
+      action: expect.objectContaining({ label: open }),
+    });
+  });
+
+  it.each(["consumer", "admin"])("does nothing for a %s", async (role) => {
+    const invalidate = await arrive("commission_change", role, "en", PUSH);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without a service id", async () => {
+    const { service_id: _, ...noService } = PUSH;
+    const invalidate = await arrive("commission_change", "provider", "en", noService);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("on a tap: refreshes, then opens the service's Prices panel on the option", async () => {
+    auth.user = { role: "provider" };
+    const client = new QueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(listeners.pushNotificationActionPerformed).toBeDefined());
+    listeners.pushNotificationActionPerformed({ notification: { data: PUSH } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["providerPricing"] });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({ to: TARGET });
+  });
+});

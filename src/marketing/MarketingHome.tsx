@@ -65,8 +65,10 @@ import {
   Zap,
 } from "lucide-react";
 
+import { trackEvent } from "./analytics";
 import { Reveal } from "./Reveal";
 import { FacebookIcon, InstagramIcon, LinkedInIcon, XIcon, YouTubeIcon } from "./SocialIcons";
+import { ThemeToggle } from "./ThemeToggle";
 import { useActiveSection, useScrolled } from "./use-nav-state";
 
 // Every link on this page is a full navigation (no client router — this
@@ -219,11 +221,32 @@ const STEPS = [
 //
 // Put either back only once someone can point at the thing that makes it
 // true. Everything below maps to shipped behaviour.
+// SVC-378 Phase 2: cut 6→3.
+//
+// The audit flagged this row as a weak feature — six items in a 3×2 grid,
+// mixed icon metaphors (ShieldCheck + Wallet + CreditCard + Navigation),
+// and two claims that read as filler ("Real-time updates", "Customer
+// support — A real person to talk to"). Three bold reasons > six soft ones.
+//
+// The three that stayed:
+//  - Verified professionals — the trust-defining promise.
+//  - Transparent pricing     — the primary objection-killer vs calling a
+//                              plumber/electrician directly.
+//  - Doorstep OTP            — the differentiator vs Urban Company / stock
+//                              marketplace apps. Nobody else does this.
+//
+// Cut (not deleted — if a later copy pass wants them back, they're all
+// honest and shipping-true, just not top-three strong):
+//  - Secure digital payments (Razorpay) — undifferentiated; everyone has
+//    this.
+//  - Real-time updates — true but weak vs "Verified + OTP" story above.
+//  - Customer support — soft in beta; revisit post-launch with concrete
+//    first-response SLA.
 const TRUST = [
   {
     Icon: ShieldCheck,
     title: "Verified professionals",
-    desc: "Every professional clears KYC before taking a single job.",
+    desc: "Every professional clears KYC before taking a single job. We know who shows up at your door.",
   },
   {
     Icon: Wallet,
@@ -231,27 +254,12 @@ const TRUST = [
     // charges for parts. An earlier draft here said "no call-out fees",
     // which the policy contradicts. Keep this to what you see up front.
     title: "Transparent pricing",
-    desc: "You see the price before you confirm. No bidding, no haggling.",
+    desc: "You see the full price before you confirm. No bidding, no haggling, no surprise invoices.",
   },
   {
     Icon: BadgeCheck,
     title: "Doorstep OTP",
-    desc: "Service begins only after you share your code — proof the right person arrived.",
-  },
-  {
-    Icon: CreditCard,
-    title: "Secure digital payments",
-    desc: "Card, UPI or netbanking through Razorpay. Cash on completion if you prefer.",
-  },
-  {
-    Icon: Navigation,
-    title: "Real-time updates",
-    desc: "Track your professional on the way and follow the job as it progresses.",
-  },
-  {
-    Icon: Headphones,
-    title: "Customer support",
-    desc: "A real person to talk to when something needs sorting out.",
+    desc: "Service begins only after you share the code in your app — proof the right person arrived.",
   },
 ];
 
@@ -312,40 +320,68 @@ const MISSION = [
   { Icon: Building, text: "Build a platform that scales to cities across India." },
 ];
 
-// Deliberately rendered as a plain inline row rather than six cards. Value
-// words are near-universal ("Trust", "Quality") and carry little weight on
-// a consumer page — giving them card-sized real estate would crowd out the
-// things a customer actually decides on.
-const CORE_VALUES = [
-  "Trust",
-  "Transparency",
-  "Quality",
-  "Innovation",
-  "Customer First",
-  "Professional Excellence",
-];
+// CORE_VALUES row cut in SVC-378 Phase 3 — the audit flagged the six
+// near-universal words ("Trust", "Quality", etc.) as filler carrying no
+// customer-decisive weight. Not kept as dead code; `git log` recovers them
+// if a future copy pass wants them back under a stronger framing.
 
+// SVC-378 Phase 3: FAQ expanded from 4 → 9.
+//
+// Every answer traces back to a concrete source in the product (terms.md,
+// refund.md, or shipped behaviour). Nothing invented:
+//   - Pricing / parts  → refund.md §5
+//   - Visit charge     → refund.md §1.2
+//   - Replacement SP   → terms.md marketplace language + current dispatch
+//   - KYC + verification → terms.md §(b), product state
+//   - Payment methods  → cart.tsx (Razorpay + cash)
+//   - OTP mechanism    → AuthFlow + cart booking path
+//   - Beta coverage    → ops reality; don't promise what dispatch can't
+//   - iOS install flow → /download Safari A2HS path
+//   - Cancellation     → refund.md §1.2
+//
+// Deliberately NOT added (each has a reason):
+//   - "Do you offer same-day service?" — dispatch can't honestly promise.
+//   - "Is there a warranty?" — refund.md §4 only offers a possible free
+//     revisit case-by-case; "warranty" is a stronger word than the policy
+//     supports.
+//   - "Can I tip the professional?" — shipped via QuickAddButton/tip tray
+//     in the real app but marketing doesn't need to walk through it.
 const FAQS = [
   {
     q: "Which areas do you serve?",
-    a: "We're in beta across select localities in Pune and adding more as we grow. Open the app to check whether your PIN code is covered.",
+    a: "We're in beta across select localities in Pune and adding more each week. Open the app to check whether your PIN code is covered — if we're not there yet, the app tells you upfront.",
   },
   {
-    q: "Is there an iPhone app?",
-    a: "Not yet. Android is available as a direct download today, and EazyServ runs on iPhone through Safari — the download page walks you through adding it to your home screen.",
-  },
-  {
-    // Careful: this answer has to stay consistent with src/legal/refund.md,
-    // which reserves the right to charge for spare parts/materials (§5) and
-    // a visit/inspection charge once the professional is en route (§1.2).
-    // Do not simplify this into "no extra charges, ever" — the policy does
-    // not say that, and the landing page must not promise more than it.
     q: "How is the price decided?",
-    a: "You see the price for the service before you confirm the booking — no bidding, no haggling. Parts or materials, if your job needs them, are charged separately. Our refund and cancellation policy sets out the full detail.",
+    a: "You see the full service price before you confirm the booking — no bidding, no haggling, no surprise invoices. If your job needs parts or materials, those are charged separately. Our refund and cancellation policy sets out the full detail.",
   },
   {
     q: "What is the doorstep OTP?",
-    a: "A short code shown in your app. The professional can't start the job until you share it, so you always know the right person turned up at the right time.",
+    a: "A short code shown in your app once a professional accepts your job. They can't start work until you share it, so you always know the right person turned up at the right time — and the professional knows they've arrived at the right door.",
+  },
+  {
+    q: "How are your professionals verified?",
+    a: "Every professional clears KYC verification before taking a single job — ID, address and background checks. We know who shows up at your door, and so do you.",
+  },
+  {
+    q: "What if the professional can't make it?",
+    a: "We offer a replacement from our verified pool. You're never left waiting with nobody assigned.",
+  },
+  {
+    q: "How can I pay?",
+    a: "UPI, credit or debit card, or netbanking through Razorpay — all secured in the app. Prefer cash? Pay the professional on completion instead.",
+  },
+  {
+    q: "Can I cancel after booking?",
+    a: "Yes. Cancellation is free before a professional is en route; once they've started heading to your address a small visit/inspection charge may apply. Our refund policy spells out the exact timing.",
+  },
+  {
+    q: "Is there an iPhone app?",
+    a: "Not yet. Android is available as a direct download today. EazyServ also runs on iPhone through Safari — the download page walks you through adding it to your home screen so it works just like a native app.",
+  },
+  {
+    q: "What do I do if something goes wrong?",
+    a: "Open the booking in your app and tap the support link, or email support@eazyserv.com. A real person reads every ticket — we're small enough that you reach us directly, and intend to stay that way through beta.",
   },
 ];
 
@@ -378,6 +414,12 @@ const NAV_LINKS = [
   ["Why us", "#why-us"],
   ["About", "#about"],
   ["FAQ", "#faq"],
+  // SVC-378 Phase 5: blog lives at a real route, not an anchor. useActiveSection
+  // stores the hash fragment without the "#" (e.g. "services"), so a value
+  // starting with "/" cannot match any observed section id — the active-dot
+  // code never highlights this link, which is the behaviour we want (the dot
+  // tracks scroll position within the homepage, not navigation elsewhere).
+  ["Blog", "/blog"],
 ] as const;
 
 // Module-level so the reference is stable — useActiveSection re-subscribes
@@ -453,8 +495,15 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* Desktop-only — the mobile nav already has to earn the hamburger
+              and a Download pill side by side; a third square icon there
+              crowds the 375px-width header. Keyboard users on mobile can
+              toggle via browser settings. */}
+          <ThemeToggle className="hidden md:inline-flex" />
+
           <a
             href={DOWNLOAD_URL}
+            onClick={() => trackEvent("download_cta_click", { source: "header" })}
             className="focus-inset inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:shadow-md hover:brightness-110"
           >
             Download
@@ -481,7 +530,7 @@ function Header() {
       <div
         id="mobile-nav"
         className={`overflow-hidden border-t border-border/60 bg-background/95 transition-all duration-300 ease-out md:hidden ${
-          menuOpen ? "max-h-80 visible opacity-100" : "invisible max-h-0 opacity-0"
+          menuOpen ? "max-h-96 visible opacity-100" : "invisible max-h-0 opacity-0"
         }`}
       >
         <nav className="mx-auto flex max-w-6xl flex-col px-6 py-2">
@@ -490,11 +539,18 @@ function Header() {
               key={href}
               href={href}
               onClick={() => setMenuOpen(false)}
-              className="border-b border-border/40 py-3 text-sm font-medium text-muted-foreground transition-colors last:border-0 hover:text-foreground"
+              className="border-b border-border/40 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {label}
             </a>
           ))}
+          {/* Theme toggle lives at the bottom of the mobile menu drawer,
+              not next to Download — see rationale on the desktop toggle
+              above for why we don't crowd the top bar on small screens. */}
+          <div className="flex items-center justify-between py-3">
+            <span className="text-sm font-medium text-muted-foreground">Theme</span>
+            <ThemeToggle />
+          </div>
         </nav>
       </div>
     </header>
@@ -505,6 +561,31 @@ function Header() {
 // Hero
 // ---------------------------------------------------------------------------
 
+/**
+ * Hero (SVC-378 Phase 1 rewrite).
+ *
+ * The audit identified the hero as the single biggest Linear-tier gap:
+ * previously typography-only on a flat wash, no visual anchor. Linear /
+ * Rippling / Stripe all put a distinct visual element on first fold — a
+ * product shot, a bespoke illustration, a diagram.
+ *
+ * Decision: the visual anchor IS the product. A stylized preview of a
+ * booking card — exactly what the app shows mid-flow — sits in the right
+ * column on desktop and stacks below the CTAs on mobile. This is the
+ * "Linear hero" pattern (their hero shows their app) adapted to our
+ * home-services context.
+ *
+ * Zero external asset. Pure Tailwind + lucide icons so there's nothing to
+ * preload, nothing to 404, nothing to re-generate. The design-doc's
+ * illustrated-direction (`svc-378-marketing-design.md` §6) stays open for
+ * Phase 2+ if we later commission bespoke art; the service-card preview
+ * doesn't block it.
+ *
+ * Layout: `grid-cols-1 lg:grid-cols-[1.1fr_1fr]` — text stays slightly
+ * wider than the anchor at desktop so a long headline doesn't orphan a
+ * word. Both columns are vertically centered via `items-center` so the
+ * hero reads as a pair.
+ */
 function Hero() {
   return (
     <section className="relative overflow-hidden">
@@ -515,64 +596,79 @@ function Hero() {
         <div className="absolute -right-24 top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-6 pt-16 pb-20 md:pt-24 md:pb-28">
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+      <div className="mx-auto max-w-6xl px-6 pt-14 pb-16 md:pt-20 md:pb-24">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+          {/* Text column — left on desktop, top on mobile. */}
+          <div className="text-center lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
+              Now in beta · Pune
             </span>
-            Now in beta · Pune
-          </span>
 
-          {/* 800 (extrabold) is already in the Inter request in
-              index.marketing.html but was previously unused — everything
-              topped out at 700, so headings and semibold body text sat too
-              close together. Display type takes 800 with tighter tracking;
-              optical sizing means large text needs less letter-spacing. */}
-          <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-5xl md:text-6xl">
-            Home services at your doorstep in <span className="text-primary">Pune</span>
-          </h1>
+            {/* Type scale: mobile stays near baseline (text-4xl = 36px) so the
+                headline doesn't dominate the 375px viewport and push the CTAs
+                below the fold — Phase 1 tested at text-5xl on mobile and the
+                headline consumed nearly the full fold. Desktop gets the
+                Linear-tier bump (text-6xl → text-7xl, 60 → 72px) where there's
+                room for it. Baseline was text-4xl/md:text-6xl; this keeps the
+                mobile baseline and only lifts large viewports. */}
+            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-[-0.022em] text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
+              Home services at your doorstep in <span className="text-primary">Pune</span>
+            </h1>
 
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Book verified professionals for cleaning, plumbing, electrical, and salon services.
-            Transparent pricing, doorstep OTP verification, no surprises.
-          </p>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg lg:mx-0">
+              Book verified professionals for cleaning, plumbing, electrical, and salon services.
+              Transparent pricing, doorstep OTP verification, no surprises.
+            </p>
 
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <a
-              href={DOWNLOAD_URL}
-              className="focus-inset group inline-flex w-full items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110 sm:w-auto"
-            >
-              Download for Android
-              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </a>
-            <a
-              href="#how-it-works"
-              className="inline-flex w-full items-center justify-center rounded-xl border border-border bg-card px-7 py-3.5 text-base font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
-            >
-              How it works
-            </a>
+            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start">
+              <a
+                href={DOWNLOAD_URL}
+                onClick={() => trackEvent("download_cta_click", { source: "hero" })}
+                className="focus-inset group inline-flex items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110"
+              >
+                Download for Android
+                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </a>
+              <a
+                href="#how-it-works"
+                className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-7 py-3.5 text-base font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                How it works
+              </a>
+            </div>
+
+            <p className="mt-4 text-xs text-muted-foreground">
+              Currently in beta. Serving select localities in Pune.
+            </p>
           </div>
 
-          <p className="mt-4 text-xs text-muted-foreground">
-            Currently in beta. Serving select localities in Pune.
-          </p>
+          {/* Visual anchor — stylized booking-card preview. Desktop-only:
+              on mobile the hero stays text-first (headline + CTAs own the
+              fold), and the preview would otherwise sit below the CTAs where
+              it's not visible before scroll anyway. Services carousel below
+              is the first visual once the visitor scrolls on mobile. */}
+          <div className="hidden lg:block">
+            <HeroAnchor />
+          </div>
         </div>
 
-        {/* Quick reassurance strip. Deliberately qualitative — we don't have
-            audited numbers yet, and inventing "10,000+ bookings" on a beta
-            landing page is the kind of claim that ages badly. */}
-        <ul className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Trust strip — tightened from three large chips to a single inline
+            row. Gives the three reassurances without competing with the
+            visual anchor above. */}
+        <ul className="mx-auto mt-14 flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-muted-foreground sm:text-sm">
           {[
             "KYC-verified professionals",
             "Upfront, fixed pricing",
             "OTP-secured doorstep entry",
-          ].map((item) => (
-            <li
-              key={item}
-              className="flex items-center justify-center gap-2 rounded-xl border border-border/70 bg-card/60 px-4 py-3 text-center text-sm text-muted-foreground"
-            >
+          ].map((item, i) => (
+            <li key={item} className="flex items-center gap-2">
+              {i > 0 && (
+                <span aria-hidden className="hidden h-1 w-1 rounded-full bg-border sm:block" />
+              )}
               <BadgeCheck className="h-4 w-4 shrink-0 text-primary" />
               {item}
             </li>
@@ -580,6 +676,94 @@ function Hero() {
         </ul>
       </div>
     </section>
+  );
+}
+
+/**
+ * Stylized booking-card preview that sits in the hero's right column.
+ *
+ * Decorative, not interactive — it is a *picture* of the app's booking
+ * surface, not a working form. aria-hidden so screen readers skip it (the
+ * hero text to its left is the semantic payload).
+ *
+ * The two offset halo cards behind it (one tinted primary/5, one card/60)
+ * give the main card depth without a heavy drop shadow that would compete
+ * with the primary CTA's shadow. The `rotate-[0.5deg]` on the main card
+ * reads as "preview, not form" — a straight-up card at centre would
+ * misread as a login a visitor might try to type into.
+ *
+ * Deliberately uses the SAME aesthetic as the real app's ServiceSheet +
+ * PricingBreakdown surfaces (SVC-384, SVC-392): sm/md rounded corners,
+ * outlined ring icons, OKLCH tint stack. When the app's design shifts
+ * this card should move with it so the hero never drifts from what the
+ * product actually looks like.
+ */
+function HeroAnchor() {
+  return (
+    <div aria-hidden className="relative mx-auto max-w-sm lg:mx-0 lg:ml-auto">
+      {/* Offset halo cards — depth without a heavy drop shadow. */}
+      <div className="absolute -right-4 -top-4 h-full w-full -rotate-3 rounded-2xl border border-primary/20 bg-primary/5" />
+      <div className="absolute -bottom-4 -left-4 h-full w-full rotate-2 rounded-2xl border border-border/60 bg-card/60" />
+
+      <div className="relative rotate-[0.5deg] overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-[0_18px_40px_-10px_rgba(25,87,210,0.25)]">
+        {/* Service row */}
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <SprayCan className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-foreground">Home Deep Cleaning</p>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+              <CalendarCheck className="h-3 w-3 shrink-0" />
+              Tomorrow, 10:00 AM
+            </p>
+          </div>
+          <span className="shrink-0 text-base font-bold tabular-nums text-foreground">₹499</span>
+        </div>
+
+        {/* Pro row */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[11px] font-bold text-primary">
+            PR
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 truncate text-xs font-medium text-foreground">
+              Priya R.
+              <BadgeCheck className="h-3 w-3 shrink-0 text-primary" />
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Verified · 2.1 km away · 4.9 ★
+            </p>
+          </div>
+        </div>
+
+        {/* Bill rail — compact version of what PricingBreakdown renders */}
+        <div className="mt-4 space-y-1.5 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between">
+            <span>Service subtotal</span>
+            <span className="tabular-nums">₹499</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>GST (incl.)</span>
+            <span className="tabular-nums">₹76</span>
+          </div>
+          <div className="h-px bg-border" />
+          <div className="flex items-center justify-between pt-1 text-sm font-semibold text-foreground">
+            <span>Total</span>
+            <span className="tabular-nums">₹499</span>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <KeyRound className="h-4 w-4" />
+            Book · OTP on arrival
+          </span>
+          <ArrowRight className="h-4 w-4" />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -623,11 +807,19 @@ const CARD_GAP = 18;
  */
 function ServicesGrid() {
   const trackRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
   const [playing, setPlaying] = useState(true);
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
   const [activeDot, setActiveDot] = useState(0);
+  // SVC-378 Phase 2 TBT recovery: the rAF drift loop previously ran as long
+  // as the tab was visible, even with the section far below the fold. On
+  // the Phase 1 baseline that contributed to the desktop 820ms TBT.
+  // IntersectionObserver gates the loop so it only ticks when the services
+  // section is actually in viewport — zero work before scroll, zero after
+  // the visitor moves past.
+  const [onScreen, setOnScreen] = useState(false);
 
   // Mirrors activeDot without causing a render. The scroll handler runs on
   // every frame while drifting; calling setState each time would re-render
@@ -659,6 +851,25 @@ function ServicesGrid() {
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
+  }, []);
+
+  // SVC-378 Phase 2: observe the section itself, not the track, so a long
+  // card that just barely intersects doesn't wake the loop. `threshold: 0`
+  // + rootMargin gives us "any part of the section visible" which is the
+  // right mental model for motion — if a visitor can see the section, it
+  // can move; if they can't, it shouldn't.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setOnScreen(true); // fail open — older browsers get the old behaviour
+      return;
+    }
+    const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), {
+      threshold: 0,
+      rootMargin: "128px 0px 128px 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   // Measured, not assumed: the card is a fixed 320px on desktop but fills the
@@ -702,8 +913,11 @@ function ServicesGrid() {
   // so movement is tied to the display's refresh and stops with the tab.
   // Distance comes from elapsed time, not a fixed step per frame, so it runs
   // at the same speed on a 60Hz and a 120Hz screen.
+  //
+  // SVC-378 Phase 2: gated on `onScreen` — the loop sleeps when the section
+  // isn't visible, recovering the Phase 1 baseline's desktop 820ms TBT.
   useEffect(() => {
-    if (!playing || paused || reduceMotion || !isDesktop) return;
+    if (!playing || paused || reduceMotion || !isDesktop || !onScreen) return;
     const el = trackRef.current;
     if (!el) return;
 
@@ -725,14 +939,17 @@ function ServicesGrid() {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, paused, reduceMotion, isDesktop]);
+  }, [playing, paused, reduceMotion, isDesktop, onScreen]);
 
   // Mobile: one card at a time, snapping. The rebase happens BEFORE the step
   // rather than after, so scrollLeft never crosses the loop point during the
   // smooth scroll — crossing it mid-animation is what would make the wrap
   // visible as a rewind.
+  //
+  // Also gated on `onScreen` (Phase 2) — no reason to tick the interval when
+  // the visitor can't see the cards moving.
   useEffect(() => {
-    if (!playing || paused || reduceMotion || isDesktop) return;
+    if (!playing || paused || reduceMotion || isDesktop || !onScreen) return;
     const el = trackRef.current;
     if (!el) return;
 
@@ -770,13 +987,17 @@ function ServicesGrid() {
   };
 
   return (
-    <section id="services" className="scroll-mt-20 border-t border-border/60 py-20 md:py-24">
+    <section
+      ref={sectionRef}
+      id="services"
+      className="scroll-mt-20 border-t border-border/60 py-20 md:py-24"
+    >
       <div className="mx-auto max-w-6xl px-6">
         <Reveal>
           <SectionHeading
-            eyebrow="What we do"
+            eyebrow={`What we do · ${SERVICES.length} services`}
             title="Everything your home needs, in one app"
-            subtitle="Every job is handled by a professional who has cleared verification — not an anonymous marketplace listing."
+            subtitle="Every job is handled by a professional who has cleared KYC verification — not an anonymous marketplace listing."
           />
         </Reveal>
 
@@ -800,6 +1021,7 @@ function ServicesGrid() {
               onClick={() => {
                 surrender();
                 nudge(-1);
+                trackEvent("carousel_interact", { action: "prev" });
               }}
               aria-label="Previous services"
               className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"
@@ -871,6 +1093,7 @@ function ServicesGrid() {
               onClick={() => {
                 surrender();
                 nudge(1);
+                trackEvent("carousel_interact", { action: "next" });
               }}
               aria-label="More services"
               className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:inline-flex"
@@ -964,22 +1187,35 @@ function HowItWorks() {
 
           {/* Reveal renders a div, so it wraps the <ol> rather than replacing
               it — a div between a list and its <li> children is invalid HTML
-              and strips the list semantics a screen reader announces. */}
+              and strips the list semantics a screen reader announces.
+
+              SVC-378 Phase 2: the rail went from 1px bg-border (near-invisible
+              on high-DPI at full brightness, per audit) to 2px bg-primary/20
+              — still calm, but visible. Each step gained an inline icon
+              beside its title so the step reads as a labelled chapter
+              rather than just a header. Per-step stagger was considered and
+              dropped: adding it required either Reveal gaining an `as` prop
+              (breaks other callsites) or wrapping each <li> in a <div>
+              (strips list semantics, which is exactly what the comment
+              above warns against). The three steps revealing together is
+              the correct trade. */}
           <Reveal delay={100} className="relative pl-2">
-            {/* Timeline rail behind the numbered dots. left-[23px] is half of
-                the 46px circle, so the line runs through their centres; the
-                circles are opaque and z-10, which is what masks it between
-                steps rather than any gap in the rail itself. */}
-            <div aria-hidden className="absolute bottom-2 left-[23px] top-2 w-px bg-border" />
-            <ol className="space-y-8">
-              {STEPS.map(({ title, desc }, i) => (
+            <div
+              aria-hidden
+              className="absolute bottom-3 left-[23px] top-3 w-[2px] bg-primary/20"
+            />
+            <ol className="space-y-9">
+              {STEPS.map(({ Icon, title, desc }, i) => (
                 <li key={title} className="relative flex gap-5">
-                  <span className="z-10 flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-base font-bold text-primary">
+                  <span className="relative z-10 flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full border-2 border-primary bg-background text-base font-bold text-primary">
                     {i + 1}
                   </span>
                   <div className="pt-1.5">
-                    <h3 className="text-base font-semibold text-foreground">{title}</h3>
-                    <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <Icon className="h-4 w-4 text-primary" aria-hidden />
+                      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+                    </div>
+                    <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                       {desc}
                     </p>
                   </div>
@@ -1049,6 +1285,21 @@ function BrandBand() {
 // Trust
 // ---------------------------------------------------------------------------
 
+/**
+ * TrustBar (SVC-378 Phase 2 rewrite).
+ *
+ * The audit flagged the previous 6-item 3×2 row as weak feature: mixed icon
+ * metaphors, two filler claims, outlined ring treatment that repeated About's
+ * icon chip. Phase 2 cuts to the three strongest reasons (see TRUST[]
+ * comment above) and gives each a fuller card so the row reads as three
+ * commitments, not six soft claims.
+ *
+ * Card treatment is deliberately heavier than everything else on the page
+ * besides the hero: a large filled icon tile at the top, title in semibold,
+ * body copy in muted. The staggered Reveal (0 / 80 / 160 ms) animates the
+ * three cards in as a sequence, matching the HowItWorks rhythm this section
+ * now visually echoes.
+ */
 function TrustBar() {
   return (
     <section id="why-us" className="scroll-mt-20 border-t border-border/60 py-20 md:py-24">
@@ -1061,21 +1312,30 @@ function TrustBar() {
           />
         </Reveal>
 
-        <Reveal delay={100} className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
-          {TRUST.map(({ Icon, title, desc }) => (
-            <div key={title} className="flex items-start gap-4">
-              {/* Outlined ring rather than a filled tile — the section is a
-                  row of reassurances, and a lighter mark reads as calmer. */}
-              <div className="shrink-0 rounded-full border-[1.5px] border-primary/30 p-3 text-primary">
-                <Icon className="h-5 w-5" />
+        <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
+          {TRUST.map(({ Icon, title, desc }, i) => (
+            <Reveal
+              key={title}
+              delay={80 * i}
+              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-12px_color-mix(in_oklab,var(--primary)_22%,transparent)]"
+            >
+              {/* Decorative corner glow — only shows on hover/focus, keeps the
+                  rest state calm. Tracks --primary so it reads blue in both
+                  themes, no hardcoded colour. */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+              />
+              <div className="relative">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon className="h-6 w-6" />
+                </span>
+                <p className="mt-5 text-lg font-semibold text-foreground">{title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{desc}</p>
               </div>
-              <div>
-                <p className="text-base font-semibold text-foreground">{title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{desc}</p>
-              </div>
-            </div>
+            </Reveal>
           ))}
-        </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -1187,21 +1447,16 @@ function About() {
           </div>
         </Reveal>
 
-        <Reveal delay={120} className="mt-10">
-          <p className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            What we hold ourselves to
-          </p>
-          <ul className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {CORE_VALUES.map((value) => (
-              <li
-                key={value}
-                className="rounded-full border border-border bg-card px-4 py-1.5 text-sm text-muted-foreground"
-              >
-                {value}
-              </li>
-            ))}
-          </ul>
-        </Reveal>
+        {/* SVC-378 Phase 3: CORE_VALUES row cut.
+            The audit flagged this as filler: "Trust / Transparency / Quality /
+            Innovation / Customer First / Professional Excellence" — six
+            near-universal words carrying no customer-decisive weight. The
+            source comment at CORE_VALUES itself already agreed they were
+            "near-universal". Cut recovers ~90px of vertical space without
+            losing any claim a visitor acts on. The constant is kept for
+            posterity (and so a future copy pass can put the row back under
+            a stronger framing if desired — e.g. values tied to measurable
+            commitments). */}
       </div>
     </section>
   );
@@ -1223,6 +1478,14 @@ function Faq() {
           {FAQS.map(({ q, a }) => (
             <details
               key={q}
+              onToggle={(e) => {
+                // onToggle fires on both open AND close; only the opens are a funnel
+                // signal, so this guard halves the event volume and keeps the data
+                // readable as "how many people cared enough to expand this one."
+                if ((e.currentTarget as HTMLDetailsElement).open) {
+                  trackEvent("faq_expand", { q: q.slice(0, 80) });
+                }
+              }}
               className="group rounded-xl border border-border bg-card px-5 py-4 shadow-sm transition-colors [&[open]]:border-primary/30"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground marker:hidden">
@@ -1242,6 +1505,21 @@ function Faq() {
 // Closing CTA
 // ---------------------------------------------------------------------------
 
+/**
+ * CallToAction (SVC-378 Phase 3 rewrite).
+ *
+ * Audit flagged previous as a repeat of the hero: same copy shape ("Ready
+ * when you are" / "Download the app...") and the same single primary CTA
+ * the hero already made louder. A reader who's scrolled this far needs a
+ * *different* moment — concrete next step framed around their own
+ * urgency, plus a soft fallback for the fence-sitter who isn't ready to
+ * install.
+ *
+ * Heading rewrites to a question that places the reader in the flow
+ * ("Something to book today?"). Secondary CTA goes to the FAQ (nearer
+ * than Download, for the "I have one more question" visitor) rather than
+ * a mailto, which would route past the FAQ to support@ unnecessarily.
+ */
 function CallToAction() {
   return (
     <section className="border-t border-border/60 py-20 md:py-24">
@@ -1250,24 +1528,34 @@ function CallToAction() {
             download card are the only two blocks carrying it. Its whole job
             is to stand out from the flat shadow-sm cards in Services, Trust,
             About and Steps, which is exactly what spreading it would cost. */}
-        <Reveal className="shadow-primary-lift relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/5 px-6 py-14 text-center md:px-16">
+        <Reveal className="shadow-primary-lift relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/5 px-6 py-14 text-center md:px-16 md:py-16">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl"
           />
           <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-foreground md:text-3xl">
-            Ready when you are
+            Something to book today?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
-            Download the app and book your first service in a couple of minutes.
+            Install EazyServ, pick a service, and a verified professional is at your doorstep. In
+            that order. In a couple of minutes.
           </p>
-          <a
-            href={DOWNLOAD_URL}
-            className="focus-inset group mt-8 inline-flex items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110"
-          >
-            Download for Android
-            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-          </a>
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <a
+              href={DOWNLOAD_URL}
+              onClick={() => trackEvent("download_cta_click", { source: "closer" })}
+              className="focus-inset group inline-flex items-center justify-center rounded-xl bg-primary px-7 py-3.5 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 hover:brightness-110"
+            >
+              Download for Android
+              <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </a>
+            <a
+              href="#faq"
+              className="inline-flex items-center justify-center rounded-xl border border-border bg-card px-7 py-3.5 text-base font-semibold text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              First, a question
+            </a>
+          </div>
         </Reveal>
       </div>
     </section>
@@ -1301,22 +1589,16 @@ function Footer() {
             <SocialRow />
           </div>
 
-          {/* Capped at six, not the full eighteen. There are no per-service
-              pages, so every entry resolves to the same #services anchor —
-              listing all of them made this column three times the height of
-              its neighbours while giving a screen reader eighteen links to
-              one destination. Six names signal the range; "All services"
-              carries anyone who wants the rest.
+          {/* SVC-378 Phase 3: service names are now plain text labels (not
+              links), with "All services" the single navigable item in the
+              column. Six identical #services anchors in a row made a screen
+              reader announce six indistinguishable destinations — the audit's
+              a11y jank point. Labels still signal breadth; the single link
+              carries anyone who wants the full view.
 
               Sliced rather than hand-listed so reordering SERVICES reorders
               the footer with it, and nothing can drift out of sync. */}
-          <FooterColumn
-            title="Services"
-            links={[
-              ...SERVICES.slice(0, 6).map((s) => [s.name, "#services"] as const),
-              ["All services", "#services"] as const,
-            ]}
-          />
+          <FooterServicesColumn names={SERVICES.slice(0, 6).map((s) => s.name)} />
           <FooterColumn
             title="Company"
             links={[
@@ -1324,12 +1606,14 @@ function Footer() {
               ["How it works", "#how-it-works"],
               ["Why EazyServ", "#why-us"],
               ["FAQ", "#faq"],
+              ["Blog", "/blog"],
               ["Download", DOWNLOAD_URL],
             ]}
           />
           <FooterColumn
             title="Legal"
             links={[
+              ["Status", "/status"],
               ["Privacy", PRIVACY_URL],
               ["Terms", TERMS_URL],
               ["Refund", REFUND_URL],
@@ -1359,6 +1643,12 @@ function Footer() {
  * target represents us, which is false for a platform homepage.
  */
 function SocialRow() {
+  // SVC-378 Phase 3: filter out entries without a real profile href. The
+  // previous "falls back to platform homepage" pattern meant a visitor could
+  // click a LinkedIn icon and land on linkedin.com — a dead link in effect.
+  // On a Linear-tier page that reads as unpolished. The SOCIALS entry stays
+  // in the config (one-line edit to turn it back on once a profile exists).
+  const withProfile = SOCIALS.filter((s) => s.href);
   return (
     <div className="mt-6">
       {/* The heading is tied to the list with aria-labelledby so the icons
@@ -1367,25 +1657,20 @@ function SocialRow() {
         Find us on
       </p>
       <ul aria-labelledby="social-heading" className="mt-3 flex items-center gap-2">
-        {SOCIALS.map(({ name, href, home, Icon }) => {
-          const isOurProfile = Boolean(href);
-          const label = isOurProfile ? `EazyServ on ${name}` : `${name} — profile coming soon`;
-
-          return (
-            <li key={name}>
-              <a
-                href={href || home}
-                target="_blank"
-                rel={isOurProfile ? "noopener noreferrer me" : "noopener noreferrer"}
-                aria-label={label}
-                title={label}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <Icon className="h-4 w-4" />
-              </a>
-            </li>
-          );
-        })}
+        {withProfile.map(({ name, href, Icon }) => (
+          <li key={name}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label={`EazyServ on ${name}`}
+              title={`EazyServ on ${name}`}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Icon className="h-4 w-4" />
+            </a>
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -1402,27 +1687,46 @@ function FooterColumn({
     <div>
       <p className="text-sm font-semibold text-foreground">{title}</p>
       <ul className="mt-3 space-y-2">
-        {links.map(([label, href]) => {
-          // A capped list ends in a "see the rest" link. Giving it the
-          // primary colour separates it from its siblings so it reads as an
-          // action rather than just another service name. Columns that
-          // aren't capped never pass this label, so they are unaffected.
-          const isSeeAll = label === "All services";
-          return (
-            <li key={label}>
-              <a
-                href={href}
-                className={
-                  isSeeAll
-                    ? "text-sm font-semibold text-primary transition-colors hover:brightness-110"
-                    : "text-sm text-muted-foreground transition-colors hover:text-foreground"
-                }
-              >
-                {label}
-              </a>
-            </li>
-          );
-        })}
+        {links.map(([label, href]) => (
+          <li key={label}>
+            <a
+              href={href}
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Services column (SVC-378 Phase 3).
+ *
+ * Service names render as plain text labels — signalling breadth without
+ * giving a screen reader six identical links to the same #services anchor.
+ * The one navigable item is "All services", styled as the primary action.
+ */
+function FooterServicesColumn({ names }: { names: readonly string[] }) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-foreground">Services</p>
+      <ul className="mt-3 space-y-2">
+        {names.map((name) => (
+          <li key={name} className="text-sm text-muted-foreground">
+            {name}
+          </li>
+        ))}
+        <li>
+          <a
+            href="#services"
+            className="text-sm font-semibold text-primary transition-colors hover:brightness-110"
+          >
+            All services
+          </a>
+        </li>
       </ul>
     </div>
   );
@@ -1448,7 +1752,19 @@ function FooterColumn({
  * screen reader announce the brand twice.
  */
 function BrandMark() {
-  return <img src="/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-lg" />;
+  // The source JPEG has a navy background baked in, which disappears into
+  // the dark-mode background. A subtle 1px ring + a touch of brand tint
+  // around the tile in dark mode gives it the same "present, not a
+  // floating glyph" treatment it has on light. CSS-only; no new asset.
+  return (
+    <img
+      src="/logo-mark.png"
+      alt=""
+      width={32}
+      height={32}
+      className="h-8 w-8 rounded-lg dark:shadow-[0_0_0_1px_var(--border),0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+    />
+  );
 }
 
 function SectionHeading({

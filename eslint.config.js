@@ -76,6 +76,8 @@ export default tseslint.config(
             // adds indirection without meaningful HMR benefit for files that
             // change once a quarter.
             "useAuth",
+            // SVC-484: useAuth's non-throwing twin, same file, same reasoning.
+            "useOptionalAuth",
             "getRouter",
             // Cart hook is co-located with CartProvider (mirrors the
             // auth-context.tsx pattern). Same reasoning: the provider file
@@ -89,6 +91,9 @@ export default tseslint.config(
             // which owns the context they read. Same edit-once pattern.
             "useT",
             "useLanguage",
+            // SVC-416: the pro-selection hook sits with ProSelectionProvider,
+            // the same pattern as useServiceSheet.
+            "useProSelection",
           ],
         },
       ],

@@ -12,19 +12,65 @@
  * (/privacy, /terms, /refund) still link out to app.eazyserv.com — the
  * source of truth lives there because reviewers hit those URLs directly.
  */
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 
 import { MarketingHome } from "./MarketingHome";
-import { DownloadPage } from "./DownloadPage";
 import { NotFoundPage } from "./NotFoundPage";
-import { applyRouteMeta, NOT_FOUND_META, ROUTE_META } from "./seo";
+import { applyRouteMeta, buildRouteMeta } from "./seo";
+import { getPostBySlug } from "./blog/registry";
 
 import "../styles.css";
 // Must come after styles.css — it redefines the brand tokens for this build
 // only, so the marketing site is blue while the app stays purple. Reversing
 // these two imports silently leaves the page purple.
 import "./marketing-theme.css";
+
+// /download carries qrcode.react + a second icon set the home page does not
+// touch; ~15 KB gzip that homepage visitors (the majority) shouldn't pay for.
+// Lazy-loaded so the main chunk only includes what the landing route needs.
+// The Suspense fallback is the same FOUC shell declared inline in
+// index.marketing.html — React swaps it on mount, zero visible flash.
+const DownloadPage = lazy(() =>
+  import("./DownloadPage").then((m) => ({ default: m.DownloadPage })),
+);
+
+// Blog surfaces lazy-split for the same reason as /download — home page
+// doesn't pay for the blog index or any post body. Posts themselves are
+// lazy-loaded a second time inside BlogPost via the registry.
+const BlogIndex = lazy(() => import("./blog/BlogIndex").then((m) => ({ default: m.BlogIndex })));
+const BlogPost = lazy(() => import("./blog/BlogPost").then((m) => ({ default: m.BlogPost })));
+
+// Status page is lazy for the same reason as /blog — the homepage
+// shouldn't pay for surfaces most visitors never land on.
+const StatusPage = lazy(() =>
+  import("./status/StatusPage").then((m) => ({ default: m.StatusPage })),
+);
+
+// Mirrors the FOUC shell in index.marketing.html so a slow /download
+// chunk fetch shows the same brand background as the initial paint, not
+// a white flash. Uses CSS custom properties directly (no hardcoded
+// oklch) because by the time this renders the real stylesheet is
+// already live — var() resolves to whatever src/styles.css +
+// marketing-theme.css currently define, no drift possible.
+function DownloadFallback() {
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "var(--background)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "var(--muted-foreground)",
+        fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontSize: 14,
+      }}
+    >
+      Loading…
+    </div>
+  );
+}
 
 function App() {
   // No client router; pathname is enough for a handful of static routes.
@@ -36,6 +82,16 @@ function App() {
   // Google indexes those as duplicates of the homepage. They now get a
   // real not-found view carrying `noindex`.
   const isDownload = path === "/download" || path === "/download/";
+  const isBlogIndex = path === "/blog" || path === "/blog/";
+  const isStatus = path === "/status" || path === "/status/";
+  // Blog post slug extraction: any path matching `/blog/<slug>` (with or
+  // without a trailing slash, no further segments). Trailing `.html` is
+  // allowed because vite.marketing.config.ts emits `<slug>.html` per route
+  // and Pages serves it under that URL even when the canonical is slashless.
+  const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
+  const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "" ? blogSlugMatch[1] : null;
+  const blogPost = blogSlug && blogSlug !== "index" ? getPostBySlug(blogSlug) : undefined;
+
   // "/index.marketing.html" is how the home page is reached on the dev
   // server: this build's entry is index.marketing.html, and the npm script
   // only renames it to index.html after `vite build`. Vite serves it under
@@ -46,15 +102,38 @@ function App() {
   // not-found route was introduced.
   const isHome =
     path === "/" || path === "" || path === "/index.html" || path === "/index.marketing.html";
-  const meta = isDownload ? ROUTE_META["/download"] : isHome ? ROUTE_META["/"] : NOT_FOUND_META;
 
-  // Applied during render rather than in an effect so the tags are set
-  // before a crawler's snapshot is taken. Writing to document.head is a
-  // side effect on an object outside React's tree, so StrictMode's double
-  // render is harmless — it simply sets the same values twice.
-  applyRouteMeta(meta);
+  // Shared pure resolver so build-time pre-rendering (vite config) and
+  // runtime head updates agree on exactly one answer per URL. Baking
+  // identical meta into the static shell AND re-applying it on mount
+  // means scrapers that don't run JS see the right tags immediately,
+  // while any future client-side navigation still updates them live.
+  applyRouteMeta(buildRouteMeta(path));
 
-  if (isDownload) return <DownloadPage />;
+  if (isDownload)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <DownloadPage />
+      </Suspense>
+    );
+  if (blogPost)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <BlogPost meta={blogPost} Component={blogPost.Component} />
+      </Suspense>
+    );
+  if (isBlogIndex)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <BlogIndex />
+      </Suspense>
+    );
+  if (isStatus)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <StatusPage />
+      </Suspense>
+    );
   if (isHome) return <MarketingHome />;
   return <NotFoundPage />;
 }
