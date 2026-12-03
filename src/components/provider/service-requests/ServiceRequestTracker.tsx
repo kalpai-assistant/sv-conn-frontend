@@ -68,7 +68,14 @@ export function ServiceRequestTracker({ focus }: { focus?: string }) {
   const onDismiss = (id: string) => {
     setBusyId(id);
     dismiss.mutate(id, {
-      onError: (err) => toast.error(errorText(err, t("serviceRequests.dismissFailed"), lang)),
+      // The server's message when it answered; our copy when it didn't (a
+      // network TypeError would otherwise show "Failed to fetch").
+      onError: (err) =>
+        toast.error(
+          err instanceof ApiError
+            ? errorText(err, t("serviceRequests.dismissFailed"), lang)
+            : t("serviceRequests.dismissFailed"),
+        ),
       onSettled: () => setBusyId(null),
     });
   };

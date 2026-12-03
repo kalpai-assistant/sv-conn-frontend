@@ -326,6 +326,31 @@ describe("actions", () => {
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
     expect(within(row("x1")).getByRole("button", { name: "Dismiss" })).toBeEnabled();
   });
+
+  // FAILURE CAUGHT (SVC-508 device pass, F1): offline, fetch rejects with a
+  // TypeError, and errorText shows its message, so the SP read "Failed to fetch".
+  it("a dismiss that never reaches the server says so in our words", async () => {
+    dismiss = () => Promise.reject(new TypeError("Failed to fetch"));
+    renderTracker();
+    await screen.findByTestId("service-request-x1");
+
+    fireEvent.click(within(row("x1")).getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+    expect(toastError).toHaveBeenCalledWith("Couldn't dismiss it. Please try again.");
+  });
+
+  // FAILURE CAUGHT: the F1 fix swallowing the server's own message (e.g. a 404
+  // for a request that's gone), which says more than the generic copy.
+  it("a dismiss the server refuses shows the server's message", async () => {
+    dismiss = () => Promise.reject(new ApiError(404, "That request no longer exists."));
+    renderTracker();
+    await screen.findByTestId("service-request-x1");
+
+    fireEvent.click(within(row("x1")).getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("That request no longer exists."));
+  });
 });
 
 describe("a dismissed row (SVC-508)", () => {

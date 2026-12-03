@@ -317,7 +317,9 @@ function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => 
         </div>
         {/* SVC-415: max-w so a wrapped status can't squeeze the name. */}
         {unavailable ? (
-          <span className="max-w-[7rem] shrink-0 rounded-full bg-secondary px-2 py-0.5 text-right text-xs font-medium text-muted-foreground">
+          // SVC-508 F2: rounded-md + centred, so the label wrapping to two
+          // lines at phone width stays a tidy tag.
+          <span className="max-w-[7rem] shrink-0 rounded-md bg-secondary px-2 py-0.5 text-center text-xs font-medium text-muted-foreground">
             {TILE_UNAVAILABLE_IN_AREA_TEXT}
           </span>
         ) : (
