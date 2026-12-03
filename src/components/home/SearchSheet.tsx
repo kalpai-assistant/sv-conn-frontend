@@ -27,6 +27,7 @@ import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
 import { useTileState } from "@/hooks/useTileState";
 import { TILE_UNAVAILABLE_IN_AREA_TEXT } from "@/lib/tile-price-state";
 import { toPlainText } from "@/lib/markdown-text";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 
 const RECENT_KEY = "sc_recent_searches";
 const RECENT_MAX = 5;
@@ -69,6 +70,27 @@ export function SearchSheet({ onClose }: SearchSheetProps) {
   const { data: services, isLoading } = useServices();
   const { openService } = useServiceSheet();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // SVC-508 item 11: Android back closes search instead of reaching the
+  // router underneath, the same as ServiceSheet. Registered once for the
+  // sheet's life, so the stack order holds: anything opened above search
+  // (a Notify me dialog) registers later and claims back first. A result tap
+  // closes search before the service sheet opens (SVC-290), so the two are
+  // never both on the stack. The ref keeps a fresh `onClose` (SearchBar
+  // passes an inline one) without re-registering on every render, which
+  // would move search back to the top.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
 
   // Autofocus after the enter animation finishes — focusing during the
   // motion transition on mobile can throw the keyboard up mid-slide and
