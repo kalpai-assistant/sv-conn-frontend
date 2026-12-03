@@ -8790,6 +8790,55 @@
         }
       }
     },
+    "/api/v1/admin/service-requests/sps/{sp_user_id}/clear-ban": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Clear Sp Ban",
+        "description": "End the SP's active service request ban now (SVC-508): they can submit\nagain, and a later ban counts only requests resolved after this. No body.\n404 ``PROVIDER_NOT_FOUND``, 409 ``SP_BAN_NOT_ACTIVE``.",
+        "operationId": "clear_sp_ban_api_v1_admin_service_requests_sps__sp_user_id__clear_ban_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sp_user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sp User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSpBanCleared"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/service-requests/{request_id}": {
       "get": {
         "tags": [
@@ -12944,6 +12993,16 @@
           },
           "bookings_30d": {
             "$ref": "#/components/schemas/AdminBookingVolume"
+          },
+          "active_ban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminSpActiveBan"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12961,7 +13020,8 @@
           "avg_rating",
           "total_completed_jobs",
           "services",
-          "bookings_30d"
+          "bookings_30d",
+          "active_ban"
         ],
         "title": "AdminProviderDetail",
         "description": "``GET /admin/providers/{id}`` (SVC-427): the search row plus the SP\npage's aggregates. A superset of the row, so older callers are unaffected."
@@ -13416,6 +13476,29 @@
             ],
             "title": "Created Service Name"
           },
+          "created_service_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Category Id"
+          },
+          "created_service_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Category Name"
+          },
           "resolved_at": {
             "anyOf": [
               {
@@ -13460,6 +13543,8 @@
           "recommended_service_name",
           "created_service_id",
           "created_service_name",
+          "created_service_category_id",
+          "created_service_category_name",
           "resolved_at",
           "similar_services",
           "similar_pending"
@@ -13489,6 +13574,17 @@
             "type": "string",
             "title": "Category Name"
           },
+          "created_service_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created Service Category Name"
+          },
           "sp_user_id": {
             "type": "string",
             "format": "uuid",
@@ -13511,6 +13607,7 @@
           "proposed_name",
           "category_id",
           "category_name",
+          "created_service_category_name",
           "sp_user_id",
           "sp_display_name",
           "created_at"
@@ -13560,6 +13657,16 @@
           "is_active": {
             "type": "boolean",
             "title": "Is Active"
+          },
+          "active_ban": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminSpActiveBan"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -13570,7 +13677,8 @@
           "name",
           "phone",
           "kyc_status",
-          "is_active"
+          "is_active",
+          "active_ban"
         ],
         "title": "AdminServiceRequestSp"
       },
@@ -13895,6 +14003,77 @@
           "price_unit"
         ],
         "title": "AdminSimilarService"
+      },
+      "AdminSpActiveBan": {
+        "properties": {
+          "banned_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Banned Until"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "banned_until",
+          "reason"
+        ],
+        "title": "AdminSpActiveBan",
+        "description": "SVC-508: an SP's active service request ban (not cleared, not expired)."
+      },
+      "AdminSpBanCleared": {
+        "properties": {
+          "sp_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sp User Id"
+          },
+          "ban_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ban Id"
+          },
+          "banned_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Banned Until"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "cleared_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cleared At"
+          },
+          "cleared_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sp_user_id",
+          "ban_id",
+          "banned_until",
+          "reason",
+          "cleared_at",
+          "cleared_by"
+        ],
+        "title": "AdminSpBanCleared",
+        "description": "SVC-508: ``POST /admin/service-requests/sps/{sp_user_id}/clear-ban``. The\nban that was cleared; with more than one active row, the one that ended last."
       },
       "AdminTeamPro": {
         "properties": {

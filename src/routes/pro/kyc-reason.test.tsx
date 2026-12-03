@@ -31,8 +31,18 @@ vi.mock("@/hooks/useProHeartbeat", () => ({
 vi.mock("@/hooks/usePro", () => ({
   useProMe: () => ({ data: me() }),
   useProJobs: () => ({ data: [], isLoading: false, isError: false }),
-  useSetProOnline: () => mutation,
   useSubmitProKyc: () => mutation,
+}));
+// SVC-508 item 10: the status card's hook has its own tests.
+vi.mock("@/hooks/useWorkStatus", () => ({
+  useProWorkStatus: () => ({
+    isOnline: false,
+    loaded: true,
+    pending: null,
+    canGoOnline: false,
+    canGoOffline: true,
+    setOnline: vi.fn(),
+  }),
 }));
 
 import { Route as ProHome } from "@/routes/pro/index";

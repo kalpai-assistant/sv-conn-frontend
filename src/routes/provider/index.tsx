@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -10,23 +10,21 @@ import {
   Clock,
   XCircle,
 } from "lucide-react";
-import { toast } from "sonner";
 import { InstallSheet } from "@/components/InstallSheet";
-import { ApiError } from "@/lib/api";
 import { enablePushNotifications, getPushPermission, type PushPermission } from "@/lib/fcm";
 import { useInstallState } from "@/lib/install";
 import { ProviderHomeHero } from "@/components/provider/ProviderHomeHero";
-import { OnlineToggleCta } from "@/components/provider/OnlineToggleCta";
+import { WorkStatusCard } from "@/components/WorkStatusCard";
 import { LiveJobs } from "@/components/provider/LiveJobs";
 import { EarningsRow } from "@/components/provider/EarningsRow";
 import { EmailNudge } from "@/components/provider/EmailNudge";
 import { useBookings } from "@/hooks/useApi";
 import { isActive } from "@/lib/job-status";
 import { useAuth } from "@/lib/auth-context";
-import { useProviderProfile, useProviderServices, useSetOnlineStatus } from "@/hooks/useApi";
+import { useProviderProfile, useProviderServices } from "@/hooks/useApi";
+import { useSpWorkStatus } from "@/hooks/useWorkStatus";
 import type { KycStatus } from "@/hooks/useApi";
 import type { Translate } from "@/i18n";
-import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
 
 export const Route = createFileRoute("/provider/")({
@@ -84,8 +82,7 @@ function kycRow(
 }
 
 function ProviderHomePage() {
-  const navigate = useNavigate();
-  const { t, lang } = useT("provider");
+  const { t } = useT("provider");
   // Name lives on the user, not the provider profile — it is PATCHed to
   // /users/me during onboarding. Only used for the header's initials.
   const { user } = useAuth();
@@ -104,42 +101,18 @@ function ProviderHomePage() {
   }, []);
   const { data: profile, isLoading } = useProviderProfile();
   const { data: serviceIds } = useProviderServices();
-  const setOnlineStatus = useSetOnlineStatus();
-
-  // Optimistic value shown only while the PATCH is in flight. Clearing it back to
-  // null drops the switch onto server truth, which is what reverts it when the
-  // request fails — a provider must never be left believing they are online when
-  // the server says otherwise.
-  const [pendingOnline, setPendingOnline] = useState<boolean | null>(null);
+  // SVC-508 item 10: the card and the checklist's "online" row read this one
+  // value, so they can't disagree. Server truth only; while a write is in
+  // flight the card says "Going online…" instead of guessing.
+  const work = useSpWorkStatus();
 
   const isVerified = profile?.kyc_status === "verified";
-  const isOnline = pendingOnline ?? profile?.is_online ?? false;
+  const isOnline = work.isOnline;
   const serviceCount = serviceIds?.length ?? 0;
 
-  // Deliberately driven by the switch's onCheckedChange and nothing else. There is
-  // no mount effect and no lifecycle listener here on purpose: going online means
-  // "I am accepting jobs", not "the app is open" (SVC-155 AC 3).
-  const handleToggle = async (next: boolean) => {
-    setPendingOnline(next);
-    try {
-      await setOnlineStatus.mutateAsync(next);
-      toast.success(next ? t("home.toastOnline") : t("home.toastOffline"));
-    } catch (err) {
-      // SVC-257: backend refuses go-online when `service_area_center` is NULL
-      // with a distinct code so the frontend routes to the missing wizard step
-      // instead of showing a dead-end toast.
-      if (err instanceof ApiError && err.code === "SERVICE_AREA_MISSING") {
-        toast.error(t("home.serviceAreaMissing"));
-        navigate({ to: "/provider/onboarding" });
-      } else {
-        toast.error(errorText(err, t("home.toggleFailed"), lang));
-      }
-    } finally {
-      // Success or failure, stop overriding the server. On success the invalidated
-      // profile already carries the new value; on failure this is the revert.
-      setPendingOnline(null);
-    }
-  };
+  // The status is written only by the card's buttons (and LogoutButton going
+  // offline). No mount effect and no lifecycle write: going online means "I am
+  // accepting jobs", not "the app is open" (SVC-155 AC 3).
 
   const checklist: Readiness[] = [
     kycRow(profile?.kyc_status, profile?.kyc_rejection_reason, t),
@@ -209,26 +182,20 @@ function ProviderHomePage() {
           path into Provider Profile. */}
       <ProviderHomeHero name={user?.name} photoUrl={profile?.profile_photo_url} />
 
-      {/* SVC-491 — online-toggle rework. Pre-Phase-2 this was a shadcn
-          Switch inside a bordered card: functionally correct but it read
-          as a settings row, not the single most important commitment of
-          a provider's session. Replaced with a full-width CTA whose
-          outer glow pulses while offline (ambient pulse, framer-motion
-          `animate` on opacity, honours reduced-motion) and collapses to
-          a quiet drop-shadow while online. The commitment itself fires a
-          Medium haptic (`hapticImpactMedium`, SVC-398 wrapper extended
-          in this phase) — a heavier beat than SVC-490's Light taps
-          because this gesture materially changes whether jobs are
-          dispatched.
-
-          Disabled below "verified" for the same reason it was before:
-          the backend's broadcast filters on KYC, and a pressable CTA
-          here would promise something the server won't honour. */}
-      <OnlineToggleCta
-        isOnline={isOnline}
-        isVerified={isVerified}
-        pending={setOnlineStatus.isPending}
-        onToggle={handleToggle}
+      {/* SVC-508 item 10 replaces SVC-491's pulsing CTA (Tushar's decision):
+          a status card whose button names the action, with a confirm before
+          going offline. "Go online" stays disabled below "verified": the
+          broadcast filters on KYC, so it would promise work that can't come.
+          Going offline is always allowed. */}
+      <WorkStatusCard
+        status={work}
+        hint={
+          isVerified
+            ? undefined
+            : isOnline
+              ? t("home.unverifiedOnlineHint")
+              : t("home.unverifiedHint")
+        }
       />
 
       {canFixPush && (

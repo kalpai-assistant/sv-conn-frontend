@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   type API_SpServiceRequestListItem,
@@ -18,6 +19,7 @@ import {
   useMarkServiceRequestsSeen,
   useServiceRequests,
 } from "@/hooks/useApi";
+import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
 import { ApiError } from "@/lib/api";
 import { ServiceRequestRow } from "./ServiceRequestRow";
@@ -25,7 +27,7 @@ import { ServiceRequestRow } from "./ServiceRequestRow";
 const HIGHLIGHT_MS = 4000;
 
 export function ServiceRequestTracker({ focus }: { focus?: string }) {
-  const { t } = useT("provider");
+  const { t, lang } = useT("provider");
   const navigate = useNavigate();
   const list = useServiceRequests();
   const seen = useMarkServiceRequestsSeen();
@@ -61,9 +63,21 @@ export function ServiceRequestTracker({ focus }: { focus?: string }) {
     return () => window.clearTimeout(timer);
   }, [highlight]);
 
+  // SVC-508: a failed dismiss says so. The row keeps its Dismiss button: the
+  // list refetches on settle and shows the server's state.
   const onDismiss = (id: string) => {
     setBusyId(id);
-    dismiss.mutate(id, { onSettled: () => setBusyId(null) });
+    dismiss.mutate(id, {
+      // The server's message when it answered; our copy when it didn't (a
+      // network TypeError would otherwise show "Failed to fetch").
+      onError: (err) =>
+        toast.error(
+          err instanceof ApiError
+            ? errorText(err, t("serviceRequests.dismissFailed"), lang)
+            : t("serviceRequests.dismissFailed"),
+        ),
+      onSettled: () => setBusyId(null),
+    });
   };
 
   const onAdopt = (row: API_SpServiceRequestListItem) => {

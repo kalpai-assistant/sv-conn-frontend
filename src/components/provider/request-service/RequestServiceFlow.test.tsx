@@ -208,6 +208,38 @@ describe("suggestions", () => {
     );
     expect(line).not.toHaveClass("truncate");
   });
+
+  // FAILURE CAUGHT (SVC-508): the offered check not wired to the suggestions,
+  // so an SP is told to "Use this instead" for a service they already offer
+  // (seen in the E2E), or every hit flips to "Set your price".
+  it("says You already offer this + Set your price for an offered service only", async () => {
+    subscribed = ["svc-1"];
+    hits = [hit(1), hit(2)];
+    renderFlow();
+    await toDetails();
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.some(([p]) => p === "/providers/me/services")).toBe(true),
+    );
+    fireEvent.change(screen.getByLabelText("Service name"), { target: { value: "Window" } });
+
+    const offered = (await screen.findByText("Match 1")).closest("li")!;
+    expect(within(offered).getByText("You already offer this")).toBeVisible();
+    expect(within(offered).getByRole("button", { name: "Set your price" })).toBeVisible();
+    const other = screen.getByText("Match 2").closest("li")!;
+    expect(within(other).queryByText("You already offer this")).toBeNull();
+    expect(within(other).getByRole("button", { name: "Use this instead" })).toBeVisible();
+  });
+
+  // FAILURE CAUGHT (SVC-508): long service names cut with "…" in the
+  // suggestions and the duplicate dialog (E2E): the SP can't tell two apart.
+  it("lets a long suggested name wrap", async () => {
+    hits = [hit(1)];
+    renderFlow();
+    await toDetails();
+    fireEvent.change(screen.getByLabelText("Service name"), { target: { value: "Window" } });
+
+    expect(await screen.findByText("Match 1")).not.toHaveClass("truncate");
+  });
 });
 
 describe("Use this instead", () => {
@@ -246,7 +278,8 @@ describe("Use this instead", () => {
       expect(apiFetch.mock.calls.some(([p]) => p === "/providers/me/services")).toBe(true),
     );
     fireEvent.change(screen.getByLabelText("Service name"), { target: { value: "Window" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Use this instead" }));
+    // SVC-508: an offered service's button is "Set your price".
+    fireEvent.click(await screen.findByRole("button", { name: "Set your price" }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
     expect(

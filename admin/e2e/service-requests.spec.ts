@@ -6,7 +6,8 @@
  *
  * Browsing writes nothing, so every write here is refused. The two rejects
  * (SVC-442) have their own spec, service-request-actions.spec.ts, and Approve
- * (SVC-441) has service-request-approve.spec.ts.
+ * (SVC-441) has service-request-approve.spec.ts. The one write allowed here is
+ * Clear ban (SVC-508), only for an SP the mock has banned.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -23,6 +24,7 @@ const WINDOW = {
   sp_user_id: "u-rakesh",
   sp_display_name: "Rakesh Services",
   created_at: "2026-11-26T09:30:00Z",
+  created_service_category_name: null as string | null,
 };
 
 const SOFA = {
@@ -51,10 +53,28 @@ const RECOMMENDED = {
   category_name: "Appliance cleaning and servicing",
 };
 
+// SVC-508: approved into a different category than the SP proposed.
+const APPROVED = {
+  ...WINDOW,
+  id: "sr-approved",
+  status: "APPROVED",
+  proposed_name: "Balcony grill paint",
+  category_name: "Cleaning",
+  created_service_category_name: "Painting",
+};
+
+const ALL_ROWS = [WINDOW, SOFA, REJECTED, RECOMMENDED, APPROVED];
+
 type Row = typeof WINDOW;
 
-function detail(row: Row) {
+const BAN = {
+  banned_until: "2026-12-30T09:30:00Z",
+  reason: "Spam detection: 10 rejections",
+};
+
+function detail(row: Row, bannedSp: string | null) {
   const resolved = row.status !== "PENDING";
+  const approved = row.status === "APPROVED";
   return {
     id: row.id,
     status: row.status,
@@ -73,12 +93,15 @@ function detail(row: Row) {
       phone: "+919800000001",
       kyc_status: "verified",
       is_active: true,
+      active_ban: row.sp_user_id === bannedSp ? BAN : null,
     },
-    rejection_reason: resolved ? "Too close to an existing service." : null,
+    rejection_reason: resolved && !approved ? "Too close to an existing service." : null,
     recommended_service_id: null,
     recommended_service_name: null,
-    created_service_id: null,
-    created_service_name: null,
+    created_service_id: approved ? "s-created" : null,
+    created_service_name: approved ? row.proposed_name : null,
+    created_service_category_id: approved ? "c-painting" : null,
+    created_service_category_name: row.created_service_category_name,
     resolved_at: resolved ? "2026-11-27T09:30:00Z" : null,
     similar_services: resolved
       ? []
@@ -121,9 +144,14 @@ function detail(row: Row) {
   };
 }
 
-async function mockBackend(page: Page, role: Role = "admin") {
+async function mockBackend(
+  page: Page,
+  role: Role = "admin",
+  { bannedSp = null }: { bannedSp?: string | null } = {},
+) {
   const lists: URLSearchParams[] = [];
   const writes: string[] = [];
+  let banned = bannedSp;
   await page.addInitScript(
     ([key, token]) => window.sessionStorage.setItem(key, token),
     [TOKEN_KEY, "session-1"],
@@ -134,6 +162,19 @@ async function mockBackend(page: Page, role: Role = "admin") {
     const path = url.pathname.replace(/^\/api\/v1\/admin/, "");
     if (request.method() !== "GET") {
       writes.push(`${request.method()} ${path}`);
+      const clear = path.match(/^\/service-requests\/sps\/([\w-]+)\/clear-ban$/);
+      if (request.method() === "POST" && clear && clear[1] === banned) {
+        banned = null;
+        return route.fulfill({
+          json: {
+            sp_user_id: clear[1],
+            ban_id: "ban-1",
+            ...BAN,
+            cleared_at: "2026-12-03T09:30:00Z",
+            cleared_by: "a1",
+          },
+        });
+      }
       return route.fulfill({ status: 405, json: { message: "No writes here" } });
     }
     if (path === "/auth/me") {
@@ -153,15 +194,17 @@ async function mockBackend(page: Page, role: Role = "admin") {
       const rows =
         status === "rejected"
           ? [REJECTED, RECOMMENDED]
-          : status === "all"
-            ? [WINDOW, SOFA, REJECTED, RECOMMENDED]
-            : [WINDOW, SOFA];
+          : status === "approved"
+            ? [APPROVED]
+            : status === "all"
+              ? ALL_ROWS
+              : [WINDOW, SOFA];
       return route.fulfill({ json: rows });
     }
     const one = path.match(/^\/service-requests\/([\w-]+)$/);
-    const row = [WINDOW, SOFA, REJECTED, RECOMMENDED].find((item) => item.id === one?.[1]);
+    const row = ALL_ROWS.find((item) => item.id === one?.[1]);
     if (row) {
-      return route.fulfill({ json: detail(row) });
+      return route.fulfill({ json: detail(row, banned) });
     }
     return route.fulfill({ status: 404, json: { message: `Unmocked ${path}` } });
   });
@@ -300,7 +343,8 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       const row = queue(page).getByRole("button", { name: /Kitchen chimney wash/ });
       await expect(row.getByText("Rejected, existing service recommended")).toBeVisible();
-      for (const text of [RECOMMENDED.sp_display_name, RECOMMENDED.category_name]) {
+      // SVC-508: the category line reads "Proposed: <category>".
+      for (const text of [RECOMMENDED.sp_display_name, `Proposed: ${RECOMMENDED.category_name}`]) {
         const line = row.getByText(text, { exact: true });
         await expect(line).toBeVisible();
         // Nothing clipped: an ellipsis or overflow would make it wider than its box.
@@ -322,6 +366,86 @@ for (const colorScheme of ["light", "dark"] as const) {
       for (const name of ACTIONS) {
         await expect(page.getByRole("button", { name })).toHaveCount(0);
       }
+    });
+
+    // SVC-508: the ban was invisible in the admin, so an SP banned by the spam
+    // check had no way back short of a DB edit.
+    test("an admin sees a banned SP's ban and clears it", async ({ page }) => {
+      const backend = await mockBackend(page, "admin", { bannedSp: SOFA.sp_user_id });
+      await page.goto("/operator/service-requests");
+      await queue(page)
+        .getByRole("button", { name: /Sofa steam wash/ })
+        .click();
+
+      const line = pane(page).getByText(/^Banned from service requests until/);
+      await expect(line).toBeVisible();
+      await expect(pane(page).getByText(BAN.reason)).toBeVisible();
+
+      await pane(page).getByRole("button", { name: "Clear ban" }).click();
+      const dialog = page.getByRole("dialog", { name: `Clear ${SOFA.sp_display_name}'s ban?` });
+      await expect(dialog).toBeVisible();
+      // Nothing is written until the confirm.
+      expect(backend.writes).toEqual([]);
+      await dialog.getByRole("button", { name: "Clear ban" }).click();
+
+      await expect(dialog).toHaveCount(0);
+      await expect(line).toHaveCount(0);
+      expect(backend.writes).toEqual([`POST /service-requests/sps/${SOFA.sp_user_id}/clear-ban`]);
+    });
+
+    test("support sees the ban but no Clear ban", async ({ page }) => {
+      const backend = await mockBackend(page, "support", { bannedSp: SOFA.sp_user_id });
+      await page.goto("/operator/service-requests");
+      await queue(page)
+        .getByRole("button", { name: /Sofa steam wash/ })
+        .click();
+
+      await expect(pane(page).getByText(/^Banned from service requests until/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Clear ban" })).toHaveCount(0);
+      expect(backend.writes).toEqual([]);
+    });
+
+    test("an SP with no ban shows no ban line", async ({ page }) => {
+      await mockBackend(page);
+      await page.goto("/operator/service-requests");
+      await queue(page)
+        .getByRole("button", { name: /Window cleaning/ })
+        .click();
+
+      await expect(pane(page).getByRole("heading", { name: "Window cleaning" })).toBeVisible();
+      await expect(pane(page).getByText(/Banned from service requests/)).toHaveCount(0);
+    });
+
+    // SVC-508: an approved request moved to another category read as if it
+    // were still in the SP's proposed one.
+    test("an approved request shows the proposed and the final category", async ({ page }) => {
+      await mockBackend(page);
+      await page.goto("/operator/service-requests?tab=approved");
+
+      const row = queue(page).getByRole("button", { name: /Balcony grill paint/ });
+      await expect(row.getByText("Proposed: Cleaning → Painting")).toBeVisible();
+      await row.click();
+
+      const terms = pane(page).locator("dt");
+      await expect(terms.filter({ hasText: /^Proposed category$/ })).toBeVisible();
+      await expect(terms.filter({ hasText: /^Final category$/ })).toBeVisible();
+      await expect(
+        terms.filter({ hasText: /^Final category$/ }).locator("xpath=following-sibling::dd[1]"),
+      ).toHaveText("Painting");
+    });
+
+    test("a pending request shows its proposed category and no final one", async ({ page }) => {
+      await mockBackend(page);
+      await page.goto("/operator/service-requests");
+      const row = queue(page).getByRole("button", { name: /Window cleaning/ });
+      await expect(row.getByText("Proposed: Cleaning", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(
+        pane(page)
+          .locator("dt")
+          .filter({ hasText: /^Proposed category$/ }),
+      ).toBeVisible();
+      await expect(pane(page).getByText("Final category")).toHaveCount(0);
     });
   });
 }

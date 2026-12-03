@@ -304,6 +304,7 @@ export const PUSH_BOOKING_PARAM = "push_booking_id";
 export const PUSH_SERVICE_PARAM = "push_service_id";
 export const PUSH_COUNT_PARAM = "push_count";
 export const PUSH_VARIANT_PARAM = "push_variant_id";
+export const PUSH_SERVICE_REQUEST_PARAM = "push_service_request_id";
 
 /** The push payload carried in a URL's query string, or null if none. */
 export function readPushLink(search: string): NotificationPayload | null {
@@ -316,6 +317,7 @@ export function readPushLink(search: string): NotificationPayload | null {
     service_id: params.get(PUSH_SERVICE_PARAM) ?? undefined,
     count: params.get(PUSH_COUNT_PARAM) ?? undefined,
     variant_id: params.get(PUSH_VARIANT_PARAM) ?? undefined,
+    service_request_id: params.get(PUSH_SERVICE_REQUEST_PARAM) ?? undefined,
   };
 }
 

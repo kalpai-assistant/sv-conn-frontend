@@ -206,5 +206,21 @@
   },
   "skeleton": {
     "loading": "लोड हो रहा है…"
+  },
+  "workStatus": {
+    "sectionLabel": "काम की रिक्वेस्ट",
+    "online": "आप ऑनलाइन हैं",
+    "offline": "आप ऑफ़लाइन हैं",
+    "onlineDetail": "आपको काम की रिक्वेस्ट मिल रही हैं",
+    "offlineDetail": "आपको नई काम की रिक्वेस्ट नहीं मिलेंगी",
+    "goOnline": "ऑनलाइन हों",
+    "goOffline": "ऑफ़लाइन हों",
+    "goingOnline": "ऑनलाइन हो रहे हैं…",
+    "goingOffline": "ऑफ़लाइन हो रहे हैं…",
+    "confirmTitle": "काम की रिक्वेस्ट लेना बंद करें?",
+    "confirmBody": "आप कभी भी फिर से ऑनलाइन हो सकते हैं।",
+    "stayOnline": "ऑनलाइन रहें",
+    "pillOnline": "ऑनलाइन",
+    "pillOffline": "ऑफ़लाइन"
   }
 }

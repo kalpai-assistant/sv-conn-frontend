@@ -35,6 +35,8 @@ const totals = vi.fn(() => ({ total: 0, truncated: false }));
 vi.mock("@/hooks/useServiceRequestBadge", () => ({
   useServiceRequestBadge: () => ({ count: 0, label: "" }),
 }));
+// SVC-508 item 10: the status pill has its own tests (WorkStatusPill.test.tsx).
+vi.mock("@/components/provider/WorkStatusPill", () => ({ WorkStatusPill: () => null }));
 vi.mock("@/hooks/useApi", () => ({
   useBookings: () => ({ data: bookings(), isLoading: loading(), isError: false, error: null }),
   useBookingsTotal: () => totals(),

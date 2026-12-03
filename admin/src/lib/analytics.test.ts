@@ -6,14 +6,15 @@ import {
   formatChange,
   formatDay,
   formatDuration,
-  formatHours,
   formatMonth,
   formatNOfN,
   formatPct,
+  formatResolutionTime,
   formatSignedCount,
   gapShadePct,
   isOverviewEmpty,
   isSupplyEmpty,
+  resolutionAxis,
   retentionShadePct,
   serviceRequestsPath,
   toAcceptSeries,
@@ -27,6 +28,7 @@ import {
   validateAnalyticsSearch,
   type BookingsDay,
   type OverviewResponse,
+  type RequestWeekPoint,
   type SupplyResponse,
 } from "@/lib/analytics";
 
@@ -284,15 +286,60 @@ describe("service request metrics", () => {
 
   it.each([
     [37, "37.0 h"],
-    [0.04, "0.0 h"],
     [184.25, "184.3 h"],
+    [1, "1.0 h"],
+    [0.2, "12 min"],
+    [0.04, "2 min"],
+    [0, "0 min"],
+    // 59.6 min rounds to 60: say "1.0 h", never "60 min".
+    [0.9934, "1.0 h"],
     [null, "N/A"],
     [undefined, "N/A"],
     [Number.NaN, "N/A"],
     [-1, "N/A"],
-  ])("hours %s read %s", (hours, text) => {
-    // Fails if: raw floats show, or a null (no resolutions) is drawn as 0.0 h.
-    expect(formatHours(hours)).toBe(text);
+  ])("a resolution time of %s hours reads %s", (hours, text) => {
+    // Fails if (SVC-508): a fast queue reads "0.2 h" / "0.0 h" instead of
+    // minutes, the min/h switch is off at the boundary, raw floats show, or a
+    // null (no resolutions) is drawn as 0.
+    expect(formatResolutionTime(hours)).toBe(text);
+  });
+
+  const week = (p50: number | null, p90: number | null): RequestWeekPoint => ({
+    weekStart: "2026-11-30",
+    label: "30 Nov",
+    created: 1,
+    approved: 1,
+    rejectedWithReason: 0,
+    rejectedWithRecommendation: 0,
+    resolved: 1,
+    approvalRate: 1,
+    p50,
+    p90,
+  });
+
+  it("plots minutes under 1 h, with distinct tick labels", () => {
+    // Fails if (SVC-508): the axis repeats "0.1 h" (Recharts' own ticks on a
+    // tiny hours range), or stays in hours for a queue resolved in minutes.
+    const axis = resolutionAxis([week(0.1, 0.35), week(null, null)]);
+    expect(axis.unit).toBe("min");
+    expect(axis.series.map((w) => w.p90)).toEqual([21, null]);
+    const labels = axis.ticks.map(axis.format);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels[0]).toBe("0 min");
+    expect(axis.ticks[axis.ticks.length - 1]).toBeGreaterThanOrEqual(21);
+    expect(axis.ticks.length).toBeLessThanOrEqual(6);
+  });
+
+  it("plots hours from 1 h, with distinct tick labels covering the max", () => {
+    // Fails if: a slow week is cut off the top, or labels repeat at any size.
+    for (const max of [1.2, 3, 26, 300]) {
+      const axis = resolutionAxis([week(max / 2, max)]);
+      expect(axis.unit).toBe("h");
+      const labels = axis.ticks.map(axis.format);
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(axis.ticks[axis.ticks.length - 1]).toBeGreaterThanOrEqual(max);
+      expect(axis.ticks.length).toBeLessThanOrEqual(6);
+    }
   });
 
   it("writes counts as n of N and a signed change", () => {
@@ -344,5 +391,14 @@ describe("service request metrics", () => {
         { category_id: "c2", name: "Painting", parent_name: null, count: 1 },
       ]).map((c) => c.label),
     ).toEqual(["Deep cleaning · Cleaning", "Painting"]);
+  });
+
+  it("drops the parent when it repeats the category's name", () => {
+    // Fails if (SVC-508): a category named like its tile reads "Cleaning · Cleaning".
+    expect(
+      toCategoryBars([
+        { category_id: "c1", name: "Cleaning", parent_name: "cleaning ", count: 2 },
+      ]).map((c) => c.label),
+    ).toEqual(["Cleaning"]);
   });
 });

@@ -10,13 +10,13 @@ import {
   MapPinOff,
   ShoppingBag,
 } from "lucide-react";
-import { toast } from "sonner";
-import { Switch } from "@/components/ui/switch";
+import { WorkStatusCard } from "@/components/WorkStatusCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CurrentJobSkeleton } from "@/components/skeletons/CurrentJobSkeleton";
 import { ProHeader } from "@/components/pro/ProHeader";
 import { useAuth } from "@/lib/auth-context";
-import { useProJobs, useProMe, useSetProOnline, type ProMe } from "@/hooks/usePro";
+import { useProJobs, useProMe, type ProMe } from "@/hooks/usePro";
+import { useProWorkStatus } from "@/hooks/useWorkStatus";
 import { currentJob, dueIn, statusStyle, statusText } from "@/lib/job-status";
 import { CompleteStep, DoorstepOtpStep, EnRouteStep } from "@/components/provider/JobActions";
 import { recheckProLocation, useProLocationStatus } from "@/hooks/useProHeartbeat";
@@ -24,7 +24,6 @@ import { askForProLocation, locationNeedsAttention, locationWarning } from "@/li
 import { proKycCopy, proOnlineSwitch } from "@/lib/pro-kyc";
 import type { Booking } from "@/lib/mock-data";
 import { useT } from "@/i18n/LanguageProvider";
-import { errorText } from "@/i18n/errors";
 
 export const Route = createFileRoute("/pro/")({
   component: ProHomePage,
@@ -80,62 +79,17 @@ function ProHomePage() {
 }
 
 /**
- * The online switch. An unverified Pro can switch off but not on; the rule
- * and why are in `proOnlineSwitch`.
+ * The status card, shared with SP Home (SVC-508 item 10, replacing the Switch
+ * by Tushar's decision). An unverified Pro can switch off but not on; the
+ * rule and why are in `proOnlineSwitch`, whose copy is the card's hint until
+ * they're verified.
  */
 function OnlineCard({ me }: { me: ProMe }) {
-  const setOnline = useSetProOnline();
-  // Shown only while the request is in flight; null falls back to server truth,
-  // which is also what reverts a failed toggle (same rule as Provider Home).
-  const [pending, setPending] = useState<boolean | null>(null);
-  const isOnline = pending ?? me.is_online;
-  const { t, lang } = useT("pro");
-  const { canToggle, detail } = proOnlineSwitch(
-    { isOnline, isVerified: me.kyc_status === "verified" },
-    t,
-  );
-
-  // Driven by the switch and nothing else. Online means "give me jobs", not
-  // "the app is open" (SVC-155 AC 3).
-  const handleToggle = async (next: boolean) => {
-    setPending(next);
-    try {
-      await setOnline.mutateAsync(next);
-      toast.success(next ? t("home.toastOnline") : t("home.toastOffline"));
-      // Ask for location after going online, never before: a Pro who says no
-      // is still online (warn, never block — Tushar, 2026-10-08), and the
-      // banner keeps asking. The tap that got here is the user gesture the
-      // permission dialog needs.
-      if (next) {
-        // Its own failure is not a failed toggle: they are online either way.
-        await askForProLocation().catch(() => null);
-        await recheckProLocation();
-      }
-    } catch (err) {
-      toast.error(errorText(err, t("home.toggleFailed"), lang));
-    } finally {
-      setPending(null);
-    }
-  };
-
-  return (
-    <div className="mt-6 rounded-lg border border-border p-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-medium text-foreground">
-            {isOnline ? t("home.online") : t("home.offline")}
-          </p>
-          <p className="text-sm text-muted-foreground">{detail}</p>
-        </div>
-        <Switch
-          checked={isOnline}
-          onCheckedChange={handleToggle}
-          disabled={!canToggle || setOnline.isPending}
-          aria-label={t("home.availableForJobs")}
-        />
-      </div>
-    </div>
-  );
+  const { t } = useT("pro");
+  const work = useProWorkStatus(me);
+  const isVerified = me.kyc_status === "verified";
+  const { detail } = proOnlineSwitch({ isOnline: me.is_online, isVerified }, t);
+  return <WorkStatusCard status={work} hint={isVerified ? undefined : detail} />;
 }
 
 function KycCard({ me }: { me: ProMe }) {

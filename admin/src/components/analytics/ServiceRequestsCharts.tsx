@@ -15,7 +15,8 @@ import {
   YAxis,
 } from "recharts";
 import {
-  formatHours,
+  formatResolutionTime,
+  resolutionAxis,
   formatPct,
   formatWeek,
   type CategoryBarPoint,
@@ -120,20 +121,31 @@ export function ApprovalBreakdownChart({ weeks }: { weeks: RequestWeekPoint[] })
 
 // --- Time to resolution ---------------------------------------------------------------
 
-const resolutionTooltip = tooltipFor<RequestWeekPoint>((w) => ({
-  title: formatWeek(w.weekStart),
-  rows: [
-    { label: "p50", value: formatHours(w.p50), color: COLOR.c1 },
-    { label: "p90", value: formatHours(w.p90), color: COLOR.c3 },
-    { label: "Resolved", value: String(w.resolved) },
-  ],
-}));
+// One per unit, so the tooltip component is stable across renders. The plotted
+// values are in the axis's unit; formatValue turns them back into "12 min" / "3.5 h".
+const resolutionTooltips = {
+  min: resolutionTooltip(60),
+  h: resolutionTooltip(1),
+};
+
+function resolutionTooltip(factor: number) {
+  const say = (v: number | null) => formatResolutionTime(v === null ? null : v / factor);
+  return tooltipFor<RequestWeekPoint>((w) => ({
+    title: formatWeek(w.weekStart),
+    rows: [
+      { label: "p50", value: say(w.p50), color: COLOR.c1 },
+      { label: "p90", value: say(w.p90), color: COLOR.c3 },
+      { label: "Resolved", value: String(w.resolved) },
+    ],
+  }));
+}
 
 export function ResolutionTimeChart({ weeks }: { weeks: RequestWeekPoint[] }) {
+  const axis = resolutionAxis(weeks);
   return (
     <ChartCard
       title="Time to resolution"
-      description="Hours from submit to the admin's decision, by the week it was resolved. A week with none is a gap."
+      description="Time from submit to the admin's decision, by the week it was resolved. A week with none is a gap."
       empty={
         weeks.every((w) => w.resolved === 0) ? "No request was resolved in these weeks." : null
       }
@@ -147,11 +159,17 @@ export function ResolutionTimeChart({ weeks }: { weeks: RequestWeekPoint[] }) {
       }
     >
       <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-        <LineChart data={weeks} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <LineChart data={axis.series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid {...GRID} />
           <XAxis dataKey="label" {...AXIS} minTickGap={8} />
-          <YAxis {...AXIS} width={56} tickFormatter={(v: number) => formatHours(v)} />
-          <Tooltip content={resolutionTooltip} cursor={LINE_CURSOR} />
+          <YAxis
+            {...AXIS}
+            width={56}
+            ticks={axis.ticks}
+            domain={[0, axis.ticks[axis.ticks.length - 1]]}
+            tickFormatter={axis.format}
+          />
+          <Tooltip content={resolutionTooltips[axis.unit]} cursor={LINE_CURSOR} />
           <Line
             type="monotone"
             dataKey="p50"

@@ -10,7 +10,7 @@
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import {
-  formatHours,
+  formatResolutionTime,
   formatNOfN,
   formatPct,
   formatSignedCount,
@@ -78,8 +78,8 @@ function ServiceRequestsBody({ data }: { data: ServiceRequestsResponse }) {
         />
         <StatTile
           label="Time to resolution, p90"
-          value={formatHours(t.p90_hours)}
-          detail={`p50 ${formatHours(t.p50_hours)}`}
+          value={formatResolutionTime(t.p90_hours)}
+          detail={`p50 ${formatResolutionTime(t.p50_hours)}`}
         />
         <StatTile
           label="Requests with suggestions"
@@ -93,7 +93,9 @@ function ServiceRequestsBody({ data }: { data: ServiceRequestsResponse }) {
         <RequestVolumeChart weeks={series} />
         <ApprovalBreakdownChart weeks={series} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* items-start: the top-categories card is as tall as its bars, not
+          stretched to the line chart beside it (SVC-508). */}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         <ResolutionTimeChart weeks={series} />
         <TopCategoriesChart categories={toCategoryBars(data.top_categories)} />
       </div>

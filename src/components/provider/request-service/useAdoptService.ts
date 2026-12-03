@@ -52,5 +52,12 @@ export function useAdoptService() {
     );
   };
 
-  return { adopt, adoptingId, kycBlocked, clearKycBlocked };
+  // SVC-508: the suggestions say "You already offer this" + "Set your price"
+  // for these. False while the list is loading: the adopt itself still checks.
+  const isOffered = useCallback(
+    (serviceId: string) => !!subscribed?.includes(serviceId),
+    [subscribed],
+  );
+
+  return { adopt, adoptingId, kycBlocked, clearKycBlocked, isOffered };
 }

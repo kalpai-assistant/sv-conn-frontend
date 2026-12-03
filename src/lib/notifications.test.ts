@@ -25,6 +25,7 @@ import {
   PUSH_COUNT_PARAM,
   PUSH_EVENT_PARAM,
   PUSH_SERVICE_PARAM,
+  PUSH_SERVICE_REQUEST_PARAM,
   PUSH_VARIANT_PARAM,
   readPushClickMessage,
   readPushLink,
@@ -370,6 +371,29 @@ describe("web push (PWA)", () => {
       service_id: SID,
       count: "1",
       variant_id: undefined,
+      service_request_id: undefined,
+    });
+  });
+
+  // FAILURE CAUGHT (SVC-508): the web push tap for a resolved request lands on
+  // the tracker unfocused, because the service worker's link (or readPushLink)
+  // drops service_request_id. The Android tap carries it natively; this is the
+  // PWA path, which can't be tapped on the device pass.
+  it("opens the tracker focused on the request from a service_request link, after a refresh", () => {
+    const RID = "5e508000-0000-0000-0000-000000000000";
+    const search = `?${PUSH_EVENT_PARAM}=service_request_rejected&${PUSH_SERVICE_REQUEST_PARAM}=${RID}`;
+    expect(readPushLink(search)?.service_request_id).toBe(RID);
+
+    window.history.replaceState(null, "", `/${search}`);
+    auth.user = { role: "provider" };
+    const client = new QueryClient();
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({
+      to: `/provider/service-requests?focus=${RID}`,
+      replace: true,
     });
   });
 
@@ -402,6 +426,7 @@ describe("web push (PWA)", () => {
       service_id: SID,
       count: undefined,
       variant_id: VID,
+      service_request_id: undefined,
     });
 
     window.history.replaceState(null, "", `/${search}`);
@@ -463,6 +488,7 @@ describe("web push (PWA)", () => {
     expect(sw).toContain(`params.set("${PUSH_SERVICE_PARAM}", data.service_id)`);
     expect(sw).toContain(`params.set("${PUSH_COUNT_PARAM}", data.count)`);
     expect(sw).toContain(`params.set("${PUSH_VARIANT_PARAM}", data.variant_id)`);
+    expect(sw).toContain(`params.set("${PUSH_SERVICE_REQUEST_PARAM}", data.service_request_id)`);
     // The role-blind route it used to build for everyone (its comments may
     // still name it, so match the template literal, not the words).
     expect(sw).not.toContain("`/tracking/");

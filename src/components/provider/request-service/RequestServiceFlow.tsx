@@ -70,7 +70,7 @@ export function RequestServiceFlow({
   const categories = useCategories();
   const summary = useServiceRequestSummary();
   const submit = useSubmitServiceRequest();
-  const { adopt, adoptingId, kycBlocked, clearKycBlocked } = useAdoptService();
+  const { adopt, adoptingId, kycBlocked, clearKycBlocked, isOffered } = useAdoptService();
 
   const userId = useOptionalAuth()?.user?.id;
   // Read once: answers kept from before the SP left this screen (fix (a)).
@@ -345,7 +345,12 @@ export function RequestServiceFlow({
                 <p className="mb-2 text-xs font-semibold text-muted-foreground">
                   {t("requestService.suggestions.heading")}
                 </p>
-                <SimilarHits hits={hits} onUseInstead={adopt} adoptingId={adoptingId} />
+                <SimilarHits
+                  hits={hits}
+                  onUseInstead={adopt}
+                  adoptingId={adoptingId}
+                  isOffered={isOffered}
+                />
               </div>
             )}
             <label
@@ -445,6 +450,7 @@ export function RequestServiceFlow({
         hits={duplicates}
         onUseInstead={adopt}
         adoptingId={adoptingId}
+        isOffered={isOffered}
         onSubmitAnyway={() => send(true)}
         onClose={() => setDuplicates(null)}
         submitting={submit.isPending}

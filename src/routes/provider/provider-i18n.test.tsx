@@ -33,13 +33,10 @@ vi.mock("framer-motion", () => ({
     div: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (
       <div {...props}>{children}</div>
     ),
-    // SVC-491: OnlineToggleCta's glow is an absolutely-positioned
-    // motion.span sibling. In jsdom we stub it to a plain span.
     span: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (
       <span {...props}>{children}</span>
     ),
   },
-  // SVC-491: OnlineToggleCta reads this to decide pulse-vs-static glow.
   useReducedMotion: () => false,
 }));
 vi.mock("@/components/AccountAvatar", () => ({ AccountAvatar: () => null }));
@@ -74,6 +71,18 @@ vi.mock("@/hooks/useApi", () => ({
     data: { lifetime_payout: 0, completed_count: 0 },
     isLoading: false,
     isError: false,
+  }),
+}));
+// SVC-508 item 10: the status card's state. The hook has its own tests
+// (useWorkStatus.test.tsx); here it follows the mocked profile.
+vi.mock("@/hooks/useWorkStatus", () => ({
+  useSpWorkStatus: () => ({
+    isOnline: profile().data?.is_online ?? false,
+    loaded: true,
+    pending: null,
+    canGoOnline: profile().data?.kyc_status === "verified",
+    canGoOffline: true,
+    setOnline: vi.fn(),
   }),
 }));
 vi.mock("@/hooks/useTeam", async (importOriginal) => ({
@@ -174,6 +183,7 @@ const COPY = {
     // "Provider Home" (that text was removed with ProviderHeader).
     homeTitle: "वापसी पर स्वागत है",
     kyc: "पहचान सत्यापित",
+    goOnline: "ऑनलाइन हों",
     accepted: "स्वीकार किया",
     away: "0.4 km दूर",
     accept: "स्वीकार करें",
@@ -184,6 +194,7 @@ const COPY = {
   mr: {
     homeTitle: "पुन्हा स्वागत आहे",
     kyc: "ओळख पडताळली",
+    goOnline: "ऑनलाइन व्हा",
     accepted: "स्वीकारले",
     away: "0.4 km दूर",
     accept: "स्वीकारा",
@@ -197,6 +208,8 @@ describe.each(["hi", "mr"] as const)("SP screens in %s", (lang) => {
   it("translates Home: header, switch, readiness checklist", () => {
     inLang(lang, <Home />);
     expect(screen.getByText(COPY[lang].homeTitle)).toBeInTheDocument();
+    // SVC-508 item 10: the status card's shared (common) copy.
+    expect(screen.getByRole("button", { name: COPY[lang].goOnline })).toBeInTheDocument();
     expect(screen.getByText(COPY[lang].kyc)).toBeInTheDocument();
     expect(pageText()).not.toMatch(RAW_KEY);
     expect(pageText()).not.toMatch(LATIN_LETTERS_ONLY_ENGLISH);
@@ -340,8 +353,8 @@ describe("a rejected SP's KYC row (SVC-444)", () => {
 
 describe("SP screens in English", () => {
   // SVC-491: the Home surface changed in Phase 2 — "Provider Home" h1
-  // and the shadcn Switch are gone. Hero + OnlineToggleCta + collapsed
-  // checklist replace them. Assertions updated to the new shape; the
+  // and the shadcn Switch are gone. Hero + status card (SVC-508 item 10) +
+  // collapsed checklist replace them. Assertions updated to the new shape; the
   // intent (English copy present, no translation applied) is preserved.
   it("are what they were before translation", () => {
     profile.mockReturnValue({
@@ -354,8 +367,8 @@ describe("SP screens in English", () => {
     inLang("en", <Home />);
     // Hero greeting + name replace the old "Provider Home" h1.
     expect(screen.getByText("Welcome back")).toBeInTheDocument();
-    // OnlineToggleCta button replaces the Switch.
-    expect(screen.getByRole("button", { name: "Accept job requests" })).toBeInTheDocument();
+    // SVC-508 item 10: the status card's button names the action.
+    expect(screen.getByRole("button", { name: "Go online" })).toBeInTheDocument();
     // Readiness checklist still renders fully for an ineligible provider.
     expect(screen.getByText("You're subscribed to 2 services.")).toBeInTheDocument();
   });

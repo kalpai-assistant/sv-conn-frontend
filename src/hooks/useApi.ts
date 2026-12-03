@@ -1916,9 +1916,14 @@ export const useUpdateLanguages = () => {
 // "I am accepting jobs", not "the app is open", so it must never be driven by
 // mount, focus, foreground or background. Auto-offline-on-background would be
 // actively broken here: the app is backgrounded exactly when a push arrives.
+//
+// Keyed (SVC-508 item 10) so `useSpWorkStatus` can read a write in flight from
+// any caller, LogoutButton included, through `useMutationState`.
+export const SP_ONLINE_MUTATION_KEY = ["setOnlineStatus"] as const;
 export const useSetOnlineStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SP_ONLINE_MUTATION_KEY,
     mutationFn: (is_online: boolean) =>
       apiFetch<ProviderProfile>("/providers/me/status", {
         method: "PATCH",
