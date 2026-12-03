@@ -115,24 +115,33 @@ beforeEach(() => {
 });
 
 describe("AdminMenu", () => {
-  it.each(["/admin/bookings", "/admin/kyc", "/admin/payouts", "/admin/teams", "/admin/profile"])(
-    "links every admin page from %s",
-    (path) => {
-      pathname = path;
-      render(<AdminMenu />);
-      const nav = screen.getByRole("navigation", { name: "Admin" });
-      const links = within(nav).getAllByRole("link");
-      expect(links.map((a) => a.getAttribute("href"))).toEqual([
-        "/admin/bookings",
-        "/admin/kyc",
-        "/admin/payouts",
-        "/admin/teams",
-        "/admin/profile",
-      ]);
-      const current = links.filter((a) => a.getAttribute("aria-current") === "page");
-      expect(current.map((a) => a.getAttribute("href"))).toEqual([path]);
-    },
-  );
+  it.each([
+    "/admin/bookings",
+    "/admin/kyc",
+    "/admin/payouts",
+    "/admin/teams",
+    "/admin/telephony/pool",
+    "/admin/telephony/records",
+    "/admin/telephony/dnc",
+    "/admin/profile",
+  ])("links every admin page from %s", (path) => {
+    pathname = path;
+    render(<AdminMenu />);
+    const nav = screen.getByRole("navigation", { name: "Admin" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/admin/bookings",
+      "/admin/kyc",
+      "/admin/payouts",
+      "/admin/teams",
+      "/admin/telephony/pool",
+      "/admin/telephony/records",
+      "/admin/telephony/dnc",
+      "/admin/profile",
+    ]);
+    const current = links.filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.getAttribute("href"))).toEqual([path]);
+  });
 
   it("marks Teams current on an owner's page", () => {
     pathname = "/admin/teams/sp-1";

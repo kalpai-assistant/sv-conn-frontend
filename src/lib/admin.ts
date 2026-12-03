@@ -10,6 +10,12 @@ export const ADMIN_MENU_ITEMS = [
   { to: "/admin/kyc", label: "KYC" },
   { to: "/admin/payouts", label: "Payouts" },
   { to: "/admin/teams", label: "Teams" },
+  // SVC-504/505/506 Telephony: three flat entries to keep AdminMenu's shape
+  // (one page = one menu item). The `admin menu` test in `admin.test.ts`
+  // derives the expected list from the route tree, so these stay in lockstep.
+  { to: "/admin/telephony/pool", label: "VN Pool" },
+  { to: "/admin/telephony/records", label: "Call Records" },
+  { to: "/admin/telephony/dnc", label: "DNC" },
   { to: "/admin/profile", label: "Profile" },
 ] as const;
 
