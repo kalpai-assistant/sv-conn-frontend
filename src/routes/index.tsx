@@ -8,6 +8,7 @@ import { PromoCarousel } from "@/components/home/PromoCarousel";
 import { BookAgainRow } from "@/components/home/BookAgainRow";
 import { PopularSection } from "@/components/home/PopularSection";
 import { TrustStrip } from "@/components/TrustStrip";
+import { usePreselectedServiceConsume } from "@/hooks/usePreselectedServiceParam";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,6 +25,14 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
+  // SVC-502: consume any pending `?service=<slug>` deep-link preselection
+  // from the marketing service-detail CTA. Reads a URL param first (direct
+  // in-app land), then the localStorage stash left by /download (install-
+  // then-open flow). Resolves the slug against the services catalogue and
+  // hands the matched `Service` to `cart.add()`. Clears the stash on
+  // consume, matched or not — bogus slugs no-op without re-firing.
+  usePreselectedServiceConsume();
+
   // Section order (SVC-286 v2): festival-first, then the category picker,
   // then evergreen promos + returning-user shortcuts.
   //

@@ -26,6 +26,7 @@ import { AlertCircle, Apple, Download, MessageSquare, Smartphone } from "lucide-
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { detectPlatform, type Platform } from "@/lib/platform";
+import { usePreselectedServiceStash } from "@/hooks/usePreselectedServiceParam";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -46,6 +47,13 @@ const APK_VERSION = "1.0.0-beta"; // Bump when a new APK is released
 const APK_SIZE_MB = 15; // Approx; refresh on each release
 
 function DownloadPage() {
+  // SVC-502: if the user landed here from a marketing service-detail CTA
+  // (`/download?service=<slug>`), stash the slug in localStorage with a
+  // short TTL so the AuthFlow → home surface can pre-select it after the
+  // install-then-open hop. The query param is cleared from the URL so a
+  // refresh doesn't re-fire the handoff.
+  usePreselectedServiceStash();
+
   // Default to "desktop" during SSR — hydrate to actual platform on mount.
   // Prevents the client-vs-server mismatch React warns about.
   const [detected, setDetected] = useState<ReturnType<typeof detectPlatform> | null>(null);
