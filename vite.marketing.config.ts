@@ -21,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { POST_META } from "./src/marketing/blog/post-meta";
+import { LOCALITY_META } from "./src/marketing/localities/locality-meta";
 import { buildRouteMeta } from "./src/marketing/seo";
 
 // Canonical origin for the marketing site. Search engines need absolute
@@ -41,6 +42,8 @@ const ROUTES: readonly string[] = [
   "/blog",
   ...POST_META.map((p) => `/blog/${p.slug}`),
   "/status",
+  "/pune",
+  ...LOCALITY_META.map((l) => `/pune/${l.slug}`),
 ];
 
 /**

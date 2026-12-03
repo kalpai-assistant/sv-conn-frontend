@@ -19,6 +19,7 @@ import { MarketingHome } from "./MarketingHome";
 import { NotFoundPage } from "./NotFoundPage";
 import { applyRouteMeta, buildRouteMeta } from "./seo";
 import { getPostBySlug } from "./blog/registry";
+import { getLocalityBySlug } from "./localities/registry";
 
 import "../styles.css";
 // Must come after styles.css — it redefines the brand tokens for this build
@@ -45,6 +46,16 @@ const BlogPost = lazy(() => import("./blog/BlogPost").then((m) => ({ default: m.
 // shouldn't pay for surfaces most visitors never land on.
 const StatusPage = lazy(() =>
   import("./status/StatusPage").then((m) => ({ default: m.StatusPage })),
+);
+
+// Locality surfaces (SVC-498) — lazy for the same reason as /blog.
+// /pune and /pune/<slug> are SEO landing pages reached via search;
+// the homepage visitor shouldn't pay for their chunks.
+const LocalityIndex = lazy(() =>
+  import("./localities/LocalityIndex").then((m) => ({ default: m.LocalityIndex })),
+);
+const LocalityPage = lazy(() =>
+  import("./localities/LocalityPage").then((m) => ({ default: m.LocalityPage })),
 );
 
 // Mirrors the FOUC shell in index.marketing.html so a slow /download
@@ -84,6 +95,7 @@ function App() {
   const isDownload = path === "/download" || path === "/download/";
   const isBlogIndex = path === "/blog" || path === "/blog/";
   const isStatus = path === "/status" || path === "/status/";
+  const isLocalityIndex = path === "/pune" || path === "/pune/";
   // Blog post slug extraction: any path matching `/blog/<slug>` (with or
   // without a trailing slash, no further segments). Trailing `.html` is
   // allowed because vite.marketing.config.ts emits `<slug>.html` per route
@@ -91,6 +103,16 @@ function App() {
   const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
   const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "" ? blogSlugMatch[1] : null;
   const blogPost = blogSlug && blogSlug !== "index" ? getPostBySlug(blogSlug) : undefined;
+
+  // Locality slug extraction: same shape as blog, matched against /pune/<slug>.
+  // SVC-498. An unknown slug falls through to NotFoundPage, matching blog
+  // behaviour — a /pune/not-a-place URL should be a real 404, not a homepage
+  // under 200.
+  const localitySlugMatch = path.match(/^\/pune\/([^/]+?)(?:\.html)?\/?$/);
+  const localitySlug =
+    localitySlugMatch && localitySlugMatch[1] !== "" ? localitySlugMatch[1] : null;
+  const locality =
+    localitySlug && localitySlug !== "index" ? getLocalityBySlug(localitySlug) : undefined;
 
   // "/index.marketing.html" is how the home page is reached on the dev
   // server: this build's entry is index.marketing.html, and the npm script
@@ -132,6 +154,18 @@ function App() {
     return (
       <Suspense fallback={<DownloadFallback />}>
         <StatusPage />
+      </Suspense>
+    );
+  if (locality)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <LocalityPage meta={locality} Component={locality.Component} />
+      </Suspense>
+    );
+  if (isLocalityIndex)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <LocalityIndex />
       </Suspense>
     );
   if (isHome) return <MarketingHome />;
