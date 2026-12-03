@@ -10,7 +10,14 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+// SVC-507: the earnings hook reads React Query, which the app always provides.
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 import userEvent from "@testing-library/user-event";
 
 const { authState, apiFetch, mutation } = vi.hoisted(() => ({
@@ -34,6 +41,8 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: mutation,
   useUploadBusinessImage: mutation,
   useSubmitKyc: mutation,
+  useProviderServices: () => ({ data: [] }),
+  useServices: () => ({ data: [] }),
 }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({
@@ -93,7 +102,8 @@ beforeEach(() => {
   // so seed a draft at step 1 — mirrors a provider who has moved past
   // the hero once already. Tests that want fresh-install behaviour
   // clear this seed explicitly.
-  window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1 }));
+  // SVC-507: "about" is step 2 in the current (v2) order.
+  window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 2, v: 2 }));
   resetStoredLanguageForTests();
   authState.user.preferred_language = null;
   authState.user.i18n_enabled = true;
@@ -116,7 +126,7 @@ describe("first-run language prompt at the start of onboarding", () => {
     await user.click(screen.getByRole("button", { name: "आगे बढ़ें" }));
 
     await waitFor(() => expect(screen.getByText("अपने बारे में बताएँ")).toBeInTheDocument());
-    expect(screen.getByText("चरण 1 / 5")).toBeInTheDocument();
+    expect(screen.getByText("चरण 2 / 5")).toBeInTheDocument();
     expect(screen.queryByText("Tell us about you")).not.toBeInTheDocument();
     expect(getStoredLanguage()).toBe("hi");
     expect(apiFetch).toHaveBeenCalledWith(
@@ -129,7 +139,13 @@ describe("first-run language prompt at the start of onboarding", () => {
     // A provider who left mid-wizard comes back on step 2 with a saved draft.
     window.localStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify({ step: 2, name: "Rohan Kumar", languages: ["Marathi"], businessName: "RK" }),
+      JSON.stringify({
+        step: 3,
+        v: 2,
+        name: "Rohan Kumar",
+        languages: ["Marathi"],
+        businessName: "RK",
+      }),
     );
     const user = userEvent.setup();
     renderOnboarding();
@@ -140,14 +156,17 @@ describe("first-run language prompt at the start of onboarding", () => {
     await user.click(screen.getByRole("button", { name: /Marathi/ }));
     await user.click(screen.getByRole("button", { name: "पुढे चला" }));
 
-    // Still step 2, now in Marathi; the draft is untouched.
+    // Still the KYC step (3 since SVC-507), now in Marathi; the draft is untouched.
     await waitFor(() => expect(screen.getByText("तुमची ओळख पडताळा")).toBeInTheDocument());
-    expect(screen.getByText("पायरी 2 / 5")).toBeInTheDocument();
+    expect(screen.getByText("पायरी 3 / 5")).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "{}")).toEqual({
-      step: 2,
+      step: 3,
+      v: 2,
       name: "Rohan Kumar",
       languages: ["Marathi"],
       businessName: "RK",
+      servicesDone: false,
+      finishAfterServices: false,
     });
   });
 
@@ -155,7 +174,7 @@ describe("first-run language prompt at the start of onboarding", () => {
     authState.user.i18n_enabled = false;
     renderOnboarding();
     expect(await screen.findByText("Tell us about you")).toBeInTheDocument();
-    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
     expect(screen.queryByText("Choose your language")).not.toBeInTheDocument();
     // No language chip either (SVC-395).
     expect(screen.queryByRole("button", { name: "Language" })).not.toBeInTheDocument();
@@ -166,7 +185,13 @@ describe("first-run language prompt at the start of onboarding", () => {
   it("lets the SP change language mid-wizard from the header chip", async () => {
     window.localStorage.setItem(
       DRAFT_KEY,
-      JSON.stringify({ step: 2, name: "Rohan Kumar", languages: ["Marathi"], businessName: "RK" }),
+      JSON.stringify({
+        step: 3,
+        v: 2,
+        name: "Rohan Kumar",
+        languages: ["Marathi"],
+        businessName: "RK",
+      }),
     );
     authState.user.preferred_language = "hi";
     const user = userEvent.setup();
@@ -179,7 +204,7 @@ describe("first-run language prompt at the start of onboarding", () => {
     await user.click(screen.getByRole("button", { name: "पुढे चला" }));
 
     await waitFor(() => expect(screen.getByText("तुमची ओळख पडताळा")).toBeInTheDocument());
-    expect(screen.getByText("पायरी 2 / 5")).toBeInTheDocument();
+    expect(screen.getByText("पायरी 3 / 5")).toBeInTheDocument();
     expect(getStoredLanguage()).toBe("mr");
   });
 });

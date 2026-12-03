@@ -379,10 +379,13 @@
     "back": "Back",
     "submit": "Submit documents",
     "servicesTitle": "Choose your services",
-    "servicesIntro": "Documents submitted. Services unlock once our team verifies your KYC.",
+    "servicesIntro": "Pick what you'll offer. You'll get job requests once our team verifies your KYC.",
     "servicesPickerTitle": "Services",
-    "servicesPickerDescription": "Pick the services you’ll offer once verified.",
-    "dashboard": "Go to dashboard"
+    "servicesPickerDescription": "Pick the services you'll offer.",
+    "earningsTitle": "What you could earn",
+    "earningsLine": "{{service}}: {{low}}–{{high}} a month",
+    "earningsNote": "What providers near you earned over the last few months. Your earnings depend on the jobs you take.",
+    "earningsLoading": "Checking earnings near you…"
   },
   "profile": {
     "title": "Provider Profile",

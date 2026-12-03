@@ -1098,6 +1098,81 @@
         }
       }
     },
+    "/api/v1/providers/onboarding/earnings-range": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Get Onboarding Earnings Range",
+        "description": "What SPs offering the service in the pincode's city earn a month, as the\n25th–75th percentile in whole rupees (SVC-507). ``confidence: \"low\"`` (with\n0/0) when there's too little data, the city is unknown or the service\nisn't active: the app then shows its placeholder. A missing or malformed\nparam is 400 ``INVALID_PARAMS``. Cached an hour per service and city.",
+        "operationId": "get_onboarding_earnings_range_api_v1_providers_onboarding_earnings_range_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The service the SP picked",
+              "title": "Service Id"
+            },
+            "description": "The service the SP picked"
+          },
+          {
+            "name": "pincode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "6-digit pincode of the device's location",
+              "title": "Pincode"
+            },
+            "description": "6-digit pincode of the device's location"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarningsRangeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/providers/me/services": {
       "get": {
         "tags": [
@@ -3871,7 +3946,7 @@
           "Payments"
         ],
         "summary": "Razorpayx Payout Webhook",
-        "description": "RazorpayX (payouts) webhook — verified against RAZORPAYX_WEBHOOK_SECRET.\n\nRazorpayX is a separate Razorpay product with its own webhook secret, so its\npayout.processed / payout.failed / payout.reversed events must arrive on a\ndedicated endpoint rather than the Payments webhook (different secret).\n\nThe provider's push is dispatched as a background task so it runs only after\n``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the\nretry settles the same bookings — pushing inline would notify the provider once\nper attempt.",
+        "description": "RazorpayX (payouts) webhook — verified against RAZORPAYX_WEBHOOK_SECRET.\n\nRazorpayX is a separate Razorpay product with its own webhook secret, so its\npayout.processed / payout.failed / payout.reversed events must arrive on a\ndedicated endpoint rather than the Payments webhook (different secret).\n\nThe provider's push is dispatched as a background task so it runs only after\n``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the\nretry settles the same bookings — pushing inline would notify the provider once\nper attempt.\n\nWhen ``RAZORPAYX_ENABLED`` is False the endpoint accepts + logs without\nverifying the signature or touching state. The empty-secret guard\n(SVC-465) would otherwise 500 and make RazorpayX retry forever; a clean\n200 stops the retry and leaves a log line for an operator to notice.",
         "operationId": "razorpayx_payout_webhook_api_v1_payments_payout_webhook_post",
         "responses": {
           "200": {
@@ -15162,6 +15237,33 @@
         ],
         "title": "EarningsProfessional",
         "description": "The Pro who did an earnings row's job (SVC-323)."
+      },
+      "EarningsRangeResponse": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "low"
+            ],
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "confidence"
+        ],
+        "title": "EarningsRangeResponse"
       },
       "EarningsResponse": {
         "properties": {

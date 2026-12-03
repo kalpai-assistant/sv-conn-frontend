@@ -463,6 +463,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/providers/onboarding/earnings-range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Onboarding Earnings Range
+         * @description What SPs offering the service in the pincode's city earn a month, as the
+         *     25th–75th percentile in whole rupees (SVC-507). ``confidence: "low"`` (with
+         *     0/0) when there's too little data, the city is unknown or the service
+         *     isn't active: the app then shows its placeholder. A missing or malformed
+         *     param is 400 ``INVALID_PARAMS``. Cached an hour per service and city.
+         */
+        get: operations["get_onboarding_earnings_range_api_v1_providers_onboarding_earnings_range_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers/me/services": {
         parameters: {
             query?: never;
@@ -1614,6 +1638,11 @@ export interface paths {
          *     ``get_db`` commits. If this delivery rolls back, RazorpayX retries it and the
          *     retry settles the same bookings — pushing inline would notify the provider once
          *     per attempt.
+         *
+         *     When ``RAZORPAYX_ENABLED`` is False the endpoint accepts + logs without
+         *     verifying the signature or touching state. The empty-secret guard
+         *     (SVC-465) would otherwise 500 and make RazorpayX retry forever; a clean
+         *     200 stops the retry and leaves a log line for an operator to notice.
          */
         post: operations["razorpayx_payout_webhook_api_v1_payments_payout_webhook_post"];
         delete?: never;
@@ -5907,6 +5936,18 @@ export interface components {
             /** Is Self */
             is_self: boolean;
         };
+        /** EarningsRangeResponse */
+        EarningsRangeResponse: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "low";
+        };
         /** EarningsResponse */
         EarningsResponse: {
             /** Range */
@@ -9260,6 +9301,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NearbyProviderResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_onboarding_earnings_range_api_v1_providers_onboarding_earnings_range_get: {
+        parameters: {
+            query?: {
+                /** @description The service the SP picked */
+                service_id?: string | null;
+                /** @description 6-digit pincode of the device's location */
+                pincode?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EarningsRangeResponse"];
                 };
             };
             /** @description Validation Error */

@@ -55,6 +55,7 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { isOnboardingIncomplete } from "@/lib/onboarding-gate";
 import { initSentry } from "@/lib/sentry";
 import { useSentryNavigationBreadcrumbs } from "@/lib/useSentryNavigationBreadcrumbs";
 import { useSyncSystemColorScheme } from "@/lib/theme";
@@ -381,7 +382,7 @@ function AppGate({ children }: { children: React.ReactNode }) {
           </div>
         );
       }
-      const incomplete = !user?.name || providerProfile?.kyc_status === "pending";
+      const incomplete = isOnboardingIncomplete(user?.name, providerProfile?.kyc_status);
       if (incomplete) {
         return <Navigate to="/provider/onboarding" replace />;
       }
