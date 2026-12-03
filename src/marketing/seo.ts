@@ -24,6 +24,7 @@
  */
 
 import { getPostMetaBySlug } from "./blog/post-meta";
+import { getLocalityMetaBySlug } from "./localities/locality-meta";
 
 export const SITE = "https://eazyserv.com";
 
@@ -61,6 +62,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "What's working and what isn't on EazyServ. We post incidents here, even partial ones.",
     canonicalPath: "/status",
   },
+  "/pune": {
+    title: "Home Services in Pune by Locality | EazyServ",
+    description:
+      "Deep cleaning, AC service, plumbing, electrical, appliance repair and in-home salon in Pune — by neighbourhood. Verified pros, transparent pricing.",
+    canonicalPath: "/pune",
+  },
 };
 
 export const NOT_FOUND_META: RouteMeta = {
@@ -90,6 +97,7 @@ export function buildRouteMeta(pathname: string): RouteMeta {
   if (path === "/download" || path === "/download/") return ROUTE_META["/download"];
   if (path === "/blog" || path === "/blog/") return ROUTE_META["/blog"];
   if (path === "/status" || path === "/status/") return ROUTE_META["/status"];
+  if (path === "/pune" || path === "/pune/") return ROUTE_META["/pune"];
 
   const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
   const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "index" ? blogSlugMatch[1] : null;
@@ -100,6 +108,24 @@ export function buildRouteMeta(pathname: string): RouteMeta {
         title: `${post.title} · EazyServ`,
         description: post.description,
         canonicalPath: `/blog/${post.slug}`,
+      };
+    }
+  }
+
+  // /pune/<slug> — SVC-498. Mirrors the blog resolver shape above so
+  // build-time + runtime agree on a single answer, and so an unknown
+  // slug falls through to NOT_FOUND_META (noindex) rather than leaking
+  // a soft-404 under the homepage meta.
+  const localitySlugMatch = path.match(/^\/pune\/([^/]+?)(?:\.html)?\/?$/);
+  const localitySlug =
+    localitySlugMatch && localitySlugMatch[1] !== "index" ? localitySlugMatch[1] : null;
+  if (localitySlug) {
+    const locality = getLocalityMetaBySlug(localitySlug);
+    if (locality) {
+      return {
+        title: `Home Services in ${locality.name}, ${locality.city} | EazyServ`,
+        description: locality.description,
+        canonicalPath: `/pune/${locality.slug}`,
       };
     }
   }

@@ -31,7 +31,15 @@
  */
 
 export type EventName =
-  "download_cta_click" | "faq_expand" | "blog_post_click" | "theme_toggle" | "carousel_interact";
+  | "download_cta_click"
+  | "faq_expand"
+  | "blog_post_click"
+  | "theme_toggle"
+  | "carousel_interact"
+  // SVC-498 locality landing pages
+  | "locality_card_click"
+  | "locality_service_click"
+  | "locality_download_click";
 
 type EventProps = Record<string, string | number | boolean | undefined>;
 
