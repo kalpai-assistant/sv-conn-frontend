@@ -24,6 +24,7 @@
  */
 
 import { getPostMetaBySlug } from "./blog/post-meta";
+import { getServiceMetaBySlug } from "./services/service-meta";
 
 export const SITE = "https://eazyserv.com";
 
@@ -61,6 +62,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "What's working and what isn't on EazyServ. We post incidents here, even partial ones.",
     canonicalPath: "/status",
   },
+  "/services": {
+    title: "Our services — EazyServ Pune",
+    description:
+      "Every service EazyServ offers in Pune, detailed: what's included, how long it takes, and who shows up. KYC-verified professionals, transparent pricing.",
+    canonicalPath: "/services",
+  },
 };
 
 export const NOT_FOUND_META: RouteMeta = {
@@ -90,6 +97,7 @@ export function buildRouteMeta(pathname: string): RouteMeta {
   if (path === "/download" || path === "/download/") return ROUTE_META["/download"];
   if (path === "/blog" || path === "/blog/") return ROUTE_META["/blog"];
   if (path === "/status" || path === "/status/") return ROUTE_META["/status"];
+  if (path === "/services" || path === "/services/") return ROUTE_META["/services"];
 
   const blogSlugMatch = path.match(/^\/blog\/([^/]+?)(?:\.html)?\/?$/);
   const blogSlug = blogSlugMatch && blogSlugMatch[1] !== "index" ? blogSlugMatch[1] : null;
@@ -100,6 +108,20 @@ export function buildRouteMeta(pathname: string): RouteMeta {
         title: `${post.title} · EazyServ`,
         description: post.description,
         canonicalPath: `/blog/${post.slug}`,
+      };
+    }
+  }
+
+  const serviceSlugMatch = path.match(/^\/services\/([^/]+?)(?:\.html)?\/?$/);
+  const serviceSlug =
+    serviceSlugMatch && serviceSlugMatch[1] !== "index" ? serviceSlugMatch[1] : null;
+  if (serviceSlug) {
+    const service = getServiceMetaBySlug(serviceSlug);
+    if (service) {
+      return {
+        title: `${service.name} in Pune · EazyServ`,
+        description: service.description,
+        canonicalPath: `/services/${service.slug}`,
       };
     }
   }

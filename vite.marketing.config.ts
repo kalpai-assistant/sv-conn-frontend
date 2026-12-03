@@ -21,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { POST_META } from "./src/marketing/blog/post-meta";
+import { SERVICE_META } from "./src/marketing/services/service-meta";
 import { buildRouteMeta } from "./src/marketing/seo";
 
 // Canonical origin for the marketing site. Search engines need absolute
@@ -41,6 +42,14 @@ const ROUTES: readonly string[] = [
   "/blog",
   ...POST_META.map((p) => `/blog/${p.slug}`),
   "/status",
+  // SVC-502 service-detail pages. Same pattern as blog: the meta file is
+  // the one source so adding a service in service-meta.ts picks up the
+  // sitemap entry, the pre-rendered HTML shell AND the per-route meta
+  // without a second edit here. Sibling SVC-498 appends locality routes
+  // to this same array; keep the service block above the locality block
+  // so merge-order is a clean append either way.
+  "/services",
+  ...SERVICE_META.map((s) => `/services/${s.slug}`),
 ];
 
 /**
