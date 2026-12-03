@@ -22,6 +22,33 @@ export function tilePriceState(
 export const TILE_OFFLINE_TEXT = "No pros online right now";
 export const TILE_COMING_SOON_TEXT = "Coming soon";
 
+/**
+ * SVC-508 (Vipul, Q3): browse lists show only what's available at the
+ * customer's address. Drops the services that would say Coming soon (no SP
+ * covers the address). Never hides without data: no from-prices response yet
+ * (no address, loading, failed) returns the list unchanged, and a service with
+ * no row (an inactive one) stays. "No pros online right now" stays too: pros
+ * come back online.
+ */
+export function hideComingSoon<S extends { id: string; price: number }>(
+  services: readonly S[],
+  rows: readonly API_ServiceFromPrice[] | undefined,
+): S[] {
+  if (!rows) return [...services];
+  const byId = new Map(rows.map((r) => [r.service_id, r]));
+  return services.filter((s) => tilePriceState(byId.get(s.id), s.price).kind !== "coming-soon");
+}
+
+/** SVC-508: search keeps every match, tagging the ones no SP covers here. */
+export const TILE_UNAVAILABLE_IN_AREA_TEXT = "Unavailable in your area";
+
+/** SVC-508: browse lists left empty by hideComingSoon. */
+export const POPULAR_NONE_NEARBY_TITLE = "Nothing bookable near you yet";
+export const POPULAR_NONE_NEARBY_TEXT = "We're adding pros in your area.";
+export const categoryNoneNearbyTitle = (name: string) =>
+  `No ${name.toLowerCase()} services in your area yet`;
+export const CATEGORY_NONE_NEARBY_TEXT = "Try another address, or check back soon.";
+
 /** SVC-484's Notify me labels (Vipul's words for the enabled state). */
 export const NOTIFY_ME_TEXT = "Notify me";
 export const NOTIFY_ME_ENABLED_TEXT = "Notify me enabled — tap to cancel";

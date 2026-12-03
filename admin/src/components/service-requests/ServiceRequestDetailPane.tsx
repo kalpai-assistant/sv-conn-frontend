@@ -19,6 +19,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { ApproveServiceDialog } from "@/components/service-requests/ApproveServiceDialog";
 import { RecommendServiceDialog } from "@/components/service-requests/RecommendServiceDialog";
 import { RejectWithReasonDialog } from "@/components/service-requests/RejectWithReasonDialog";
+import { SpBanLine } from "@/components/service-requests/SpBanLine";
 import { AccountPill, KycStatusPill } from "@/components/teams/TeamBadges";
 import { Button } from "@/components/ui/button";
 import { formatKycAge } from "@/lib/kyc";
@@ -263,6 +264,15 @@ export function ServiceRequestDetailPane({
                 <KycStatusPill status={data.sp.kyc_status} />
                 {!data.sp.is_active && <AccountPill active={false} />}
               </span>
+              {data.sp.active_ban && (
+                <SpBanLine
+                  ban={data.sp.active_ban}
+                  spUserId={data.sp.user_id}
+                  spName={data.sp.display_name}
+                  canClear={canAct}
+                  onChanged={onStale}
+                />
+              )}
             </dd>
             {submitted && (
               <>
@@ -270,8 +280,14 @@ export function ServiceRequestDetailPane({
                 <dd>{submitted}</dd>
               </>
             )}
-            <dt className="text-muted-foreground">Category</dt>
+            <dt className="text-muted-foreground">Proposed category</dt>
             <dd className="[overflow-wrap:anywhere]">{data.category_name}</dd>
+            {data.status === "APPROVED" && data.created_service_category_name && (
+              <>
+                <dt className="text-muted-foreground">Final category</dt>
+                <dd className="[overflow-wrap:anywhere]">{data.created_service_category_name}</dd>
+              </>
+            )}
           </dl>
 
           <div className="space-y-1">

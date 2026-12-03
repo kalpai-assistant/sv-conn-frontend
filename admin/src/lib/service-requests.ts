@@ -27,6 +27,12 @@ export const SR_PAGE_SIZE = 50;
 /** A similar pending request whose match, as shown, is above this percent gets the ⚠. */
 export const LIKELY_DUPLICATE_PERCENT = 75;
 
+/** SVC-508: an SP's active service request ban (not cleared, not expired). */
+export interface SpActiveBan {
+  banned_until: string;
+  reason: string;
+}
+
 export type ServiceRequestStatus =
   "PENDING" | "APPROVED" | "REJECTED_WITH_REASON" | "REJECTED_WITH_RECOMMENDATION";
 
@@ -36,6 +42,8 @@ export interface ServiceRequestRow {
   proposed_name: string;
   category_id: string;
   category_name: string;
+  /** SVC-508: the created service's category; null unless APPROVED. */
+  created_service_category_name: string | null;
   sp_user_id: string;
   sp_display_name: string;
   created_at: string;
@@ -82,12 +90,17 @@ export interface ServiceRequestDetail {
     kyc_status: string;
     /** False when the account is deactivated or deleted: approve adds nothing to them. */
     is_active: boolean;
+    /** SVC-508: their active service request ban, or null. */
+    active_ban: SpActiveBan | null;
   };
   rejection_reason: string | null;
   recommended_service_id: string | null;
   recommended_service_name: string | null;
   created_service_id: string | null;
   created_service_name: string | null;
+  /** SVC-508: the created service's category (the admin may have moved it); null unless APPROVED. */
+  created_service_category_id: string | null;
+  created_service_category_name: string | null;
   resolved_at: string | null;
   /** Empty for a resolved request: only a pending one is compared. */
   similar_services: SimilarService[];
@@ -487,4 +500,35 @@ export function approveErrorCopy(error: unknown): string {
     if (error.status === 403) return "Your role can't approve service requests.";
   }
   return catalogErrorMessage(error);
+}
+
+// -- SVC-508: proposed vs final category, and clearing a ban -----------------------
+
+/**
+ * The final category on an approved list row, only when it differs from the
+ * proposed one (rows stay short). Null otherwise. The detail always shows both.
+ */
+export function finalCategoryIfMoved(row: ServiceRequestRow): string | null {
+  const final = row.created_service_category_name;
+  return row.status === "APPROVED" && final && final !== row.category_name ? final : null;
+}
+
+export function clearBanPath(spUserId: string): string {
+  return `/admin/service-requests/sps/${encodeURIComponent(spUserId)}/clear-ban`;
+}
+
+/** Copy for a refused clear, by the backend's code. */
+export function clearBanErrorCopy(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code === "SP_BAN_NOT_ACTIVE") {
+      return "This ban has already ended.";
+    }
+    if (error.code === "PROVIDER_NOT_FOUND") {
+      return "This SP no longer exists.";
+    }
+    if (error.status === 403) {
+      return "Your role can't clear bans.";
+    }
+  }
+  return "Couldn't clear the ban. Please try again.";
 }

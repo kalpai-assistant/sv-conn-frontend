@@ -24,6 +24,8 @@ import { useServiceSheet } from "@/lib/service-sheet-context";
 import { TilePrice } from "@/components/TilePrice";
 import { NotifyMeButton } from "@/components/NotifyMeButton";
 import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
+import { useTileState } from "@/hooks/useTileState";
+import { TILE_UNAVAILABLE_IN_AREA_TEXT } from "@/lib/tile-price-state";
 import { toPlainText } from "@/lib/markdown-text";
 
 const RECENT_KEY = "sc_recent_searches";
@@ -283,6 +285,8 @@ function ResultsList({
  */
 function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => void }) {
   const trackComingSoonTap = useTileComingSoonTap(s);
+  // SVC-508: search keeps every match; one no SP covers here says so plainly.
+  const unavailable = useTileState(s).state.kind === "coming-soon";
   const handleOpen = () => {
     trackComingSoonTap();
     onTap();
@@ -312,13 +316,19 @@ function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => 
           <NotifyMeButton service={s} className="mt-1.5" />
         </div>
         {/* SVC-415: max-w so a wrapped status can't squeeze the name. */}
-        <TilePrice
-          service={s}
-          className="max-w-[7rem] shrink-0 text-right"
-          labelClassName="text-xs text-muted-foreground"
-          priceClassName="text-sm font-semibold text-primary"
-          statusClassName="text-xs font-medium text-muted-foreground"
-        />
+        {unavailable ? (
+          <span className="max-w-[7rem] shrink-0 rounded-full bg-secondary px-2 py-0.5 text-right text-xs font-medium text-muted-foreground">
+            {TILE_UNAVAILABLE_IN_AREA_TEXT}
+          </span>
+        ) : (
+          <TilePrice
+            service={s}
+            className="max-w-[7rem] shrink-0 text-right"
+            labelClassName="text-xs text-muted-foreground"
+            priceClassName="text-sm font-semibold text-primary"
+            statusClassName="text-xs font-medium text-muted-foreground"
+          />
+        )}
       </div>
     </li>
   );

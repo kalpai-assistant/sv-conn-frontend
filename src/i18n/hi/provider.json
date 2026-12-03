@@ -663,6 +663,8 @@
     "suggestions": {
       "heading": "मिलती-जुलती सेवाएँ पहले से उपलब्ध हैं",
       "useInstead": "इसे चुनें",
+      "alreadyOffer": "आप यह सर्विस पहले से देते हैं",
+      "setPrice": "अपना दाम तय करें",
       "pendingElsewhere": "किसी दूसरे प्रोवाइडर ने इसका अनुरोध पहले ही किया है (जाँच में)"
     },
     "price": {
@@ -727,6 +729,10 @@
     "setPrice": "अपना दाम तय करें",
     "useInstead": "इसके बजाय यह लें",
     "dismiss": "हटाएँ",
+    "dismissedArchives_one": "हटाया गया · {{count}} दिन में ‘पुरानी’ में चला जाएगा",
+    "dismissedArchives_other": "हटाया गया · {{count}} दिनों में ‘पुरानी’ में चला जाएगा",
+    "dismissedArchivesToday": "हटाया गया · आज ‘पुरानी’ में चला जाएगा",
+    "dismissFailed": "हटा नहीं पाए। फिर से कोशिश करें।",
     "adoptInactive": "यह सर्विस अब उपलब्ध नहीं है।",
     "adoptFailed": "जोड़ नहीं पाए। फिर से कोशिश करें।",
     "archived": "पुरानी",

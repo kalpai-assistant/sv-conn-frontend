@@ -3372,6 +3372,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/service-requests/sps/{sp_user_id}/clear-ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Sp Ban
+         * @description End the SP's active service request ban now (SVC-508): they can submit
+         *     again, and a later ban counts only requests resolved after this. No body.
+         *     404 ``PROVIDER_NOT_FOUND``, 409 ``SP_BAN_NOT_ACTIVE``.
+         */
+        post: operations["clear_sp_ban_api_v1_admin_service_requests_sps__sp_user_id__clear_ban_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/service-requests/{request_id}": {
         parameters: {
             query?: never;
@@ -4972,6 +4994,7 @@ export interface components {
             /** Services */
             services: components["schemas"]["AdminProviderService"][];
             bookings_30d: components["schemas"]["AdminBookingVolume"];
+            active_ban: components["schemas"]["AdminSpActiveBan"] | null;
         };
         /**
          * AdminProviderRow
@@ -5176,6 +5199,10 @@ export interface components {
             created_service_id: string | null;
             /** Created Service Name */
             created_service_name: string | null;
+            /** Created Service Category Id */
+            created_service_category_id: string | null;
+            /** Created Service Category Name */
+            created_service_category_name: string | null;
             /** Resolved At */
             resolved_at: string | null;
             /** Similar Services */
@@ -5200,6 +5227,8 @@ export interface components {
             category_id: string;
             /** Category Name */
             category_name: string;
+            /** Created Service Category Name */
+            created_service_category_name: string | null;
             /**
              * Sp User Id
              * Format: uuid
@@ -5231,6 +5260,7 @@ export interface components {
             kyc_status: components["schemas"]["KYCStatus"];
             /** Is Active */
             is_active: boolean;
+            active_ban: components["schemas"]["AdminSpActiveBan"] | null;
         };
         /** AdminServiceSearchHit */
         AdminServiceSearchHit: {
@@ -5350,6 +5380,50 @@ export interface components {
             /** Base Price */
             base_price: number;
             price_unit: components["schemas"]["PriceUnit"];
+        };
+        /**
+         * AdminSpActiveBan
+         * @description SVC-508: an SP's active service request ban (not cleared, not expired).
+         */
+        AdminSpActiveBan: {
+            /**
+             * Banned Until
+             * Format: date-time
+             */
+            banned_until: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * AdminSpBanCleared
+         * @description SVC-508: ``POST /admin/service-requests/sps/{sp_user_id}/clear-ban``. The
+         *     ban that was cleared; with more than one active row, the one that ended last.
+         */
+        AdminSpBanCleared: {
+            /**
+             * Sp User Id
+             * Format: uuid
+             */
+            sp_user_id: string;
+            /**
+             * Ban Id
+             * Format: uuid
+             */
+            ban_id: string;
+            /**
+             * Banned Until
+             * Format: date-time
+             */
+            banned_until: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Cleared At
+             * Format: date-time
+             */
+            cleared_at: string;
+            /** Cleared By */
+            cleared_by: string | null;
         };
         /**
          * AdminTeamPro
@@ -14585,6 +14659,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminServiceSearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_sp_ban_api_v1_admin_service_requests_sps__sp_user_id__clear_ban_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sp_user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSpBanCleared"];
                 };
             };
             /** @description Validation Error */

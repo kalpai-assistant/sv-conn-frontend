@@ -8,7 +8,12 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 
-const { apiFetch, navigate } = vi.hoisted(() => ({ apiFetch: vi.fn(), navigate: vi.fn() }));
+const { apiFetch, navigate, toastError } = vi.hoisted(() => ({
+  apiFetch: vi.fn(),
+  navigate: vi.fn(),
+  toastError: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: toastError }) }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   apiFetch: (...args: unknown[]) => apiFetch(...args),
@@ -74,11 +79,14 @@ const REJECTED = base("x1", {
 
 let rows: Row[];
 let adopt: () => Promise<unknown>;
+let dismiss: () => Promise<unknown>;
 const scrollIntoView = vi.fn();
 
 beforeEach(() => {
   rows = [PENDING, APPROVED, RECOMMENDED, REJECTED];
   adopt = () => Promise.resolve({ service_id: "svc-alt" });
+  dismiss = () => Promise.resolve({});
+  toastError.mockReset();
   apiFetch.mockReset();
   navigate.mockReset();
   scrollIntoView.mockReset();
@@ -97,7 +105,7 @@ beforeEach(() => {
       });
     }
     if (path.endsWith("/adopt-recommendation")) return adopt();
-    if (path.endsWith("/dismiss")) return Promise.resolve({});
+    if (path.endsWith("/dismiss")) return dismiss();
     return Promise.reject(new Error(`unexpected ${path}`));
   });
 });
@@ -304,6 +312,58 @@ describe("actions", () => {
     fireEvent.click(within(row("x1")).getByRole("button", { name: "Dismiss" }));
 
     await waitFor(() => expect(calls("/x1/dismiss")).toHaveLength(1));
+  });
+
+  // FAILURE CAUGHT (SVC-508): a failed dismiss doing nothing visible (E2E), or
+  // the row losing its Dismiss button although nothing was dismissed.
+  it("a failed dismiss says so and keeps Dismiss", async () => {
+    dismiss = () => Promise.reject(new ApiError(500, "boom"));
+    renderTracker();
+    await screen.findByTestId("service-request-x1");
+
+    fireEvent.click(within(row("x1")).getByRole("button", { name: "Dismiss" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
+    expect(within(row("x1")).getByRole("button", { name: "Dismiss" })).toBeEnabled();
+  });
+});
+
+describe("a dismissed row (SVC-508)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const dismissedAgo = (id: string, days: number, archived = false) =>
+    base(id, {
+      status: "REJECTED_WITH_REASON",
+      rejection_reason: "Too vague",
+      dismissed_at: new Date(NOW.getTime() - days * DAY).toISOString(),
+      archived,
+    });
+  const NOW = new Date(2026, 11, 3, 12, 0, 0);
+
+  // FAILURE CAUGHT: an off-by-one in the calendar-day count (dismissed today
+  // must say 7, the backend's ARCHIVE_AFTER_DISMISS), a negative count once the
+  // 7 days are up, or the label on a row already archived.
+  it("says when it moves to Archived: 7 days, 1 day, today; archived rows say nothing", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    try {
+      rows = [
+        dismissedAgo("d0", 0),
+        dismissedAgo("d6", 6),
+        dismissedAgo("d9", 9),
+        dismissedAgo("da", 8, true),
+      ];
+      renderTracker();
+      await screen.findByTestId("service-request-d0");
+
+      expect(within(row("d0")).getByText("Dismissed · moves to Archived in 7 days")).toBeVisible();
+      expect(within(row("d6")).getByText("Dismissed · moves to Archived in 1 day")).toBeVisible();
+      expect(within(row("d9")).getByText("Dismissed · moves to Archived today")).toBeVisible();
+      expect(within(row("da")).queryByText(/moves to Archived/)).toBeNull();
+      // Dismissed rows offer no second Dismiss.
+      expect(within(row("d0")).queryByRole("button", { name: "Dismiss" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

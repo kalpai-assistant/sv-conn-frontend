@@ -36,6 +36,7 @@ import {
   SR_TABS,
   SR_TAB_COPY,
   canReviewServiceRequests,
+  finalCategoryIfMoved,
   serviceRequestsPath,
   validateServiceRequestSearch,
   type ServiceRequestRow,
@@ -79,7 +80,10 @@ function QueueRowContent({ row, tab }: { row: ServiceRequestRow; tab: ServiceReq
       <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
         {row.sp_display_name}
       </p>
-      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{row.category_name}</p>
+      <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
+        Proposed: {row.category_name}
+        {finalCategoryIfMoved(row) && <> → {finalCategoryIfMoved(row)}</>}
+      </p>
       {tab !== "pending" && (
         <div className="pt-1">
           <ServiceRequestStatusPill status={row.status} />

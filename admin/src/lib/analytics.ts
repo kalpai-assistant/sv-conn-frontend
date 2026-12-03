@@ -558,12 +558,57 @@ export function isSupplyEmpty(data: SupplyResponse): boolean {
 
 // --- Service requests mapping (SVC-443) ------------------------------------------
 
-/** Hours with one decimal: "52.0 h". Null is "N/A". */
-export function formatHours(hours: number | null | undefined): string {
+/**
+ * A time to resolution, given in hours (SVC-508): minutes under 1 h ("12 min",
+ * so a fast queue doesn't read "0.2 h"), else hours with one decimal ("52.0 h").
+ * Null is "N/A".
+ */
+export function formatResolutionTime(hours: number | null | undefined): string {
   if (hours === null || hours === undefined || !Number.isFinite(hours) || hours < 0) {
     return NOT_AVAILABLE;
   }
+  const minutes = Math.round(hours * 60);
+  if (minutes < 60) return `${minutes} min`;
   return `${hours.toFixed(1)} h`;
+}
+
+const MINUTE_STEPS = [1, 2, 5, 10, 15, 20, 30];
+const HOUR_STEPS = [0.5, 1, 2, 3, 4, 6, 12, 24, 48, 72, 168, 336];
+const MAX_TICKS = 6;
+
+export interface ResolutionAxis {
+  unit: "min" | "h";
+  /** The week points with p50 / p90 in `unit`. */
+  series: RequestWeekPoint[];
+  /** Evenly spaced from 0, each label distinct. */
+  ticks: number[];
+  /** A tick label. */
+  format: (value: number) => string;
+}
+
+/**
+ * The time-to-resolution chart's Y axis (SVC-508). Under 1 h at the slowest
+ * point it plots minutes, else hours. The ticks are chosen here, from a fixed
+ * step list, rather than by Recharts: its own ticks on a small hours range
+ * landed between tenths, so "0.1 h" printed several times.
+ */
+export function resolutionAxis(weeks: RequestWeekPoint[]): ResolutionAxis {
+  const values = weeks.flatMap((w) => [w.p50, w.p90]).filter((v): v is number => v !== null);
+  const maxHours = values.length ? Math.max(...values) : 0;
+  const inMinutes = maxHours < 1;
+  const factor = inMinutes ? 60 : 1;
+  const max = maxHours * factor;
+  const steps = inMinutes ? MINUTE_STEPS : HOUR_STEPS;
+  const step = steps.find((s) => Math.ceil(max / s) <= MAX_TICKS - 1) ?? steps[steps.length - 1];
+  const count = Math.max(1, Math.ceil(max / step));
+  const ticks = Array.from({ length: count + 1 }, (_, i) => i * step);
+  const scale = (v: number | null) => (v === null ? null : v * factor);
+  return {
+    unit: inMinutes ? "min" : "h",
+    series: weeks.map((w) => ({ ...w, p50: scale(w.p50), p90: scale(w.p90) })),
+    ticks,
+    format: inMinutes ? (v) => `${v} min` : (v) => `${v} h`,
+  };
 }
 
 /** "3 of 8". */
@@ -607,7 +652,8 @@ export function toRequestWeekSeries(weeks: ServiceRequestWeek[]): RequestWeekPoi
 
 export interface CategoryBarPoint {
   id: string;
-  /** "Name · Parent", or the name alone for a level-1 category. */
+  /** "Name · Parent", or the name alone for a level-1 category or one named
+   *  like its parent (SVC-508: no "Cleaning · Cleaning"). */
   label: string;
   count: number;
 }
@@ -615,7 +661,10 @@ export interface CategoryBarPoint {
 export function toCategoryBars(categories: RequestedCategory[]): CategoryBarPoint[] {
   return categories.map((c) => ({
     id: c.category_id,
-    label: c.parent_name ? `${c.name} · ${c.parent_name}` : c.name,
+    label:
+      c.parent_name && c.parent_name.trim().toLowerCase() !== c.name.trim().toLowerCase()
+        ? `${c.name} · ${c.parent_name}`
+        : c.name,
     count: c.count,
   }));
 }

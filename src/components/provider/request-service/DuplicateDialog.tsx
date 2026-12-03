@@ -22,6 +22,7 @@ export function DuplicateDialog({
   hits,
   onUseInstead,
   adoptingId,
+  isOffered,
   onSubmitAnyway,
   onClose,
   submitting,
@@ -30,6 +31,8 @@ export function DuplicateDialog({
   hits: readonly API_SimilarityHit[] | null;
   onUseInstead: (serviceId: string) => void;
   adoptingId: string | null;
+  /** SVC-508: services the SP already offers get "Set your price". */
+  isOffered?: (serviceId: string) => boolean;
   onSubmitAnyway: () => void;
   onClose: () => void;
   submitting: boolean;
@@ -55,6 +58,7 @@ export function DuplicateDialog({
             hits={hits ?? []}
             onUseInstead={onUseInstead}
             adoptingId={adoptingId}
+            isOffered={isOffered}
             disabled={submitting}
           />
         </div>

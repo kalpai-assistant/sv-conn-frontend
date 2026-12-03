@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import type { AdminRole } from "@/lib/auth";
 import { humanize, isUuid, type BookingsSearch, type BookingStatus } from "@/lib/bookings";
 import { kycStatusLabel, type KycStatus } from "@/lib/kyc";
+import type { SpActiveBan } from "@/lib/service-requests";
 
 export const SPS_PAGE_SIZE = 25;
 export const PROS_PAGE_SIZE = 25;
@@ -75,6 +76,8 @@ export interface SpDetail extends SpRow {
   total_completed_jobs: number;
   services: SpService[];
   bookings_30d: BookingVolume;
+  /** SVC-508: their active service request ban, or null. */
+  active_ban: SpActiveBan | null;
 }
 
 /** A Pro row as admin sees it. Removed rows are included (`is_active` false). */

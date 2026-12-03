@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
 import type { CatalogCategoryNode } from "@/lib/catalog";
 import {
+  clearBanErrorCopy,
+  clearBanPath,
+  finalCategoryIfMoved,
   APPROVE_DEFAULT_DURATION,
   APPROVE_DEFAULT_PCT,
   approveCategoryGroups,
@@ -12,6 +15,7 @@ import {
   validateApproveForm,
   type ApproveForm,
   type ServiceRequestDetail,
+  type ServiceRequestRow,
   PICKER_SUGGESTIONS,
   SERVICE_REQUESTS_PENDING_COUNT_PATH,
   SR_REASON_MAX,
@@ -293,12 +297,15 @@ function requestDetail(overrides: Partial<ServiceRequestDetail> = {}): ServiceRe
       phone: "+919800000001",
       kyc_status: "submitted",
       is_active: true,
+      active_ban: null,
     },
     rejection_reason: null,
     recommended_service_id: null,
     recommended_service_name: null,
     created_service_id: null,
     created_service_name: null,
+    created_service_category_id: null,
+    created_service_category_name: null,
     resolved_at: null,
     similar_services: [],
     similar_pending: [],
@@ -483,5 +490,42 @@ describe("approve refusals", () => {
     expect(approveErrorCopy(taken)).toBe("A service with this name exists");
     expect(isStaleRequestError(taken)).toBe(false);
     expect(approveErrorCopy(new Error("network"))).toMatch(/Try again/);
+  });
+});
+
+describe("SVC-508: final category and clearing a ban", () => {
+  const row = (over: Partial<ServiceRequestRow>): ServiceRequestRow => ({
+    id: "r1",
+    status: "APPROVED",
+    proposed_name: "Window cleaning",
+    category_id: "c1",
+    category_name: "Cleaning",
+    created_service_category_name: "Window care",
+    sp_user_id: "u1",
+    sp_display_name: "Rakesh",
+    created_at: "2026-11-26T09:30:00Z",
+    ...over,
+  });
+
+  it("shows the final category on a list row only when approve moved it", () => {
+    // Fails if: every approved row repeats its category, or a moved one hides it.
+    expect(finalCategoryIfMoved(row({}))).toBe("Window care");
+    expect(finalCategoryIfMoved(row({ created_service_category_name: "Cleaning" }))).toBeNull();
+    expect(
+      finalCategoryIfMoved(row({ status: "PENDING", created_service_category_name: null })),
+    ).toBeNull();
+  });
+
+  it("posts the clear to the SP's ban, id encoded", () => {
+    expect(clearBanPath("u 1")).toBe("/admin/service-requests/sps/u%201/clear-ban");
+  });
+
+  it("says why a clear was refused", () => {
+    // Fails if: a 409 (already ended) reads like a failure to retry.
+    expect(clearBanErrorCopy(new ApiError(409, "x", "SP_BAN_NOT_ACTIVE"))).toBe(
+      "This ban has already ended.",
+    );
+    expect(clearBanErrorCopy(new ApiError(403, "x"))).toBe("Your role can't clear bans.");
+    expect(clearBanErrorCopy(new Error("x"))).toBe("Couldn't clear the ban. Please try again.");
   });
 });

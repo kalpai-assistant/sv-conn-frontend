@@ -10,7 +10,8 @@
  * - REJECTED_WITH_REASON: the admin's reason + "Dismiss".
  *
  * Dismiss shows only on the two reject rows (Jira 14999, decision 7); approved
- * rows stay as history.
+ * rows stay as history. A dismissed row that isn't archived yet says when it
+ * moves to Archived (SVC-508); the backend still decides when it does.
  */
 import { forwardRef } from "react";
 import { Link } from "@tanstack/react-router";
@@ -94,6 +95,12 @@ export const ServiceRequestRow = forwardRef<HTMLLIElement, ServiceRequestRowProp
           )}
         </div>
 
+        {row.dismissed_at && !row.archived && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {archiveLabel(row.dismissed_at, now ?? new Date(), t)}
+          </p>
+        )}
+
         {(canPrice || canAdopt || canDismiss) && (
           <div className="mt-3 flex flex-wrap gap-2">
             {canPrice && (
@@ -147,4 +154,30 @@ function submittedWhen(
   if (days <= 0) return t("serviceRequests.submittedToday");
   if (days === 1) return t("serviceRequests.submittedYesterday");
   return t("serviceRequests.submittedDaysAgo", { count: days });
+}
+
+/** The backend archives a dismissed row 7 days after `dismissed_at`
+ *  (ARCHIVE_AFTER_DISMISS). */
+const ARCHIVE_AFTER_DISMISS_DAYS = 7;
+
+/**
+ * Whole calendar days until a dismissed row moves to Archived: 7 on the day
+ * it was dismissed, never below 0. Calendar days, where the backend uses an
+ * exact 7 × 24 h, so the "today" line can show for up to a day before the row
+ * moves; the backend's `archived` flag decides, and an archived row shows no
+ * label at all.
+ */
+function daysUntilArchive(dismissedAt: string, now: Date): number {
+  const elapsed = differenceInCalendarDays(now, new Date(dismissedAt));
+  return Math.max(0, ARCHIVE_AFTER_DISMISS_DAYS - elapsed);
+}
+
+function archiveLabel(
+  dismissedAt: string,
+  now: Date,
+  t: (key: string, vars?: Record<string, unknown>) => string,
+): string {
+  const days = daysUntilArchive(dismissedAt, now);
+  if (days === 0) return t("serviceRequests.dismissedArchivesToday");
+  return t("serviceRequests.dismissedArchives", { count: days });
 }
