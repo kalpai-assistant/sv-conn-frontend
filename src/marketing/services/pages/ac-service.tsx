@@ -20,17 +20,17 @@ export default function AcServicePage() {
       <p>
         A repair is what happens when the service surfaces a specific fault — a leak, a failing
         capacitor, a tripped PCB. The pro will diagnose, share an itemised estimate, and wait for
-        your approval before touching anything chargeable. You are never surprised by a bigger
-        bill at the end.
+        your approval before touching anything chargeable. You are never surprised by a bigger bill
+        at the end.
       </p>
 
       <h2>Gas, PCBs, and the parts that are not included</h2>
 
       <p>
-        Refrigerant top-up is billed by weight at the market rate. The pro will show you the
-        gauge reading and the quantity before you approve. Capacitors, fan motors and PCBs are
-        quoted after diagnosis; inverter-specific parts may need brand-authorised sourcing and a
-        return visit, with no additional visit charge.
+        Refrigerant top-up is billed by weight at the market rate. The pro will show you the gauge
+        reading and the quantity before you approve. Capacitors, fan motors and PCBs are quoted
+        after diagnosis; inverter-specific parts may need brand-authorised sourcing and a return
+        visit, with no additional visit charge.
       </p>
 
       <p>
@@ -43,8 +43,8 @@ export default function AcServicePage() {
       <p>
         Clear roughly a metre of space around both the indoor and outdoor units. Keep the AC
         switched off for fifteen minutes before the appointment so the coils are not at full
-        pressure when work starts. If the AC has been throwing error codes or behaving oddly,
-        note them in the booking so the pro arrives with the right spares.
+        pressure when work starts. If the AC has been throwing error codes or behaving oddly, note
+        them in the booking so the pro arrives with the right spares.
       </p>
 
       <p>A service twice a year — once before summer, once before monsoon — is the Pune norm.</p>

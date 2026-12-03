@@ -112,10 +112,7 @@ export function ServicePage({ meta, Component }: { meta: ServiceMeta; Component:
                   key={item}
                   className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
                 >
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                   <span>{item}</span>
                 </li>
               ))}
@@ -126,19 +123,15 @@ export function ServicePage({ meta, Component }: { meta: ServiceMeta; Component:
                   key={item}
                   className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
                 >
-                  <XCircle
-                    className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
           <p className="mt-6 rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-            Parts, consumables and materials beyond the included kit are
-            billed separately and shown on your final bill before you pay.
-            The service rate itself is locked when you book.
+            Parts, consumables and materials beyond the included kit are billed separately and shown
+            on your final bill before you pay. The service rate itself is locked when you book.
           </p>
         </section>
 
@@ -160,7 +153,10 @@ export function ServicePage({ meta, Component }: { meta: ServiceMeta; Component:
                   key={note}
                   className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"
                 >
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+                  <span
+                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                    aria-hidden
+                  />
                   <span>{note}</span>
                 </li>
               ))}

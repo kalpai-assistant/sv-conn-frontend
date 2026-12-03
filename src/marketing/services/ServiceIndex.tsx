@@ -23,15 +23,13 @@ export function ServiceIndex() {
   return (
     <ServiceLayout>
       <section className="mx-auto max-w-3xl px-6 py-14 md:py-20">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-          Our services
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Our services</p>
         <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.02em] text-foreground md:text-5xl">
           What EazyServ does, in detail.
         </h1>
         <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-          A page per service — exactly what's included, what isn't, how long it takes, and who
-          shows up. More pages added as we expand each category.
+          A page per service — exactly what's included, what isn't, how long it takes, and who shows
+          up. More pages added as we expand each category.
         </p>
 
         <ul className="mt-14 space-y-6">
@@ -39,9 +37,7 @@ export function ServiceIndex() {
             <li key={service.slug}>
               <a
                 href={`/services/${service.slug}`}
-                onClick={() =>
-                  trackEvent("service_index_click", { service: service.slug })
-                }
+                onClick={() => trackEvent("service_index_click", { service: service.slug })}
                 className="group block rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-12px_color-mix(in_oklab,var(--primary)_18%,transparent)] md:p-7"
               >
                 <h2 className="text-2xl font-semibold text-foreground transition-colors group-hover:text-primary md:text-3xl">
