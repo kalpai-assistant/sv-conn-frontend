@@ -107,8 +107,7 @@ function App() {
   // can emit `<slug>.html` under /services/ and both shapes resolve.
   const isServiceIndex = path === "/services" || path === "/services/";
   const serviceSlugMatch = path.match(/^\/services\/([^/]+?)(?:\.html)?\/?$/);
-  const serviceSlug =
-    serviceSlugMatch && serviceSlugMatch[1] !== "" ? serviceSlugMatch[1] : null;
+  const serviceSlug = serviceSlugMatch && serviceSlugMatch[1] !== "" ? serviceSlugMatch[1] : null;
   const servicePage =
     serviceSlug && serviceSlug !== "index" ? getServiceBySlug(serviceSlug) : undefined;
 
