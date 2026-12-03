@@ -88,7 +88,10 @@ export function WorkStatusCard({
         <div role="status" aria-live="polite" className="flex min-w-0 flex-1 items-start gap-3">
           <WorkStatusDot online={isOnline} className="mt-1.5" />
           <div className="min-w-0">
-            <p className={cn("font-semibold", isOnline ? "text-success" : "text-foreground")}>
+            {/* SVC-508 F3: foreground, not text-success. The green on its own
+                tint measured 2.39:1 in light theme; the dot, tint and border
+                carry the online signal. */}
+            <p className="font-semibold text-foreground">
               {isOnline ? t("workStatus.online") : t("workStatus.offline")}
             </p>
             <p className="mt-0.5 text-sm text-muted-foreground">

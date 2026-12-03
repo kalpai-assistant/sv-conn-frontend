@@ -22,7 +22,9 @@ export function WorkStatusPill() {
       to="/provider"
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        isOnline ? "bg-success/10 text-success" : "bg-secondary text-muted-foreground",
+        // SVC-508 F3: green text on its tint was 2.39:1 in light theme; the
+        // dot and tint carry the state, the text stays readable.
+        isOnline ? "bg-success/10 text-foreground" : "bg-secondary text-muted-foreground",
       )}
     >
       <WorkStatusDot online={isOnline} className="h-2 w-2" />
