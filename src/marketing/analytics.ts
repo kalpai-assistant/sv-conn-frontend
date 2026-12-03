@@ -39,9 +39,16 @@ export type EventName =
   // SVC-498 locality landing pages
   | "locality_card_click"
   | "locality_service_click"
-  | "locality_download_click";
+  | "locality_download_click"
+  // SVC-502 service-detail events. Property keys documented at each call
+  // site; shape is deliberately loose (`EventProps` below) so a new prop
+  // on an existing event doesn't need a type change here.
+  | "service_index_click"
+  | "service_cta_click"
+  | "service_locality_click"
+  | "services_grid_card_click";
 
-type EventProps = Record<string, string | number | boolean | undefined>;
+type EventProps = Record<string, string | number | boolean | null | undefined>;
 
 declare global {
   interface Window {
