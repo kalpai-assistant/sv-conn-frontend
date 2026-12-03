@@ -248,9 +248,12 @@ export function useSubmitProKyc() {
  * fire it from a deliberate tap only. Online means "give me jobs", not "the
  * app is open".
  */
+export const PRO_ONLINE_MUTATION_KEY = ["setProOnline"] as const;
 export function useSetProOnline() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Keyed so `useProWorkStatus` can read a write in flight (SVC-508 item 10).
+    mutationKey: PRO_ONLINE_MUTATION_KEY,
     mutationFn: (is_online: boolean) =>
       apiFetch<ProStatus>("/pros/me/online", {
         method: "POST",

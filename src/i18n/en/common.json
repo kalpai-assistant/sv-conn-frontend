@@ -206,5 +206,19 @@
   },
   "skeleton": {
     "loading": "Loading…"
+  },
+  "workStatus": {
+    "sectionLabel": "Job requests",
+    "online": "You're online",
+    "offline": "You're offline",
+    "onlineDetail": "Getting job requests",
+    "offlineDetail": "You won't get new job requests",
+    "goOnline": "Go online",
+    "goOffline": "Go offline",
+    "goingOnline": "Going online…",
+    "goingOffline": "Going offline…",
+    "confirmTitle": "Stop getting job requests?",
+    "confirmBody": "You can go online again any time.",
+    "stayOnline": "Stay online"
   }
 }

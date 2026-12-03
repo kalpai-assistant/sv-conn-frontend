@@ -46,6 +46,9 @@ const files = globSync(
     // SVC-395: the Pro's foreground push toasts and the app-update nudge.
     "lib/notifications.ts",
     "components/AppVersionGate.tsx",
+    // SVC-508 item 10: the SP/Pro online card and its hook.
+    "components/WorkStatusCard.tsx",
+    "hooks/useWorkStatus.ts",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );
