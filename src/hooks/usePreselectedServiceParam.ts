@@ -68,7 +68,6 @@ export function usePreselectedServiceStash(): void {
       if (import.meta.env.DEV) {
         // Dev-only crumb so a QA session can see the handoff landed. Gated
         // on DEV so the production bundle emits no console noise.
-        // eslint-disable-next-line no-console
         console.info(`[preselected-service] stashed slug=${raw}`);
       }
     }
@@ -141,11 +140,9 @@ export function usePreselectedServiceConsume(): void {
     if (match) {
       add(match, 1);
       if (import.meta.env.DEV) {
-        // eslint-disable-next-line no-console
         console.info(`[preselected-service] consumed slug=${slug} serviceId=${match.id}`);
       }
     } else if (import.meta.env.DEV) {
-      // eslint-disable-next-line no-console
       console.info(`[preselected-service] no catalogue match for slug=${slug}`);
     }
 
