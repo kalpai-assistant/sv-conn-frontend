@@ -219,6 +219,8 @@
     "goingOffline": "Going offline…",
     "confirmTitle": "Stop getting job requests?",
     "confirmBody": "You can go online again any time.",
-    "stayOnline": "Stay online"
+    "stayOnline": "Stay online",
+    "pillOnline": "Online",
+    "pillOffline": "Offline"
   }
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, History, MapPin } from "lucide-react";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { WorkStatusPill } from "@/components/provider/WorkStatusPill";
 import { useServiceRequestBadge } from "@/hooks/useServiceRequestBadge";
 import { EmptyState } from "@/components/EmptyState";
 import { JobRowSkeleton } from "@/components/skeletons/JobRowSkeleton";
@@ -65,12 +66,16 @@ function ProviderBookingsPage() {
           reach rather than a relocation. */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h1>
-        <AccountAvatar
-          to="/provider/profile"
-          name={user?.name}
-          badgeCount={requestBadge.count}
-          badgeLabel={requestBadge.label}
-        />
+        {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}
+        <div className="flex items-center gap-2">
+          <WorkStatusPill />
+          <AccountAvatar
+            to="/provider/profile"
+            name={user?.name}
+            badgeCount={requestBadge.count}
+            badgeLabel={requestBadge.label}
+          />
+        </div>
       </div>
 
       {/* Same control as the consumer list, so the gesture means the same thing

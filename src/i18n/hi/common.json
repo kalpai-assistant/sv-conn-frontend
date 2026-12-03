@@ -219,6 +219,8 @@
     "goingOffline": "ऑफ़लाइन हो रहे हैं…",
     "confirmTitle": "काम की रिक्वेस्ट लेना बंद करें?",
     "confirmBody": "आप कभी भी फिर से ऑनलाइन हो सकते हैं।",
-    "stayOnline": "ऑनलाइन रहें"
+    "stayOnline": "ऑनलाइन रहें",
+    "pillOnline": "ऑनलाइन",
+    "pillOffline": "ऑफ़लाइन"
   }
 }
