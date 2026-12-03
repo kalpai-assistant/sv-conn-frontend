@@ -31,9 +31,20 @@
  */
 
 export type EventName =
-  "download_cta_click" | "faq_expand" | "blog_post_click" | "theme_toggle" | "carousel_interact";
+  | "download_cta_click"
+  | "faq_expand"
+  | "blog_post_click"
+  | "theme_toggle"
+  | "carousel_interact"
+  // SVC-502 service-detail events. Property keys documented at each call
+  // site; shape is deliberately loose (`EventProps` below) so a new prop
+  // on an existing event doesn't need a type change here.
+  | "service_index_click"
+  | "service_cta_click"
+  | "service_locality_click"
+  | "services_grid_card_click";
 
-type EventProps = Record<string, string | number | boolean | undefined>;
+type EventProps = Record<string, string | number | boolean | null | undefined>;
 
 declare global {
   interface Window {
