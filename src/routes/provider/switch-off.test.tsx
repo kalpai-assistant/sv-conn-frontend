@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { pathname, auth, query, mutation } = vi.hoisted(() => ({
   query: (data: unknown) => ({ data, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -125,11 +126,16 @@ const page = (route: unknown) => (route as { component: () => React.ReactElement
 
 function renderOn(path: string, Page: () => React.ReactElement) {
   pathname.current = path;
+  // SVC-507: onboarding's earnings hook reads React Query, which the app
+  // always provides.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <LanguageProvider>
-      <Page />
-      <FirstRunLanguagePrompt />
-    </LanguageProvider>,
+    <QueryClientProvider client={client}>
+      <LanguageProvider>
+        <Page />
+        <FirstRunLanguagePrompt />
+      </LanguageProvider>
+    </QueryClientProvider>,
   );
 }
 

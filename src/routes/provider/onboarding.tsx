@@ -28,13 +28,18 @@ import { captureLivePhoto, captureNativePhoto, isNativePlatform } from "@/lib/ca
 import { formatRupees } from "@/i18n/format";
 import { hapticImpactLight, hapticSuccess } from "@/lib/haptics";
 import { useOnboardingEarnings } from "@/lib/onboarding-earnings";
+import { devicePincode } from "@/lib/device-pincode";
 import {
   loadOnboardingDraft,
   saveOnboardingDraft,
   clearOnboardingDraft,
+  nextAfterPayout,
+  nextAfterServices,
 } from "@/lib/onboarding-storage";
+import { OnboardingEarningsCard } from "@/components/provider/OnboardingEarningsCard";
 import {
   useProviderProfile,
+  useProviderServices,
   useUpdateName,
   useUpdateLanguages,
   useUploadPhoto,
@@ -53,6 +58,11 @@ export const Route = createFileRoute("/provider/onboarding")({
 // SVC-490 welcome hero — unnumbered, hidden from the progress label — so a
 // returning provider seeing the stepper reads "Step 2 of 5" and not an
 // off-by-one caused by the welcome.
+//
+// SVC-507 order: 1 services (then the earnings card), 2 about, 3 KYC,
+// 4 service area, 5 payout. Services come first because picking them needs no
+// KYC (dispatch still does), and the earnings card needs them. Drafts saved
+// under the old order are mapped in `migrateDraft` (onboarding-storage.ts).
 const NUMBERED_STEPS = 5;
 
 function ProviderOnboardingPage() {
@@ -82,6 +92,18 @@ function ProviderOnboardingPage() {
   const draft = useMemo(() => loadOnboardingDraft(), []);
   const [step, setStep] = useState(draft.step ?? 0);
   const [error, setError] = useState<string | null>(null);
+
+  // SVC-507: services first, then the earnings card. `servicesDone` /
+  // `finishAfterServices` route a provider who started under the old order
+  // (see onboarding-storage.ts); a fresh one never sets the latter.
+  const [servicesDone, setServicesDone] = useState(draft.servicesDone ?? false);
+  const [finishAfterServices, setFinishAfterServices] = useState(
+    draft.finishAfterServices ?? false,
+  );
+  const [showEarnings, setShowEarnings] = useState(false);
+  // undefined = still locating; null = no pincode (denied, failed, none).
+  const [pincode, setPincode] = useState<string | null | undefined>(undefined);
+  const { data: pickedServiceIds = [] } = useProviderServices();
 
   // Step 1 state
   const [name, setName] = useState(draft.name ?? user?.name ?? "");
@@ -113,7 +135,8 @@ function ProviderOnboardingPage() {
   const [aadhaarBack, setAadhaarBack] = useState<Blob | null>(null);
   const [selfie, setSelfie] = useState<Blob | null>(null);
 
-  // SVC-490 — celebrate arriving at step 5 the first time only. A provider
+  // SVC-490 — celebrate arriving at step 5 (the last step; payout since
+  // SVC-507) the first time only. A provider
   // who closes the app mid-flow and reopens on step 5 should not retrigger
   // the confetti; latch via a ref rather than a state flag so the effect
   // never fires twice in strict-mode double-invocation either. Pairs with
@@ -130,8 +153,8 @@ function ProviderOnboardingPage() {
   }, [step]);
 
   // SVC-490 — advance-step wrapper. Fires a Light haptic on every
-  // forward transition (0→1 welcome CTA, 1→2 save, 2→3 submit, 3→4
-  // service area, 4→5 payout). Back navigation (step 2 → 1) uses
+  // forward transition (0→1 welcome CTA, 1→2 services, 2→3 save, 3→4
+  // submit, 4→5 service area). Back navigation (step 3 → 2) uses
   // `setStep` directly — a haptic on back would read as commitment
   // where none was made.
   const advanceToStep = (next: number) => {
@@ -141,8 +164,15 @@ function ProviderOnboardingPage() {
 
   // Persist the resumable parts of the wizard on every change.
   useEffect(() => {
-    saveOnboardingDraft({ step, name, languages, businessName });
-  }, [step, name, languages, businessName]);
+    saveOnboardingDraft({
+      step,
+      name,
+      languages,
+      businessName,
+      servicesDone,
+      finishAfterServices,
+    });
+  }, [step, name, languages, businessName, servicesDone, finishAfterServices]);
 
   const saving =
     updateName.isPending ||
@@ -184,7 +214,7 @@ function ProviderOnboardingPage() {
         setBusinessLogo(null);
       }
       if (languages.length) await updateLanguages.mutateAsync(languages);
-      advanceToStep(2);
+      advanceToStep(3);
     } catch (err) {
       setError(errorText(err, t("onboarding.saveFailed"), lang));
     }
@@ -198,7 +228,7 @@ function ProviderOnboardingPage() {
     }
     try {
       await submitKyc.mutateAsync({ aadhaarFront, aadhaarBack, selfie });
-      advanceToStep(3);
+      advanceToStep(4);
     } catch (err) {
       setError(errorText(err, t("onboarding.submitFailed"), lang));
     }
@@ -207,6 +237,37 @@ function ProviderOnboardingPage() {
   const finish = () => {
     clearOnboardingDraft();
     navigate({ to: "/provider" });
+  };
+
+  // Services → the earnings card. The location is asked for here, on the tap,
+  // since it may raise the OS prompt (SVC-281: only on a gesture). Whatever
+  // it answers, the card shows something and Continue works.
+  const handleServicesContinue = () => {
+    setError(null);
+    hapticImpactLight();
+    setShowEarnings(true);
+    setPincode(undefined);
+    void devicePincode().then(setPincode);
+  };
+
+  const handleEarningsContinue = () => {
+    setShowEarnings(false);
+    setServicesDone(true);
+    if (nextAfterServices({ finishAfterServices }) === "finish") {
+      finish();
+    } else {
+      advanceToStep(2);
+    }
+  };
+
+  const handlePayoutDone = () => {
+    if (nextAfterPayout({ servicesDone }) === "finish") {
+      finish();
+    } else {
+      // Started under the old order, where services came last: do them now.
+      setFinishAfterServices(true);
+      advanceToStep(1);
+    }
   };
 
   return (
@@ -268,7 +329,7 @@ function ProviderOnboardingPage() {
       <div className="mt-6 flex-1">
         <AnimatePresence mode="wait">
           <motion.div
-            key={step}
+            key={showEarnings ? "earnings" : step}
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -16 }}
@@ -312,15 +373,16 @@ function ProviderOnboardingPage() {
                 <ol className="space-y-3">
                   {(
                     [
+                      // SVC-507: in the order the wizard now asks for them.
+                      {
+                        icon: <Rocket className="h-5 w-5 shrink-0 text-primary" aria-hidden />,
+                        label: t("onboarding.welcomeStepServices"),
+                      },
                       {
                         icon: (
                           <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                         ),
                         label: t("onboarding.welcomeStepKyc"),
-                      },
-                      {
-                        icon: <Rocket className="h-5 w-5 shrink-0 text-primary" aria-hidden />,
-                        label: t("onboarding.welcomeStepServices"),
                       },
                       {
                         icon: <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden />,
@@ -344,7 +406,39 @@ function ProviderOnboardingPage() {
               </div>
             )}
 
-            {step === 1 && (
+            {step === 1 && !showEarnings && (
+              // SVC-507: services first, unlocked. Picking needs no KYC; the
+              // SP is only offered jobs once verified.
+              <div className="space-y-5">
+                <div>
+                  <h1 className="text-lg font-semibold text-foreground">
+                    {t("onboarding.servicesTitle")}
+                  </h1>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {t("onboarding.servicesIntro")}
+                  </p>
+                </div>
+
+                <ServicesPicker
+                  title={t("onboarding.servicesPickerTitle")}
+                  description={t("onboarding.servicesPickerDescription")}
+                />
+
+                <Button className="w-full" onClick={handleServicesContinue}>
+                  {t("onboarding.continue")}
+                </Button>
+              </div>
+            )}
+
+            {step === 1 && showEarnings && (
+              <OnboardingEarningsCard
+                serviceIds={pickedServiceIds}
+                pincode={pincode}
+                onContinue={handleEarningsContinue}
+              />
+            )}
+
+            {step === 2 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="text-lg font-semibold text-foreground">
@@ -446,7 +540,7 @@ function ProviderOnboardingPage() {
               </div>
             )}
 
-            {step === 2 && (
+            {step === 3 && (
               <div className="space-y-5">
                 <div>
                   <h1 className="text-lg font-semibold text-foreground">
@@ -502,7 +596,7 @@ function ProviderOnboardingPage() {
                 </div>
 
                 <div className="flex gap-3">
-                  <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>
+                  <Button variant="outline" className="flex-1" onClick={() => setStep(2)}>
                     {t("onboarding.back")}
                   </Button>
                   <Button className="flex-1" disabled={saving} onClick={handleStep2}>
@@ -512,53 +606,19 @@ function ProviderOnboardingPage() {
               </div>
             )}
 
-            {step === 3 && (
+            {step === 4 && (
               // SVC-257: service-area capture between KYC and payout. Without
               // a centre set, the PostGIS dispatch treats the provider as
               // invisible and the go-online toggle refuses (SERVICE_AREA_MISSING).
-              <ServiceAreaStep onBack={() => setStep(2)} onDone={() => advanceToStep(4)} />
-            )}
-
-            {step === 4 && (
-              <PayoutStep
-                alreadySet={!!profile?.payout_set}
-                onBack={() => setStep(3)}
-                onDone={() => advanceToStep(5)}
-              />
+              <ServiceAreaStep onBack={() => setStep(3)} onDone={() => advanceToStep(5)} />
             )}
 
             {step === 5 && (
-              <div className="space-y-5">
-                <div>
-                  <h1 className="text-lg font-semibold text-foreground">
-                    {t("onboarding.servicesTitle")}
-                  </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("onboarding.servicesIntro")}
-                  </p>
-                </div>
-
-                <ServicesPicker
-                  locked={profile?.kyc_status !== "verified"}
-                  title={t("onboarding.servicesPickerTitle")}
-                  description={t("onboarding.servicesPickerDescription")}
-                />
-
-                {/* SVC-490: spring-scale motion on the dashboard CTA. The
-                    step-5 arrival is the one moment in the whole wizard
-                    where the provider's reward is "you're done" — a plain
-                    button here reads as "ok, now do the next thing" rather
-                    than "nice, you made it". `whileTap` gives the physical
-                    feedback of a successful press. */}
-                <motion.div
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                >
-                  <Button className="w-full" onClick={finish}>
-                    {t("onboarding.dashboard")}
-                  </Button>
-                </motion.div>
-              </div>
+              <PayoutStep
+                alreadySet={!!profile?.payout_set}
+                onBack={() => setStep(4)}
+                onDone={handlePayoutDone}
+              />
             )}
           </motion.div>
         </AnimatePresence>

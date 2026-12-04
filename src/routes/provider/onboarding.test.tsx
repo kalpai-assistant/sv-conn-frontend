@@ -9,7 +9,14 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+// SVC-507: the earnings hook reads React Query, which the app always provides.
+function render(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
 import userEvent from "@testing-library/user-event";
 
 const updateName = vi.fn();
@@ -30,6 +37,8 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: () => mutation(updateBusinessName),
   useUploadBusinessImage: () => mutation(uploadBusinessImage),
   useSubmitKyc: () => mutation(vi.fn()),
+  useProviderServices: () => ({ data: [] }),
+  useServices: () => ({ data: [] }),
 }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { name: "Rohan Kumar" }, updateUser }),
@@ -39,17 +48,34 @@ vi.mock("@/lib/camera", () => ({
   captureNativePhoto: vi.fn(),
   captureLivePhoto: vi.fn(),
 }));
+const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (opts: { component: unknown }) => opts,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
 }));
+// SVC-507: the earnings card asks for the device pincode on the services
+// step's Continue. Null = location denied / unknown → the placeholder.
+const devicePincode = vi.fn();
+vi.mock("@/lib/device-pincode", () => ({ devicePincode: () => devicePincode() }));
 vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
   motion: { div: ({ children }: { children: ReactNode }) => <div>{children}</div> },
 }));
 // Later steps pull in maps, payouts and the services list; none is on step 1.
-vi.mock("@/components/provider/ServicesPicker", () => ({ ServicesPicker: () => null }));
-vi.mock("@/components/provider/PayoutStep", () => ({ PayoutStep: () => null }));
+let pickerProps: { locked?: boolean } | undefined;
+vi.mock("@/components/provider/ServicesPicker", () => ({
+  ServicesPicker: (props: { locked?: boolean }) => {
+    pickerProps = props;
+    return null;
+  },
+}));
+vi.mock("@/components/provider/PayoutStep", () => ({
+  PayoutStep: ({ onDone }: { onDone: () => void }) => (
+    <button type="button" onClick={onDone}>
+      payout-done
+    </button>
+  ),
+}));
 vi.mock("@/components/provider/ServiceAreaStep", () => ({ ServiceAreaStep: () => null }));
 // SVC-490: celebration overlay on step 5. Mocked to a stable marker so
 // tests can assert mount-on-step-5 without pulling the real auto-dismiss
@@ -96,6 +122,7 @@ beforeEach(() => {
   ]) {
     fn.mockResolvedValue(undefined);
   }
+  devicePincode.mockResolvedValue(null);
   // jsdom has no object URLs; the logo preview needs one.
   globalThis.URL.createObjectURL = vi.fn(() => "blob:logo-preview");
   globalThis.URL.revokeObjectURL = vi.fn();
@@ -135,7 +162,8 @@ describe("onboarding step 1 — business", () => {
     await waitFor(() => expect(updateBusinessName).toHaveBeenCalledWith("Sparkle Cleaners"));
     // The logo is optional: nothing picked, nothing uploaded, and still onward.
     expect(uploadBusinessImage).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByText("Step 2 of 5")).toBeInTheDocument());
+    // SVC-507: "about" is step 2 now, so onward is KYC, step 3.
+    await waitFor(() => expect(screen.getByText("Step 3 of 5")).toBeInTheDocument());
   });
 
   it("uploads the logo when one was picked", async () => {
@@ -224,15 +252,18 @@ describe("onboarding step 0 — welcome hero (SVC-490)", () => {
   });
 
   // Catches: "the hero's 'Start setup' CTA stops advancing to step 1, or
-  // worse advances silently to step 2+, skipping the business form."
-  it("the CTA advances to step 1 and the business form becomes available", async () => {
+  // worse advances silently to step 2+, skipping the services step (first
+  // since SVC-507)."
+  it("the CTA advances to step 1, the services step", async () => {
     window.localStorage.removeItem(DRAFT_KEY);
     const user = userEvent.setup();
     render(<Page />);
 
     await user.click(screen.getByRole("button", { name: "Start setup" }));
 
-    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose your services" })).toBeInTheDocument();
+    expect(screen.getByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Business name")).not.toBeInTheDocument();
   });
 
   // Catches: "the earnings copy stops reading as a placeholder and starts
@@ -317,7 +348,7 @@ describe("onboarding — haptics (SVC-490)", () => {
   // celebration overlay plays visually but through-pocket the moment
   // is silent."
   it("fires a Success haptic when the provider lands on step 5", () => {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5 }));
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2 }));
     render(<Page />);
 
     expect(hapticSuccess).toHaveBeenCalledTimes(1);
@@ -343,11 +374,11 @@ describe("onboarding step 5 — celebration overlay (SVC-490)", () => {
   // Catches: "the overlay never fires at all, step 5 reads as a plain
   // settings screen rather than the end of a wizard."
   it("mounts the celebration overlay when the provider reaches step 5", () => {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5 }));
+    // Step 5 is payout, the last step, since SVC-507.
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2 }));
     render(<Page />);
 
     expect(screen.getByTestId("celebration-mock")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go to dashboard" })).toBeInTheDocument();
   });
 
   // Catches: "overlay fires on every step too — confetti on name entry,
@@ -375,5 +406,84 @@ describe("onboarding step 2 — KYC trust block (SVC-490)", () => {
         /Only our verification team will see them\. Customers never see your Aadhaar\./,
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// SVC-507 — services first, then the earnings card, then "about". A provider
+// who started under the old order (services last) still gets to services
+// exactly once, and is not walked through finished steps again.
+describe("onboarding services step + earnings card (SVC-507)", () => {
+  // Catches: the card blocking onboarding when the location is denied, or
+  // showing nothing instead of the placeholder.
+  it("services → card with the placeholder when location is denied → about", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1, v: 2 }));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(devicePincode).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("heading", { name: "What you could earn" })).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Typical providers earn ₹8,000.*₹25,000 per month\./),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByLabelText("Business name")).toBeInTheDocument();
+    expect(screen.getByText("Step 2 of 5")).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // Catches: the services picker still locked for an unverified provider,
+  // which is everyone at step 1 (KYC comes later now).
+  it("the picker is not locked before KYC", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1, v: 2 }));
+    pickerProps = undefined;
+    render(<Page />); // profile.kyc_status is "pending" (beforeEach)
+    const got = pickerProps as { locked?: boolean } | undefined;
+    expect(got).toBeDefined();
+    expect(got?.locked).toBeFalsy();
+  });
+
+  // Catches: an old draft at old step 5 (services, the end of the old flow)
+  // being sent on to about / KYC / area / payout again after services.
+  it("an old-order draft at step 5 finishes after the services step", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, name: "Rohan Kumar" }));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    expect(screen.getByRole("heading", { name: "Choose your services" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "What you could earn" });
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(navigate).toHaveBeenCalledWith({ to: "/provider" });
+  });
+
+  // Catches: a provider who started under the old order (mid-flow at old
+  // step 4, payout) finishing without ever picking a service.
+  it("an old-order draft at payout goes to services before finishing", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 4, name: "Rohan Kumar" }));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "payout-done" }));
+    expect(navigate).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Choose your services" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByRole("heading", { name: "What you could earn" });
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/provider" });
+  });
+
+  // Catches: a fresh provider who has done services finishing at payout
+  // being sent back to services in a loop.
+  it("a fresh provider finishes at payout once services are done", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2, servicesDone: true }));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "payout-done" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/provider" });
   });
 });
