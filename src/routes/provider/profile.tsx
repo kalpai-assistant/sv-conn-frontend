@@ -181,6 +181,8 @@ function ProviderProfilePage() {
             Prices panel; props are cleared once handled so Back / reload
             doesn't re-open it. */}
         <ServicesPicker
+          requestServiceEntry
+          kycStatus={profile?.kyc_status}
           openPricingFor={pricing}
           openPricingVariant={variant}
           onPricingHandled={() =>

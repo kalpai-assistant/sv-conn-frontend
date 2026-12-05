@@ -4,7 +4,12 @@
  */
 import { describe, expect, it } from "vitest";
 import type { API_ServiceFromPrice } from "@/hooks/useApi";
-import { defaultVariantId, isVariantSelectable, variantPriceState } from "@/lib/tile-price-state";
+import {
+  defaultVariantId,
+  hideComingSoon,
+  isVariantSelectable,
+  variantPriceState,
+} from "@/lib/tile-price-state";
 
 type Entry = API_ServiceFromPrice["variants"][number];
 const row = (variants: Entry[], from_price: number | null = 1200): API_ServiceFromPrice => ({
@@ -88,5 +93,31 @@ describe("defaultVariantId", () => {
 
   it("is undefined for a service with no variants", () => {
     expect(defaultVariantId([], undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe("hideComingSoon (SVC-508)", () => {
+  const svc = (id: string) => ({ id, price: 499 });
+  const at = (service_id: string, from_price: number | null, served: boolean) =>
+    ({ service_id, from_price, served, variants: [] }) as API_ServiceFromPrice;
+  const LIST = [svc("priced"), svc("offline"), svc("coming"), svc("no-row")];
+  const ROWS = [at("priced", 450, true), at("offline", null, true), at("coming", null, false)];
+
+  // FAILURE CAUGHT: hiding before the availability data is in (no address yet,
+  // loading, or the request failed), which empties Home for exactly the
+  // customers we can't place. Vipul's rule: never hide without data.
+  it("returns every service when there is no from-prices data", () => {
+    expect(hideComingSoon(LIST, undefined).map((s) => s.id)).toEqual([
+      "priced",
+      "offline",
+      "coming",
+      "no-row",
+    ]);
+  });
+
+  // FAILURE CAUGHT: "No pros online right now" hidden along with Coming soon
+  // (pros come back online), or a service with no row (inactive) dropped.
+  it("drops only the services no SP covers here", () => {
+    expect(hideComingSoon(LIST, ROWS).map((s) => s.id)).toEqual(["priced", "offline", "no-row"]);
   });
 });

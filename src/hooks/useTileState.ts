@@ -9,7 +9,7 @@
  */
 import { useFromPrices, type API_ServiceFromPrice } from "@/hooks/useApi";
 import { useTilePoint, type TilePoint } from "@/hooks/useTilePoint";
-import { tilePriceState, type TilePriceState } from "@/lib/tile-price-state";
+import { hideComingSoon, tilePriceState, type TilePriceState } from "@/lib/tile-price-state";
 import type { Service } from "@/lib/mock-data";
 
 export interface TileState {
@@ -25,4 +25,19 @@ export function useTileState(service: Pick<Service, "id" | "price">): TileState 
   const { data } = useFromPrices(point);
   const row = data?.find((r) => r.service_id === service.id);
   return { point, state: tilePriceState(row, service.price), row };
+}
+
+/**
+ * SVC-508: a browse list with the Coming soon services left out (see
+ * hideComingSoon). The same point and from-prices query as every tile's
+ * useTileState, so a hidden service is exactly one whose tile would have said
+ * Coming soon, and nothing extra is fetched. `hiding` is true once from-prices
+ * data is in, so a caller can tell "nothing here" from "nothing near you".
+ */
+export function useAvailableServices<S extends Pick<Service, "id" | "price">>(
+  services: readonly S[] | undefined,
+): { services: S[]; hiding: boolean } {
+  const point = useTilePoint();
+  const { data } = useFromPrices(point);
+  return { services: hideComingSoon(services ?? [], data), hiding: !!data };
 }

@@ -1,7 +1,8 @@
 /**
  * Supply (SVC-432): the SP and Pro side. Who's active, whether new SPs stick,
  * who's churned, where demand goes unmet, what things cost and how fast an SP
- * accepts.
+ * accepts. Below them, service requests (SVC-443): its own call and states, so
+ * it shows whether the supply data is empty, loading or failed.
  *
  * Admin and ops (nav.ts); support is sent home by the guard, and the backend
  * 403s them too. ?weeks= is in the URL. Definitions: sv-conn-backend ADMIN.md
@@ -21,6 +22,7 @@ import {
   TimeToAcceptChart,
 } from "@/components/analytics/SupplyCharts";
 import { AnalyticsHeader, StatTile } from "@/components/analytics/parts";
+import { ServiceRequestsSection } from "@/components/analytics/ServiceRequestsSection";
 import {
   DEFAULT_WEEKS,
   isSupplyEmpty,
@@ -73,6 +75,8 @@ function SupplyPage() {
         </Card>
       )}
       {data && !isSupplyEmpty(data) && <SupplyBody data={data} />}
+
+      <ServiceRequestsSection weeks={weeks} />
     </div>
   );
 }

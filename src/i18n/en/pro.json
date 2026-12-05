@@ -7,11 +7,6 @@
     "title": "Pro Home",
     "bookService": "Book a service",
     "bookServiceDetail": "Use EazyServ as a customer. Your Pro app is one tap away on Profile.",
-    "online": "You're online",
-    "offline": "Offline",
-    "availableForJobs": "Available for jobs",
-    "toastOnline": "You're online — your team can give you jobs",
-    "toastOffline": "You're offline",
     "toggleFailed": "Couldn't update your status. Please try again.",
     "submitAgain": "Submit again",
     "verifyNow": "Verify now",
@@ -111,6 +106,10 @@
     "variantAddedTitle": "New option to price",
     "variantAddedBody": "Set your price so customers can book it.",
     "commissionChangeTitle": "Commission update",
-    "commissionChangeBody": "The commission on one of your options has an update. Open your prices to see it."
+    "commissionChangeBody": "The commission on one of your options has an update. Open your prices to see it.",
+    "serviceRequestApprovedTitle": "Service request approved",
+    "serviceRequestRejectedTitle": "Service request not approved",
+    "serviceRequestRecommendedTitle": "Try a similar service",
+    "serviceRequestBody": "Open your service requests to see what's next."
   }
 }

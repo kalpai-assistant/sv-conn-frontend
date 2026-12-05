@@ -53,6 +53,8 @@ self.addEventListener("notificationclick", (event) => {
   if (data.count) params.set("push_count", data.count);
   // SVC-487 variant_added: the new option, so its row is the one shown.
   if (data.variant_id) params.set("push_variant_id", data.variant_id);
+  // SVC-508 service_request_*: the request, so the tracker opens focused on it.
+  if (data.service_request_id) params.set("push_service_request_id", data.service_request_id);
   const query = params.toString();
   const targetUrl = query ? `/?${query}` : "/";
 

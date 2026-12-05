@@ -7,11 +7,6 @@
     "title": "Pro होम",
     "bookService": "सर्विस बुक करें",
     "bookServiceDetail": "EazyServ को ग्राहक की तरह इस्तेमाल करें। आपका Pro ऐप प्रोफ़ाइल से एक टैप दूर है।",
-    "online": "आप ऑनलाइन हैं",
-    "offline": "ऑफ़लाइन",
-    "availableForJobs": "काम के लिए उपलब्ध",
-    "toastOnline": "आप ऑनलाइन हैं — आपकी टीम आपको काम दे सकती है",
-    "toastOffline": "आप ऑफ़लाइन हैं",
     "toggleFailed": "आपका स्टेटस अपडेट नहीं हो सका। कृपया फिर से कोशिश करें।",
     "submitAgain": "फिर से जमा करें",
     "verifyNow": "अभी सत्यापित करें",
@@ -111,6 +106,10 @@
     "variantAddedTitle": "नए विकल्प का दाम तय करें",
     "variantAddedBody": "अपना दाम तय करें ताकि ग्राहक इसे बुक कर सकें।",
     "commissionChangeTitle": "कमीशन में बदलाव",
-    "commissionChangeBody": "आपके एक विकल्प के कमीशन में बदलाव हुआ है। देखने के लिए अपने दाम खोलें।"
+    "commissionChangeBody": "आपके एक विकल्प के कमीशन में बदलाव हुआ है। देखने के लिए अपने दाम खोलें।",
+    "serviceRequestApprovedTitle": "सर्विस रिक्वेस्ट मंज़ूर हुई",
+    "serviceRequestRejectedTitle": "सर्विस रिक्वेस्ट मंज़ूर नहीं हुई",
+    "serviceRequestRecommendedTitle": "मिलती-जुलती सर्विस आज़माएँ",
+    "serviceRequestBody": "आगे क्या करना है, देखने के लिए अपनी सर्विस रिक्वेस्ट खोलें।"
   }
 }

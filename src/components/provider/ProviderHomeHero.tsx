@@ -37,6 +37,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatRupees } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
 import { useEarningsSummary } from "@/hooks/useApi";
+import { useServiceRequestBadge } from "@/hooks/useServiceRequestBadge";
 
 interface ProviderHomeHeroProps {
   name?: string | null;
@@ -48,6 +49,8 @@ export function ProviderHomeHero({ name, photoUrl }: ProviderHomeHeroProps) {
   // `useEarningsSummary` is already cached on first mount via the Earnings
   // tab's own query key — this call dedupes into the same request.
   const { data, isLoading, isError } = useEarningsSummary();
+  // SVC-439: unseen service-request resolutions, badged on the avatar.
+  const requestBadge = useServiceRequestBadge();
 
   const lifetime = data?.lifetime_payout ?? 0;
   const completed = data?.completed_count ?? 0;
@@ -63,7 +66,13 @@ export function ProviderHomeHero({ name, photoUrl }: ProviderHomeHeroProps) {
             {name || t("hero.fallbackName")}
           </h1>
         </div>
-        <AccountAvatar to="/provider/profile" name={name} photoUrl={photoUrl} />
+        <AccountAvatar
+          to="/provider/profile"
+          name={name}
+          photoUrl={photoUrl}
+          badgeCount={requestBadge.count}
+          badgeLabel={requestBadge.label}
+        />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">

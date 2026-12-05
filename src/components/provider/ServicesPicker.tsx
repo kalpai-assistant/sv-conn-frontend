@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MyServiceRequestsLink } from "@/components/provider/service-requests/MyServiceRequestsLink";
 import { formatRupees } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
@@ -8,11 +9,14 @@ import {
   ArrowLeft,
   Check,
   ChevronDown,
+  Info,
   Loader2,
   Lock,
+  Plus,
   Search,
   X,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { ApiError } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -47,6 +51,13 @@ interface ServicesPickerProps {
   // when the row isn't there (switched off since, or unknown).
   openPricingVariant?: string;
   onPricingHandled?: () => void;
+  // SVC-438: the "+ Request a new service" link. The profile passes it;
+  // onboarding doesn't.
+  requestServiceEntry?: boolean;
+  // SVC-438: the SP's KYC status. An approved request (SVC-441) can add a
+  // service to an SP who isn't verified yet, so a subscribed card says why it
+  // gets no bookings. Unset = no note.
+  kycStatus?: string;
 }
 
 /**
@@ -84,6 +95,8 @@ export function ServicesPicker({
   openPricingFor,
   openPricingVariant,
   onPricingHandled,
+  requestServiceEntry = false,
+  kycStatus,
 }: ServicesPickerProps) {
   const { t, lang } = useT("provider");
   const {
@@ -202,6 +215,15 @@ export function ServicesPicker({
       ? t("services.yourPriceFrom", { amount: formatRupees(Math.min(...own), lang) })
       : t("services.setPrices");
   };
+
+  // SVC-438: why a subscribed service gets no bookings yet. "submitted" = docs
+  // in review; "pending" (no docs) and "rejected" = the SP has to act.
+  const unverifiedNote =
+    kycStatus === undefined || kycStatus === "verified"
+      ? null
+      : kycStatus === "submitted"
+        ? t("services.unverifiedSubmitted")
+        : t("services.unverifiedKyc");
 
   const loading = servicesLoading || subsLoading || catsLoading;
   const hasError = servicesError || subsError || catsError;
@@ -350,6 +372,20 @@ export function ServicesPicker({
             )}
           </div>
 
+          {requestServiceEntry && !locked && (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <Link
+                to="/provider/request-service"
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+                {t("services.requestEntry")}
+              </Link>
+              {/* SVC-439: the tracker, with the unseen count. */}
+              <MyServiceRequestsLink />
+            </div>
+          )}
+
           {/* Category grid — only when not searching and not drilled in. */}
           {!showingList && (
             <div className="mt-4 grid grid-cols-3 gap-3">
@@ -448,6 +484,13 @@ export function ServicesPicker({
                           </span>
                         </span>
                       </button>
+
+                      {isOn && !locked && unverifiedNote && (
+                        <p className="flex items-start gap-2 border-t border-border bg-muted px-4 py-2.5 text-xs text-muted-foreground">
+                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                          {unverifiedNote}
+                        </p>
+                      )}
 
                       {/* Locked (KYC not verified) shows no rows, in search
                           results too: the same card renders both. */}

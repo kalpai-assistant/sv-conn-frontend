@@ -25,6 +25,7 @@ import {
   PUSH_COUNT_PARAM,
   PUSH_EVENT_PARAM,
   PUSH_SERVICE_PARAM,
+  PUSH_SERVICE_REQUEST_PARAM,
   PUSH_VARIANT_PARAM,
   readPushClickMessage,
   readPushLink,
@@ -95,6 +96,36 @@ describe("service_available (SVC-484), which has no booking", () => {
 
   it.each(["provider", "admin", null] as const)("goes nowhere for %s", (role) => {
     expect(available({ service_id: SERVICE_ID, count: "1" }, role)).toBeNull();
+  });
+});
+
+describe("service request resolutions (SVC-439), which have no booking", () => {
+  const RID = "5e439000-0000-0000-0000-000000000000";
+  const EVENTS = [
+    "service_request_approved",
+    "service_request_rejected",
+    "service_request_recommended",
+  ] as const;
+
+  // FAILURE CAUGHT: a resolution tap landing on Home (or nowhere) instead of
+  // the tracker on that request's row.
+  it.each(EVENTS)("%s opens the SP's tracker focused on that request", (event) => {
+    expect(routeForPayload({ event, service_request_id: RID }, "provider")).toBe(
+      `/provider/service-requests?focus=${RID}`,
+    );
+  });
+
+  // FAILURE CAUGHT: a consumer or team Pro (consumer-role) tapped into an
+  // SP-only route, which the role guard bounces.
+  it.each(EVENTS)("%s goes nowhere for a consumer or no role", (event) => {
+    expect(routeForPayload({ event, service_request_id: RID }, "consumer")).toBeNull();
+    expect(routeForPayload({ event, service_request_id: RID }, null)).toBeNull();
+  });
+
+  it("opens the tracker unfocused without an id", () => {
+    expect(routeForPayload({ event: "service_request_rejected" }, "provider")).toBe(
+      "/provider/service-requests",
+    );
   });
 });
 
@@ -279,6 +310,17 @@ describe("every target is a real route", () => {
     expect(fullPaths.has("/service-alerts")).toBe(true);
   });
 
+  it("includes the service request target (SVC-439)", async () => {
+    const source = (await import("@/routeTree.gen?raw")).default as unknown as string;
+    const fullPaths = new Set([...source.matchAll(/fullPath: '([^']+)'/g)].map((m) => m[1]));
+    const target = routeForPayload(
+      { event: "service_request_approved", service_request_id: "r" },
+      "provider",
+    );
+    expect(target?.split("?")[0]).toBe("/provider/service-requests");
+    expect(fullPaths.has("/provider/service-requests")).toBe(true);
+  });
+
   it("includes variant_added's target (SVC-487)", async () => {
     const source = (await import("@/routeTree.gen?raw")).default as unknown as string;
     const fullPaths = new Set([...source.matchAll(/fullPath: '([^']+)'/g)].map((m) => m[1]));
@@ -329,6 +371,29 @@ describe("web push (PWA)", () => {
       service_id: SID,
       count: "1",
       variant_id: undefined,
+      service_request_id: undefined,
+    });
+  });
+
+  // FAILURE CAUGHT (SVC-508): the web push tap for a resolved request lands on
+  // the tracker unfocused, because the service worker's link (or readPushLink)
+  // drops service_request_id. The Android tap carries it natively; this is the
+  // PWA path, which can't be tapped on the device pass.
+  it("opens the tracker focused on the request from a service_request link, after a refresh", () => {
+    const RID = "5e508000-0000-0000-0000-000000000000";
+    const search = `?${PUSH_EVENT_PARAM}=service_request_rejected&${PUSH_SERVICE_REQUEST_PARAM}=${RID}`;
+    expect(readPushLink(search)?.service_request_id).toBe(RID);
+
+    window.history.replaceState(null, "", `/${search}`);
+    auth.user = { role: "provider" };
+    const client = new QueryClient();
+    renderHook(() => useNotificationRouter(), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({
+      to: `/provider/service-requests?focus=${RID}`,
+      replace: true,
     });
   });
 
@@ -361,6 +426,7 @@ describe("web push (PWA)", () => {
       service_id: SID,
       count: undefined,
       variant_id: VID,
+      service_request_id: undefined,
     });
 
     window.history.replaceState(null, "", `/${search}`);
@@ -422,6 +488,7 @@ describe("web push (PWA)", () => {
     expect(sw).toContain(`params.set("${PUSH_SERVICE_PARAM}", data.service_id)`);
     expect(sw).toContain(`params.set("${PUSH_COUNT_PARAM}", data.count)`);
     expect(sw).toContain(`params.set("${PUSH_VARIANT_PARAM}", data.variant_id)`);
+    expect(sw).toContain(`params.set("${PUSH_SERVICE_REQUEST_PARAM}", data.service_request_id)`);
     // The role-blind route it used to build for everyone (its comments may
     // still name it, so match the template literal, not the words).
     expect(sw).not.toContain("`/tracking/");

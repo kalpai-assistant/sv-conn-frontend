@@ -488,10 +488,15 @@ export function AuthFlow({
                 autoComplete="one-time-code"
                 inputMode="numeric"
                 autoFocus
+                // Sizing only: six fixed 48px boxes + gaps (348px) overflowed
+                // a 360px phone's card. The boxes now share the width, up to
+                // 48px each, so they fit down to 320px and look unchanged on
+                // wider screens.
+                containerClassName="w-full justify-center"
               >
-                <InputOTPGroup className="gap-3">
+                <InputOTPGroup data-testid="otp-boxes" className="w-full justify-center gap-2">
                   {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <InputOTPSlot key={i} index={i} />
+                    <InputOTPSlot key={i} index={i} className="w-auto min-w-0 max-w-12 flex-1" />
                   ))}
                 </InputOTPGroup>
               </InputOTP>

@@ -98,6 +98,14 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/hooks/useLockBodyScroll", () => ({ useLockBodyScroll: vi.fn() }));
 vi.mock("@/lib/back-interceptor", () => ({ pushBackInterceptor: () => () => {} }));
 vi.mock("@/components/service/ServiceBanner", () => ({ ServiceBanner: () => null }));
+// The related lists' cards open other sheets (their own context); only which
+// services a list shows matters here.
+vi.mock("@/components/ServiceCard", () => ({
+  ServiceCard: ({ service }: { service: Service }) => <div>{service.name}</div>,
+}));
+vi.mock("@/components/home/ServiceCardCompact", () => ({
+  ServiceCardCompact: ({ service }: { service: Service }) => <div>{service.name}</div>,
+}));
 vi.mock("framer-motion", () => ({
   motion: {
     // Strip the gesture/animation props so they don't land on a DOM node.
@@ -208,6 +216,29 @@ describe("section-level empty-state hiding", () => {
     fromPrices = [{ service_id: SERVICE.id, from_price: null, served: false }];
     renderSheet();
     expect(screen.getByText("Coming soon")).toBeInTheDocument();
+    fromPrices = undefined;
+  });
+
+  // FAILURE CAUGHT (SVC-508): the sheet's related lists still advertising a
+  // service no SP covers at the address (Vipul: browse shows only what's
+  // available), or hiding it before the availability data is in.
+  it("leaves a coming-soon service out of the related lists, but only with data", () => {
+    const entry = { id: RELATED.id, name: RELATED.name, price: RELATED.price, sortOrder: 1 };
+    detail = withDetail({ related: { hook: [entry], upsell: [], related: [entry] } });
+
+    fromPrices = undefined;
+    const { unmount } = renderSheet();
+    expect(screen.getByRole("heading", { name: "You might also like" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "More like this" })).toBeInTheDocument();
+    unmount();
+
+    fromPrices = [
+      { service_id: SERVICE.id, from_price: 4500, served: true },
+      { service_id: RELATED.id, from_price: null, served: false },
+    ];
+    renderSheet();
+    expect(screen.queryByRole("heading", { name: "You might also like" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "More like this" })).toBeNull();
     fromPrices = undefined;
   });
 

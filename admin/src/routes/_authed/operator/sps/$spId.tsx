@@ -52,6 +52,8 @@ import {
   type TeamPro,
 } from "@/lib/teams";
 import { useApiGet } from "@/lib/use-api-get";
+import { SpBanLine } from "@/components/service-requests/SpBanLine";
+import { canReviewServiceRequests } from "@/lib/service-requests";
 
 export const Route = createFileRoute("/_authed/operator/sps/$spId")({
   component: SpPage,
@@ -114,6 +116,15 @@ function SpView({ spId }: { spId: string }) {
         <ErrorState message="Couldn't load this service provider." onRetry={detail.retry} />
       )}
       {sp && <Header sp={sp} />}
+      {sp?.active_ban && (
+        <SpBanLine
+          ban={sp.active_ban}
+          spUserId={spId}
+          spName={sp.name?.trim() || sp.business_name?.trim() || sp.phone}
+          canClear={canReviewServiceRequests(admin.role)}
+          onChanged={detail.refresh}
+        />
+      )}
 
       {notice && (
         <Alert

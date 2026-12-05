@@ -1,11 +1,14 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useQuery,
   useMutation,
   useQueryClient,
+  type QueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDuration } from "@/lib/duration";
 import type { components } from "@/types/api";
 
@@ -1913,9 +1916,14 @@ export const useUpdateLanguages = () => {
 // "I am accepting jobs", not "the app is open", so it must never be driven by
 // mount, focus, foreground or background. Auto-offline-on-background would be
 // actively broken here: the app is backgrounded exactly when a push arrives.
+//
+// Keyed (SVC-508 item 10) so `useSpWorkStatus` can read a write in flight from
+// any caller, LogoutButton included, through `useMutationState`.
+export const SP_ONLINE_MUTATION_KEY = ["setOnlineStatus"] as const;
 export const useSetOnlineStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SP_ONLINE_MUTATION_KEY,
     mutationFn: (is_online: boolean) =>
       apiFetch<ProviderProfile>("/providers/me/status", {
         method: "PATCH",
@@ -2188,5 +2196,155 @@ export const useProviderPayouts = (enabled = true) => {
     queryKey: ["payouts", "list"],
     queryFn: () => apiFetch<API_ProviderPayoutList>("/providers/me/payouts"),
     enabled,
+  });
+};
+
+// --- Service requests: an SP proposes a new catalog service (SVC-438) ---
+
+export type API_ServiceRequestSubmit = Schema<"ServiceRequestSubmit">;
+export type API_SpServiceRequest = Schema<"SpServiceRequestResponse">;
+export type API_ServiceRequestSummary = Schema<"ServiceRequestSummary">;
+export type API_SimilarityHit = Schema<"SimilarityHitResponse">;
+
+export const SERVICE_REQUEST_SUMMARY_KEY = ["serviceRequestSummary"] as const;
+
+// GET /providers/me/service-requests/summary → pending count, the limit (5)
+// and an active ban's end, for the request form's states; plus (SVC-439) the
+// resolved requests the SP hasn't seen, for the badge. `enabled` is for the
+// avatar, which renders before the role is known; it defaults to on.
+export const useServiceRequestSummary = ({ enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: SERVICE_REQUEST_SUMMARY_KEY,
+    queryFn: () => apiFetch<API_ServiceRequestSummary>("/providers/me/service-requests/summary"),
+    enabled,
+  });
+
+// --- The SP's request tracker (SVC-439) ---
+
+export type API_SpServiceRequestListItem = Schema<"SpServiceRequestListItem">;
+export type API_ServiceRequestAdoptResponse = Schema<"ServiceRequestAdoptResponse">;
+
+export const SERVICE_REQUESTS_KEY = ["serviceRequests"] as const;
+
+/** What a resolution (or the tracker's own actions) makes stale: the rows and the badge. */
+export const refreshServiceRequests = (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: SERVICE_REQUESTS_KEY });
+  void queryClient.invalidateQueries({ queryKey: SERVICE_REQUEST_SUMMARY_KEY });
+};
+
+// GET /providers/me/service-requests → the SP's requests, newest first, with
+// `archived` already worked out by the backend.
+export const useServiceRequests = () =>
+  useQuery({
+    queryKey: SERVICE_REQUESTS_KEY,
+    queryFn: () => apiFetch<API_SpServiceRequestListItem[]>("/providers/me/service-requests"),
+  });
+
+// POST /providers/me/service-requests/seen when the tracker opens. The badge
+// drops to 0 at once, then the summary is refetched to be sure.
+export const useMarkServiceRequestsSeen = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<{ unseen_resolved_count: number }>("/providers/me/service-requests/seen", {
+        method: "POST",
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData<API_ServiceRequestSummary>(SERVICE_REQUEST_SUMMARY_KEY, (old) =>
+        old ? { ...old, unseen_resolved_count: data.unseen_resolved_count } : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: SERVICE_REQUEST_SUMMARY_KEY });
+    },
+  });
+};
+
+// POST /providers/me/service-requests/{id}/dismiss. 409 while PENDING (the
+// tracker never offers it then).
+export const useDismissServiceRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<API_SpServiceRequestListItem>(`/providers/me/service-requests/${id}/dismiss`, {
+        method: "POST",
+      }),
+    onSettled: () => refreshServiceRequests(queryClient),
+  });
+};
+
+// POST /providers/me/service-requests/{id}/adopt-recommendation → the service
+// now in the SP's services (no price yet; KYC not needed). 409 / 422 reach the
+// caller as ApiError. The service list and Prices gain it.
+export const useAdoptRecommendation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<API_ServiceRequestAdoptResponse>(
+        `/providers/me/service-requests/${id}/adopt-recommendation`,
+        { method: "POST" },
+      ),
+    // Runs before the caller's onSuccess, which opens /provider/profile?pricing=.
+    // ServicesPicker's deep-open reads ["providerServices"] once on mount; a warm
+    // cache without the new service would make it skip Prices and clear the
+    // param before the refetch lands. An empty (never fetched) cache is left
+    // alone: the profile fetches it fresh.
+    onSuccess: ({ service_id }) => {
+      queryClient.setQueryData<string[]>(["providerServices"], (old) =>
+        old && !old.includes(service_id) ? [...old, service_id] : old,
+      );
+    },
+    onSettled: () => {
+      refreshServiceRequests(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ["providerServices"] });
+      void queryClient.invalidateQueries({ queryKey: PROVIDER_PRICING_KEY });
+    },
+  });
+};
+
+// POST /providers/me/service-requests. Errors reach the caller as ApiError,
+// told apart by status + `code`: 423 SP_REQUEST_BANNED (details.banned_until),
+// 429 REQUEST_QUOTA_EXCEEDED vs a code-less 429 (rate limit), 422
+// SERVICE_REQUEST_INVALID (details.field) or FastAPI's own 422, and 409
+// SERVICE_REQUEST_LIKELY_DUPLICATE (details.hits).
+export const useSubmitServiceRequest = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: API_ServiceRequestSubmit) =>
+      apiFetch<API_SpServiceRequest>("/providers/me/service-requests", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SERVICE_REQUEST_SUMMARY_KEY }),
+  });
+};
+
+/** Below this the backend returns [] without a query, so neither do we. */
+export const SIMILARITY_MIN_NAME = 3;
+export const SIMILARITY_DEBOUNCE_MS = 300;
+
+// POST /catalog/similarity while the SP types: one call once the name and
+// description have been still for 300 ms, none for a name under 3 characters.
+// Suggestions are advice, so a failure (incl. the 30/min limit) just shows none.
+export const useCatalogSimilarity = (input: {
+  name: string;
+  description: string;
+  categoryId: string | null;
+}) => {
+  const name = useDebouncedValue(input.name.trim(), SIMILARITY_DEBOUNCE_MS);
+  const description = useDebouncedValue(input.description.trim(), SIMILARITY_DEBOUNCE_MS);
+  return useQuery({
+    queryKey: ["catalogSimilarity", input.categoryId, name, description],
+    queryFn: () =>
+      apiFetch<API_SimilarityHit[]>("/catalog/similarity", {
+        method: "POST",
+        body: JSON.stringify({
+          proposed_name: name,
+          proposed_description: description,
+          category_id: input.categoryId,
+        }),
+      }),
+    enabled: name.length >= SIMILARITY_MIN_NAME,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 60_000,
   });
 };

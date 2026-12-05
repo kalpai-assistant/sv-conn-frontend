@@ -13,16 +13,21 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { signOut, type AdminRole, type AdminUser } from "@/lib/auth";
 import { KYC_PENDING_COUNT_PATH } from "@/lib/kyc";
 import { KycBadgeProvider } from "@/lib/kyc-badge";
-import { sectionsFor } from "@/lib/nav";
+import { sectionsFor, type NavItem } from "@/lib/nav";
+import { SERVICE_REQUESTS_PENDING_COUNT_PATH } from "@/lib/service-requests";
+import { ServiceRequestsBadgeProvider } from "@/lib/service-requests-badge";
 import { useApiGet } from "@/lib/use-api-get";
+
+/** Pending counts by screen. A screen that's missing or at 0 shows no badge. */
+type NavBadges = Partial<Record<NavItem["to"], number>>;
 
 function SidebarNav({
   role,
-  kycPending,
+  badges,
   onNavigate,
 }: {
   role: AdminRole;
-  kycPending: number;
+  badges: NavBadges;
   onNavigate?: () => void;
 }) {
   return (
@@ -34,7 +39,7 @@ function SidebarNav({
           </h2>
           <ul className="space-y-1">
             {section.items.map((item) => {
-              const pending = item.to === "/operator/kyc" ? kycPending : 0;
+              const pending = badges[item.to] ?? 0;
               return (
                 <li key={item.to}>
                   <Link
@@ -71,10 +76,15 @@ export function AdminShell({ admin, children }: { admin: AdminUser; children: Re
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  // All 3 roles can read this. It hides at 0 and on an error, and the queue page
-  // is what says a load failed.
+  // All 3 roles can read both counts. A badge hides at 0 and on an error, and the
+  // queue page is what says a load failed.
   const kycCount = useApiGet<{ count: number }>(KYC_PENDING_COUNT_PATH);
-  const kycPending = kycCount.status === "ready" ? kycCount.data.count : 0;
+  const serviceRequestCount = useApiGet<{ count: number }>(SERVICE_REQUESTS_PENDING_COUNT_PATH);
+  const badges: NavBadges = {
+    "/operator/kyc": kycCount.status === "ready" ? kycCount.data.count : 0,
+    "/operator/service-requests":
+      serviceRequestCount.status === "ready" ? serviceRequestCount.data.count : 0,
+  };
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -97,11 +107,7 @@ export function AdminShell({ admin, children }: { admin: AdminUser; children: Re
           </SheetTrigger>
           <SheetContent side="left" className="w-64 overflow-y-auto">
             <SheetTitle className="mb-6">EazyServ Admin</SheetTitle>
-            <SidebarNav
-              role={admin.role}
-              kycPending={kycPending}
-              onNavigate={() => setMenuOpen(false)}
-            />
+            <SidebarNav role={admin.role} badges={badges} onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
         <Link to="/" className="shrink-0 font-semibold text-primary">
@@ -123,10 +129,14 @@ export function AdminShell({ admin, children }: { admin: AdminUser; children: Re
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-60 shrink-0 overflow-y-auto border-r bg-sidebar p-4 md:block">
-          <SidebarNav role={admin.role} kycPending={kycPending} />
+          <SidebarNav role={admin.role} badges={badges} />
         </aside>
         <main className="min-w-0 flex-1 p-4 md:p-8">
-          <KycBadgeProvider value={kycCount.refresh}>{children}</KycBadgeProvider>
+          <KycBadgeProvider value={kycCount.refresh}>
+            <ServiceRequestsBadgeProvider value={serviceRequestCount.refresh}>
+              {children}
+            </ServiceRequestsBadgeProvider>
+          </KycBadgeProvider>
         </main>
       </div>
     </div>

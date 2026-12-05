@@ -34,6 +34,8 @@ import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { WorkStatusPill } from "@/components/provider/WorkStatusPill";
+import { useServiceRequestBadge } from "@/hooks/useServiceRequestBadge";
 import { EarningsVsLastPeriod } from "@/components/provider/EarningsVsLastPeriod";
 import { EarningsWindow, RangeTabs } from "@/components/provider/EarningsWindow";
 import { PayoutSummary } from "@/components/provider/PayoutSummary";
@@ -54,6 +56,7 @@ export const Route = createFileRoute("/provider/earnings")({
 function ProviderEarningsPage() {
   // Only for the header avatar's initials.
   const { user } = useAuth();
+  const requestBadge = useServiceRequestBadge();
   const { t, lang } = useT("provider");
   const [range, setRange] = useState<EarningsRange>("week");
 
@@ -73,7 +76,16 @@ function ProviderEarningsPage() {
         <h1 className="text-lg font-semibold text-foreground">{t("earnings.title")}</h1>
         {/* Present even here: Profile left the tab bar, so an absent avatar
             would strand a provider who landed on this tab. */}
-        <AccountAvatar to="/provider/profile" name={user?.name} />
+        {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}
+        <div className="flex items-center gap-2">
+          <WorkStatusPill />
+          <AccountAvatar
+            to="/provider/profile"
+            name={user?.name}
+            badgeCount={requestBadge.count}
+            badgeLabel={requestBadge.label}
+          />
+        </div>
       </div>
 
       {/* ---- Lifetime hero -------------------------------------------------

@@ -7,20 +7,28 @@ import {
   formatDay,
   formatDuration,
   formatMonth,
+  formatNOfN,
   formatPct,
+  formatResolutionTime,
+  formatSignedCount,
   gapShadePct,
   isOverviewEmpty,
   isSupplyEmpty,
+  resolutionAxis,
   retentionShadePct,
+  serviceRequestsPath,
   toAcceptSeries,
+  toCategoryBars,
   toChurnSeries,
   toDailySeries,
   toGapMatrix,
   toGmvTiles,
+  toRequestWeekSeries,
   toWeeklySeries,
   validateAnalyticsSearch,
   type BookingsDay,
   type OverviewResponse,
+  type RequestWeekPoint,
   type SupplyResponse,
 } from "@/lib/analytics";
 
@@ -265,5 +273,132 @@ describe("validateAnalyticsSearch", () => {
     expect(validateAnalyticsSearch({ weeks: 12 })).toEqual({});
     expect(validateAnalyticsSearch({ weeks: 7 })).toEqual({});
     expect(validateAnalyticsSearch({})).toEqual({});
+  });
+});
+
+// --- Service requests (SVC-443) --------------------------------------------------
+
+describe("service request metrics", () => {
+  it("asks for the service requests path with the page's weeks", () => {
+    // Fails if: the section calls another endpoint or drops ?weeks=, so the range selector does nothing.
+    expect(serviceRequestsPath(26)).toBe("/admin/analytics/service-requests?weeks=26");
+  });
+
+  it.each([
+    [37, "37.0 h"],
+    [184.25, "184.3 h"],
+    [1, "1.0 h"],
+    [0.2, "12 min"],
+    [0.04, "2 min"],
+    [0, "0 min"],
+    // 59.6 min rounds to 60: say "1.0 h", never "60 min".
+    [0.9934, "1.0 h"],
+    [null, "N/A"],
+    [undefined, "N/A"],
+    [Number.NaN, "N/A"],
+    [-1, "N/A"],
+  ])("a resolution time of %s hours reads %s", (hours, text) => {
+    // Fails if (SVC-508): a fast queue reads "0.2 h" / "0.0 h" instead of
+    // minutes, the min/h switch is off at the boundary, raw floats show, or a
+    // null (no resolutions) is drawn as 0.
+    expect(formatResolutionTime(hours)).toBe(text);
+  });
+
+  const week = (p50: number | null, p90: number | null): RequestWeekPoint => ({
+    weekStart: "2026-11-30",
+    label: "30 Nov",
+    created: 1,
+    approved: 1,
+    rejectedWithReason: 0,
+    rejectedWithRecommendation: 0,
+    resolved: 1,
+    approvalRate: 1,
+    p50,
+    p90,
+  });
+
+  it("plots minutes under 1 h, with distinct tick labels", () => {
+    // Fails if (SVC-508): the axis repeats "0.1 h" (Recharts' own ticks on a
+    // tiny hours range), or stays in hours for a queue resolved in minutes.
+    const axis = resolutionAxis([week(0.1, 0.35), week(null, null)]);
+    expect(axis.unit).toBe("min");
+    expect(axis.series.map((w) => w.p90)).toEqual([21, null]);
+    const labels = axis.ticks.map(axis.format);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels[0]).toBe("0 min");
+    expect(axis.ticks[axis.ticks.length - 1]).toBeGreaterThanOrEqual(21);
+    expect(axis.ticks.length).toBeLessThanOrEqual(6);
+  });
+
+  it("plots hours from 1 h, with distinct tick labels covering the max", () => {
+    // Fails if: a slow week is cut off the top, or labels repeat at any size.
+    for (const max of [1.2, 3, 26, 300]) {
+      const axis = resolutionAxis([week(max / 2, max)]);
+      expect(axis.unit).toBe("h");
+      const labels = axis.ticks.map(axis.format);
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(axis.ticks[axis.ticks.length - 1]).toBeGreaterThanOrEqual(max);
+      expect(axis.ticks.length).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it("writes counts as n of N and a signed change", () => {
+    // Fails if: the detail reads "2/3", a drop loses its sign, or no change shows "+0".
+    expect(formatNOfN(2, 3)).toBe("2 of 3");
+    expect(formatSignedCount(3)).toBe("+3");
+    expect(formatSignedCount(-2)).toBe("−2");
+    expect(formatSignedCount(0)).toBe("0");
+  });
+
+  it("maps every weekly count to its chart key and keeps nulls", () => {
+    // Fails if: the stacked bar reads a rejection count from the wrong field, the
+    // tooltip loses the approval rate, or null hours become 0 (a fake point).
+    const [point] = toRequestWeekSeries([
+      {
+        week_start: "2026-11-09",
+        created: 4,
+        resolved: 6,
+        approved: 3,
+        rejected_with_reason: 2,
+        rejected_with_recommendation: 1,
+        approval_rate: 0.5,
+        p50_hours: null,
+        p90_hours: 30.5,
+        submitted: 4,
+        with_hits: 1,
+        hit_rate: 0.25,
+      },
+    ]);
+    expect(point).toEqual({
+      weekStart: "2026-11-09",
+      label: "9 Nov",
+      created: 4,
+      approved: 3,
+      rejectedWithReason: 2,
+      rejectedWithRecommendation: 1,
+      resolved: 6,
+      approvalRate: 0.5,
+      p50: null,
+      p90: 30.5,
+    });
+  });
+
+  it("labels a category with its tile, and a tile by its name alone", () => {
+    // Fails if: a level-1 category reads "Painting · null".
+    expect(
+      toCategoryBars([
+        { category_id: "c1", name: "Deep cleaning", parent_name: "Cleaning", count: 3 },
+        { category_id: "c2", name: "Painting", parent_name: null, count: 1 },
+      ]).map((c) => c.label),
+    ).toEqual(["Deep cleaning · Cleaning", "Painting"]);
+  });
+
+  it("drops the parent when it repeats the category's name", () => {
+    // Fails if (SVC-508): a category named like its tile reads "Cleaning · Cleaning".
+    expect(
+      toCategoryBars([
+        { category_id: "c1", name: "Cleaning", parent_name: "cleaning ", count: 2 },
+      ]).map((c) => c.label),
+    ).toEqual(["Cleaning"]);
   });
 });

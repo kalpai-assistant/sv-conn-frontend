@@ -7,6 +7,8 @@ import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { ServiceCardSkeleton } from "@/components/skeletons/ServiceCardSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCategories, useServices } from "@/hooks/useApi";
+import { useAvailableServices } from "@/hooks/useTileState";
+import { CATEGORY_NONE_NEARBY_TEXT, categoryNoneNearbyTitle } from "@/lib/tile-price-state";
 import { ServiceCard } from "@/components/ServiceCard";
 import type { Category } from "@/lib/mock-data";
 import { categoryIcon, categoryColor } from "@/lib/category-icons";
@@ -155,8 +157,10 @@ function CategoryPage() {
  * mounted at the parent level would fire on the L1-redirect branch and
  * waste a query.
  */
-function ServicesUnderCategory({ category }: { category: Category }) {
+export function ServicesUnderCategory({ category }: { category: Category }) {
   const { data: services, isLoading, isError, refetch } = useServices(category.id);
+  // SVC-508: only what's available at the customer's address; all without data.
+  const available = useAvailableServices(services);
 
   return (
     <div className="flex flex-col gap-3 px-4 pt-4">
@@ -171,8 +175,14 @@ function ServicesUnderCategory({ category }: { category: Category }) {
         // Ahead of the empty branch: a failed /services request would
         // otherwise read as "this category has nothing in it".
         <ErrorState message="Couldn't load these services." onRetry={refetch} />
-      ) : services && services.length > 0 ? (
-        services.map((s) => <ServiceCard key={s.id} service={s} />)
+      ) : available.services.length > 0 ? (
+        available.services.map((s) => <ServiceCard key={s.id} service={s} />)
+      ) : available.hiding && services && services.length > 0 ? (
+        <EmptyState
+          icon={<PackageOpen aria-hidden="true" className="size-8" />}
+          title={categoryNoneNearbyTitle(category.name)}
+          description={CATEGORY_NONE_NEARBY_TEXT}
+        />
       ) : (
         <EmptyState
           icon={<PackageOpen aria-hidden="true" className="size-8" />}

@@ -13,6 +13,9 @@
  * Capped rather than showing the whole catalogue: 363 services exist, and an
  * unbounded rail is a worse version of search.
  *
+ * SVC-508: services no SP covers at the customer's address (Coming soon) are
+ * left out; see useAvailableServices.
+ *
  * Title is "Most booked in Pune" rather than a specific booking count so
  * we're not shipping a number we can't verify — see the social-proof rule in
  * docs/WIREFRAMES.md.
@@ -24,6 +27,8 @@ import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { ServiceCardCompactSkeleton } from "@/components/skeletons/ServiceCardCompactSkeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
+import { useAvailableServices } from "@/hooks/useTileState";
+import { POPULAR_NONE_NEARBY_TEXT, POPULAR_NONE_NEARBY_TITLE } from "@/lib/tile-price-state";
 
 /** How many services the rail shows before the user has to search instead. */
 const RAIL_LIMIT = 8;
@@ -34,7 +39,10 @@ export function PopularSection() {
   // so this reads the same query rather than issuing a second request.
   const { data: categories } = useCategories();
 
-  const railServices = services?.slice(0, RAIL_LIMIT) ?? [];
+  // SVC-508: only what's available at the customer's address, filtered before
+  // the cap so the rail still fills. Everything while there's no data.
+  const available = useAvailableServices(services);
+  const railServices = available.services.slice(0, RAIL_LIMIT);
 
   return (
     <section className="pb-6">
@@ -69,6 +77,12 @@ export function PopularSection() {
           })}
           <div className="w-4 shrink-0" aria-hidden />
         </div>
+      ) : available.hiding && (services?.length ?? 0) > 0 ? (
+        <EmptyState
+          icon={<PackageOpen aria-hidden="true" className="size-8" />}
+          title={POPULAR_NONE_NEARBY_TITLE}
+          description={POPULAR_NONE_NEARBY_TEXT}
+        />
       ) : (
         <EmptyState
           icon={<PackageOpen aria-hidden="true" className="size-8" />}

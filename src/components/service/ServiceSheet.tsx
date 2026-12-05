@@ -39,7 +39,7 @@ import { Badge } from "@/components/ui/badge";
 import { ServiceSheetSkeleton } from "@/components/skeletons/ServiceSheetSkeleton";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import { useDragDismiss } from "@/hooks/useDragDismiss";
-import { useTileState } from "@/hooks/useTileState";
+import { useAvailableServices, useTileState } from "@/hooks/useTileState";
 import { defaultVariantId } from "@/lib/tile-price-state";
 import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { useCategories, useServices, useServiceDetail } from "@/hooks/useApi";
@@ -422,12 +422,14 @@ function RelatedRail({
   services: Service[];
   categories: ReturnType<typeof useCategories>["data"];
 }) {
-  if (services.length === 0) return null;
+  // SVC-508: only what's available at the customer's address.
+  const { services: shown } = useAvailableServices(services);
+  if (shown.length === 0) return null;
   return (
     <section className="pt-5">
       <h4 className="px-4 pb-3 text-base font-semibold text-foreground">{title}</h4>
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pl-4 scrollbar-none">
-        {services.map((s) => {
+        {shown.map((s) => {
           const cat = categories?.find((c) => c.id === s.categoryId);
           return (
             <ServiceCardCompact
@@ -452,12 +454,14 @@ function RelatedRail({
  *  bespoke list card, so a service on this list looks identical to a service
  *  on its category page. */
 function RelatedList({ title, services }: { title: string; services: Service[] }) {
-  if (services.length === 0) return null;
+  // SVC-508: only what's available at the customer's address.
+  const { services: shown } = useAvailableServices(services);
+  if (shown.length === 0) return null;
   return (
     <section className="pt-5">
       <h4 className="px-4 pb-3 text-base font-semibold text-foreground">{title}</h4>
       <div className="flex flex-col gap-3 px-4">
-        {services.map((s) => (
+        {shown.map((s) => (
           <ServiceCard key={s.id} service={s} />
         ))}
       </div>

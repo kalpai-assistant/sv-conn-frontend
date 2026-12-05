@@ -24,7 +24,10 @@ import { useServiceSheet } from "@/lib/service-sheet-context";
 import { TilePrice } from "@/components/TilePrice";
 import { NotifyMeButton } from "@/components/NotifyMeButton";
 import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
+import { useTileState } from "@/hooks/useTileState";
+import { TILE_UNAVAILABLE_IN_AREA_TEXT } from "@/lib/tile-price-state";
 import { toPlainText } from "@/lib/markdown-text";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 
 const RECENT_KEY = "sc_recent_searches";
 const RECENT_MAX = 5;
@@ -67,6 +70,27 @@ export function SearchSheet({ onClose }: SearchSheetProps) {
   const { data: services, isLoading } = useServices();
   const { openService } = useServiceSheet();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // SVC-508 item 11: Android back closes search instead of reaching the
+  // router underneath, the same as ServiceSheet. Registered once for the
+  // sheet's life, so the stack order holds: anything opened above search
+  // (a Notify me dialog) registers later and claims back first. A result tap
+  // closes search before the service sheet opens (SVC-290), so the two are
+  // never both on the stack. The ref keeps a fresh `onClose` (SearchBar
+  // passes an inline one) without re-registering on every render, which
+  // would move search back to the top.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
 
   // Autofocus after the enter animation finishes — focusing during the
   // motion transition on mobile can throw the keyboard up mid-slide and
@@ -283,6 +307,8 @@ function ResultsList({
  */
 function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => void }) {
   const trackComingSoonTap = useTileComingSoonTap(s);
+  // SVC-508: search keeps every match; one no SP covers here says so plainly.
+  const unavailable = useTileState(s).state.kind === "coming-soon";
   const handleOpen = () => {
     trackComingSoonTap();
     onTap();
@@ -312,13 +338,21 @@ function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => 
           <NotifyMeButton service={s} className="mt-1.5" />
         </div>
         {/* SVC-415: max-w so a wrapped status can't squeeze the name. */}
-        <TilePrice
-          service={s}
-          className="max-w-[7rem] shrink-0 text-right"
-          labelClassName="text-xs text-muted-foreground"
-          priceClassName="text-sm font-semibold text-primary"
-          statusClassName="text-xs font-medium text-muted-foreground"
-        />
+        {unavailable ? (
+          // SVC-508 F2: rounded-md + centred, so the label wrapping to two
+          // lines at phone width stays a tidy tag.
+          <span className="max-w-[7rem] shrink-0 rounded-md bg-secondary px-2 py-0.5 text-center text-xs font-medium text-muted-foreground">
+            {TILE_UNAVAILABLE_IN_AREA_TEXT}
+          </span>
+        ) : (
+          <TilePrice
+            service={s}
+            className="max-w-[7rem] shrink-0 text-right"
+            labelClassName="text-xs text-muted-foreground"
+            priceClassName="text-sm font-semibold text-primary"
+            statusClassName="text-xs font-medium text-muted-foreground"
+          />
+        )}
       </div>
     </li>
   );

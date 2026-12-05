@@ -59,7 +59,15 @@ function teamPro(id: string, spId: string, overrides: Json = {}): Json {
   };
 }
 
-async function mockBackend(page: Page, role: Role) {
+// SVC-508: an SP the spam check banned, as GET /providers/{id} reports it.
+const BAN = { banned_until: "2026-12-30T09:30:00Z", reason: "Spam detection: 10 rejections" };
+
+async function mockBackend(
+  page: Page,
+  role: Role,
+  { bannedSp = null }: { bannedSp?: string | null } = {},
+) {
+  let banned = bannedSp;
   const sps: Record<string, Json> = {
     [SP_A]: spRow(SP_A),
     [SP_B]: spRow(SP_B, {
@@ -141,6 +149,7 @@ async function mockBackend(page: Page, role: Role) {
     );
   const detail = (spId: string) => ({
     ...sps[spId],
+    active_ban: spId === banned ? BAN : null,
     service_area: spId === SP_A ? { lat: 12.97159, lng: 77.594566, radius_km: 5 } : null,
     avg_rating: spId === SP_A ? 4.56 : 0,
     total_completed_jobs: spId === SP_A ? 21 : 0,
@@ -374,6 +383,26 @@ async function mockBackend(page: Page, role: Role) {
         },
       });
     }
+    match = path.match(/^\/service-requests\/sps\/([^/]+)\/clear-ban$/);
+    if (method === "POST" && match) {
+      writes.push({ path, body: {} });
+      if (match[1] !== banned) {
+        return route.fulfill({
+          status: 409,
+          json: { error: true, message: "No active ban", code: "SP_BAN_NOT_ACTIVE" },
+        });
+      }
+      banned = null;
+      return route.fulfill({
+        json: {
+          sp_user_id: match[1],
+          ban_id: "ban-1",
+          ...BAN,
+          cleared_at: "2026-12-03T09:30:00Z",
+          cleared_by: "a1",
+        },
+      });
+    }
     return route.fulfill({ status: 404, json: { detail: `Unmocked ${method} ${path}` } });
   });
 
@@ -529,6 +558,34 @@ for (const colorScheme of ["light", "dark"] as const) {
         region(page, "Overview").getByRole("link", { name: /Sharma Plumbing/ }),
       ).toHaveAttribute("href", `/operator/sps/${SP_A}`);
       await expect(page.getByRole("button", { name: /Reassign|Force remove/ })).toHaveCount(0);
+    });
+
+    // SVC-508 (scope change): the SP page shows the ban too, with Clear ban for
+    // admin and ops, and the page refetches to drop the line.
+    test("an admin clears a banned SP's ban from the SP page", async ({ page }) => {
+      const backend = await mockBackend(page, "admin", { bannedSp: SP_A });
+      await page.goto(`/operator/sps/${SP_A}`);
+
+      const line = page.getByText(/^Banned from service requests until/);
+      await expect(line).toBeVisible();
+      await expect(page.getByText(BAN.reason)).toBeVisible();
+      await page.getByRole("button", { name: "Clear ban" }).click();
+      const dialog = page.getByRole("dialog", { name: /^Clear .+'s ban\?$/ });
+      await dialog.getByRole("button", { name: "Clear ban" }).click();
+
+      await expect(dialog).toHaveCount(0);
+      await expect(line).toHaveCount(0);
+      expect(backend.writes.map((w) => w.path)).toEqual([
+        `/service-requests/sps/${SP_A}/clear-ban`,
+      ]);
+    });
+
+    test("support sees an SP's ban on its page but cannot clear it", async ({ page }) => {
+      const backend = await mockBackend(page, "support", { bannedSp: SP_A });
+      await page.goto(`/operator/sps/${SP_A}`);
+      await expect(page.getByText(/^Banned from service requests until/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Clear ban" })).toHaveCount(0);
+      expect(backend.writes).toHaveLength(0);
     });
 
     test("the Pro directory narrows to one SP from its page, and links each Pro", async ({

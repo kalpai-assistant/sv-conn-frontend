@@ -36,6 +36,15 @@ describe("canOpen", () => {
     },
   );
 
+  // FAILURE CAUGHT: the entry put in a section support can't see, so canOpen (deny by
+  // default) sends support away from a screen they're meant to read.
+  it.each<AdminRole>(["admin", "ops", "support"])(
+    "lets %s open the service request queue (SVC-440)",
+    (role) => {
+      expect(canOpen(role, "/operator/service-requests")).toBe(true);
+    },
+  );
+
   it("still closes the audit log to ops", () => {
     expect(canOpen("ops", "/audit")).toBe(false);
   });

@@ -11,9 +11,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 const earningsSummary = vi.fn();
+const requestBadge = vi.fn(() => ({ count: 0, label: "" }));
 
 vi.mock("@/hooks/useApi", () => ({
   useEarningsSummary: () => earningsSummary(),
+}));
+// SVC-439: the hero's avatar carries the unseen service-request badge. The
+// hook's own wiring is tested in AccountAvatar.badge.test.tsx.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => requestBadge(),
 }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, ...rest }: { children: ReactNode; to: string }) => (
@@ -32,6 +38,8 @@ function Wrap({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   earningsSummary.mockReset();
+  requestBadge.mockReset();
+  requestBadge.mockReturnValue({ count: 0, label: "" });
 });
 
 describe("ProviderHomeHero", () => {
@@ -123,5 +131,28 @@ describe("ProviderHomeHero", () => {
 
     expect(screen.queryByText(/jobs done/)).not.toBeInTheDocument();
     expect(screen.queryByText("Your first job is on its way.")).not.toBeInTheDocument();
+  });
+
+  // FAILURE CAUGHT: a hero redesign drops badgeCount/badgeLabel from the
+  // avatar, so an SP's Home (the screen they see most) never shows that a
+  // service request was resolved (SVC-439).
+  it("badges the avatar with unseen service-request updates", () => {
+    earningsSummary.mockReturnValue({
+      data: { lifetime_payout: 0, completed_count: 0 },
+      isLoading: false,
+      isError: false,
+    });
+    requestBadge.mockReturnValue({ count: 3, label: "Your profile, 3 service request updates" });
+
+    render(
+      <Wrap>
+        <ProviderHomeHero name="Rohan" />
+      </Wrap>,
+    );
+
+    expect(screen.getByTestId("account-avatar-badge")).toHaveTextContent("3");
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      "Your profile, 3 service request updates",
+    );
   });
 });

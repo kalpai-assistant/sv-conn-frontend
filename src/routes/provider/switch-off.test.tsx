@@ -41,10 +41,8 @@ vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
   motion: {
     div: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-    // SVC-491: OnlineToggleCta uses `motion.span` for the glow halo.
     span: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   },
-  // SVC-491: OnlineToggleCta reads `useReducedMotion()` to decide pulse vs static.
   useReducedMotion: () => false,
 }));
 vi.mock("@/components/AccountAvatar", () => ({ AccountAvatar: () => null }));
@@ -66,6 +64,11 @@ vi.mock("@/lib/camera", () => ({
   isNativePlatform: () => false,
   captureNativePhoto: vi.fn(),
   captureLivePhoto: vi.fn(),
+}));
+// SVC-439: the unseen service-request badge has its own tests
+// (AccountAvatar.badge.test.tsx); this file replaces useApi wholesale.
+vi.mock("@/hooks/useServiceRequestBadge", () => ({
+  useServiceRequestBadge: () => ({ count: 0, label: "" }),
 }));
 vi.mock("@/hooks/useApi", () => ({
   useBookings: () => query([]),
@@ -98,6 +101,18 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: mutation,
   useUploadBusinessImage: mutation,
   useSubmitKyc: mutation,
+}));
+// SVC-508 item 10: the status card's state, offline and unverified like the
+// mocked profile. The hook has its own tests (useWorkStatus.test.tsx).
+vi.mock("@/hooks/useWorkStatus", () => ({
+  useSpWorkStatus: () => ({
+    isOnline: false,
+    loaded: true,
+    pending: null,
+    canGoOnline: false,
+    canGoOffline: true,
+    setOnline: vi.fn(),
+  }),
 }));
 vi.mock("@/hooks/useProEarnings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useProEarnings")>()),

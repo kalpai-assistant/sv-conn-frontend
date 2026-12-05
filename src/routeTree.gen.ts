@@ -38,6 +38,8 @@ import { Route as ProviderOnboardingRouteImport } from './routes/provider/onboar
 import { Route as ProviderPayoutRouteImport } from './routes/provider/payout'
 import { Route as ProviderPayoutsRouteImport } from './routes/provider/payouts'
 import { Route as ProviderProfileRouteImport } from './routes/provider/profile'
+import { Route as ProviderRequestServiceRouteImport } from './routes/provider/request-service'
+import { Route as ProviderServiceRequestsRouteImport } from './routes/provider/service-requests'
 import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceId'
 import { Route as TrackingBookingIdRouteImport } from './routes/tracking.$bookingId'
 import { Route as AdminTeamsIndexRouteImport } from './routes/admin.teams.index'
@@ -195,6 +197,16 @@ const ProviderProfileRoute = ProviderProfileRouteImport.update({
   path: '/provider/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProviderRequestServiceRoute = ProviderRequestServiceRouteImport.update({
+  id: '/provider/request-service',
+  path: '/provider/request-service',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProviderServiceRequestsRoute = ProviderServiceRequestsRouteImport.update({
+  id: '/provider/service-requests',
+  path: '/provider/service-requests',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServiceServiceIdRoute = ServiceServiceIdRouteImport.update({
   id: '/service/$serviceId',
   path: '/service/$serviceId',
@@ -281,6 +293,8 @@ export interface FileRoutesByFullPath {
   '/provider/payout': typeof ProviderPayoutRoute
   '/provider/payouts': typeof ProviderPayoutsRoute
   '/provider/profile': typeof ProviderProfileRoute
+  '/provider/request-service': typeof ProviderRequestServiceRoute
+  '/provider/service-requests': typeof ProviderServiceRequestsRoute
   '/service/$serviceId': typeof ServiceServiceIdRoute
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro/': typeof ProIndexRoute
@@ -323,6 +337,8 @@ export interface FileRoutesByTo {
   '/provider/payout': typeof ProviderPayoutRoute
   '/provider/payouts': typeof ProviderPayoutsRoute
   '/provider/profile': typeof ProviderProfileRoute
+  '/provider/request-service': typeof ProviderRequestServiceRoute
+  '/provider/service-requests': typeof ProviderServiceRequestsRoute
   '/service/$serviceId': typeof ServiceServiceIdRoute
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro': typeof ProIndexRoute
@@ -366,6 +382,8 @@ export interface FileRoutesById {
   '/provider/payout': typeof ProviderPayoutRoute
   '/provider/payouts': typeof ProviderPayoutsRoute
   '/provider/profile': typeof ProviderProfileRoute
+  '/provider/request-service': typeof ProviderRequestServiceRoute
+  '/provider/service-requests': typeof ProviderServiceRequestsRoute
   '/service/$serviceId': typeof ServiceServiceIdRoute
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro/': typeof ProIndexRoute
@@ -410,6 +428,8 @@ export interface FileRouteTypes {
     | '/provider/payout'
     | '/provider/payouts'
     | '/provider/profile'
+    | '/provider/request-service'
+    | '/provider/service-requests'
     | '/service/$serviceId'
     | '/tracking/$bookingId'
     | '/pro/'
@@ -452,6 +472,8 @@ export interface FileRouteTypes {
     | '/provider/payout'
     | '/provider/payouts'
     | '/provider/profile'
+    | '/provider/request-service'
+    | '/provider/service-requests'
     | '/service/$serviceId'
     | '/tracking/$bookingId'
     | '/pro'
@@ -494,6 +516,8 @@ export interface FileRouteTypes {
     | '/provider/payout'
     | '/provider/payouts'
     | '/provider/profile'
+    | '/provider/request-service'
+    | '/provider/service-requests'
     | '/service/$serviceId'
     | '/tracking/$bookingId'
     | '/pro/'
@@ -537,6 +561,8 @@ export interface RootRouteChildren {
   ProviderPayoutRoute: typeof ProviderPayoutRoute
   ProviderPayoutsRoute: typeof ProviderPayoutsRoute
   ProviderProfileRoute: typeof ProviderProfileRoute
+  ProviderRequestServiceRoute: typeof ProviderRequestServiceRoute
+  ProviderServiceRequestsRoute: typeof ProviderServiceRequestsRoute
   ServiceServiceIdRoute: typeof ServiceServiceIdRoute
   TrackingBookingIdRoute: typeof TrackingBookingIdRoute
   ProIndexRoute: typeof ProIndexRoute
@@ -757,6 +783,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProviderProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/provider/request-service': {
+      id: '/provider/request-service'
+      path: '/provider/request-service'
+      fullPath: '/provider/request-service'
+      preLoaderRoute: typeof ProviderRequestServiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/provider/service-requests': {
+      id: '/provider/service-requests'
+      path: '/provider/service-requests'
+      fullPath: '/provider/service-requests'
+      preLoaderRoute: typeof ProviderServiceRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/service/$serviceId': {
       id: '/service/$serviceId'
       path: '/service/$serviceId'
@@ -865,6 +905,8 @@ const rootRouteChildren: RootRouteChildren = {
   ProviderPayoutRoute: ProviderPayoutRoute,
   ProviderPayoutsRoute: ProviderPayoutsRoute,
   ProviderProfileRoute: ProviderProfileRoute,
+  ProviderRequestServiceRoute: ProviderRequestServiceRoute,
+  ProviderServiceRequestsRoute: ProviderServiceRequestsRoute,
   ServiceServiceIdRoute: ServiceServiceIdRoute,
   TrackingBookingIdRoute: TrackingBookingIdRoute,
   ProIndexRoute: ProIndexRoute,
