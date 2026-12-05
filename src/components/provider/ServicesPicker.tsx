@@ -102,6 +102,7 @@ export function ServicesPicker({
   const {
     data: services,
     isLoading: servicesLoading,
+    isFetching: servicesFetching,
     isError: servicesError,
     refetch: refetchServices,
   } = useServices();
@@ -114,6 +115,7 @@ export function ServicesPicker({
   const {
     data: subscribedIds = [],
     isLoading: subsLoading,
+    isFetching: subsFetching,
     isError: subsError,
     refetch: refetchSubs,
   } = useProviderServices();
@@ -246,8 +248,13 @@ export function ServicesPicker({
       return;
     }
     if (handledPricingFor.current === openPricingFor || loading) return;
-    handledPricingFor.current = openPricingFor;
     const service = hasError ? undefined : services?.find((s) => s.id === openPricingFor);
+    // SVC-516: a warm cache can predate the service (just approved) or its
+    // subscription while a background refetch runs. Wait for that refetch
+    // before deciding, or the first "Set your price" tap is lost.
+    const found = service !== undefined && subscribed.has(service.id);
+    if (!hasError && !found && (servicesFetching || subsFetching)) return;
+    handledPricingFor.current = openPricingFor;
     if (service && subscribed.has(service.id) && !locked) {
       setQuery("");
       setOpenCategoryId(service.categoryId);
@@ -258,7 +265,16 @@ export function ServicesPicker({
     // setOpen and onPricingHandled are new each render; the ref makes this
     // one-shot, so they can't re-run it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openPricingFor, loading, hasError, services, subscribed, locked]);
+  }, [
+    openPricingFor,
+    loading,
+    hasError,
+    services,
+    subscribed,
+    locked,
+    servicesFetching,
+    subsFetching,
+  ]);
 
   // Scrolled once the prices have settled, so it lands on the rows rather
   // than a skeleton that then grows (or on the error row with its Retry).
