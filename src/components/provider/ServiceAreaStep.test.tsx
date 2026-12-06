@@ -206,7 +206,9 @@ describe("saving", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /continue/i }));
 
-    expect(await screen.findByText(/network down/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText("Couldn't save your service area. Try again."),
+    ).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 });

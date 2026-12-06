@@ -131,6 +131,8 @@ describe("decline copy", () => {
   it("explains each refusal", () => {
     expect(declineErrorMessage(new ApiError(409, "x"))).toMatch(/already on your way/i);
     expect(declineErrorMessage(new ApiError(404, "x"))).toBe("This job is no longer yours.");
-    expect(declineErrorMessage(new TypeError("Failed to fetch"))).toBe("Failed to fetch");
+    expect(declineErrorMessage(new TypeError("Failed to fetch"))).toBe(
+      "Couldn’t decline the job. Please try again.",
+    );
   });
 });

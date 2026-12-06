@@ -120,7 +120,7 @@ describe("any other failure", () => {
     failed(new ApiError(500, "API error: 500 Internal Server Error"));
     render(<Page />);
 
-    expect(screen.getByText("API error: 500 Internal Server Error")).toBeInTheDocument();
+    expect(screen.getByText("Couldn’t load this job.")).toBeInTheDocument();
     expect(screen.queryByText("This job is no longer yours")).toBeNull();
   });
 });

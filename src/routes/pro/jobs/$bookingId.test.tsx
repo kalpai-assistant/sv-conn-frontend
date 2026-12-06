@@ -95,7 +95,7 @@ describe("a job that's no longer this Pro's", () => {
     failed(new ApiError(500, "Internal Server Error"));
     render(<Page />);
 
-    expect(screen.getByText("Internal Server Error")).toBeInTheDocument();
+    expect(screen.getByText("Couldn’t load this job.")).toBeInTheDocument();
     expect(screen.queryByText("This job is no longer yours")).toBeNull();
   });
 });
