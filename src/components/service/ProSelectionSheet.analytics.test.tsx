@@ -6,7 +6,7 @@
  */
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { API_RankedProvider, API_ServiceProvidersResponse } from "@/hooks/useApi";
 import type { Address, Service } from "@/lib/mock-data";
@@ -228,6 +228,10 @@ describe("marketplace.sheet_opened", () => {
     render(sheet());
 
     await screen.findAllByTestId("pro-row");
+    // The rows can paint a tick before the sheet_opened effect lands (the
+    // location resolves asynchronously here, unlike the saved-address tests),
+    // so wait for the event rather than reading it straight after the rows.
+    await waitFor(() => expect(opened()).toHaveLength(1));
     expect(opened()[0][1]).toMatchObject({ user_pincode: null });
   });
 });
