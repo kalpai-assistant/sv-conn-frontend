@@ -13,9 +13,14 @@ import { act, render as rtlRender, screen, waitFor } from "@testing-library/reac
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // SVC-507: the earnings hook reads React Query, which the app always provides.
+// The provider is a `wrapper` so a `rerender` keeps the same client and tree.
 function render(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 }
 import userEvent from "@testing-library/user-event";
 
@@ -26,11 +31,12 @@ const uploadPhoto = vi.fn();
 const updateLanguages = vi.fn();
 const updateUser = vi.fn();
 let profile: Record<string, unknown> | undefined;
+let profileLoading = false;
 
 const mutation = (fn: ReturnType<typeof vi.fn>) => ({ mutateAsync: fn, isPending: false });
 
 vi.mock("@/hooks/useApi", () => ({
-  useProviderProfile: () => ({ data: profile }),
+  useProviderProfile: () => ({ data: profile, isLoading: profileLoading }),
   useUpdateName: () => mutation(updateName),
   useUpdateLanguages: () => mutation(updateLanguages),
   useUploadPhoto: () => mutation(uploadPhoto),
@@ -76,7 +82,18 @@ vi.mock("@/components/provider/PayoutStep", () => ({
     </button>
   ),
 }));
-vi.mock("@/components/provider/ServiceAreaStep", () => ({ ServiceAreaStep: () => null }));
+// SVC-511 O1: the area step records the props of each mount. It seeds its pin
+// from them once, in `useState`, so the props it mounts with are what counts.
+let serviceAreaMounts: Array<Record<string, unknown>> = [];
+vi.mock("@/components/provider/ServiceAreaStep", async () => {
+  const { useState } = await import("react");
+  return {
+    ServiceAreaStep: (props: Record<string, unknown>) => {
+      useState(() => serviceAreaMounts.push(props));
+      return <div data-testid="service-area-mock" />;
+    },
+  };
+});
 // SVC-490: celebration overlay on step 5. Mocked to a stable marker so
 // tests can assert mount-on-step-5 without pulling the real auto-dismiss
 // timer + framer-motion `useReducedMotion` dep into jsdom. SVC-511: it
@@ -119,6 +136,8 @@ beforeEach(() => {
   // further down clear this seed explicitly.
   window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1 }));
   profile = { kyc_status: "pending", business_name: null, business_image_url: null };
+  profileLoading = false;
+  serviceAreaMounts = [];
   for (const fn of [
     updateName,
     updateBusinessName,
@@ -629,5 +648,74 @@ describe("onboarding — arrival celebration copy and latch (SVC-511)", () => {
     render(<Page />);
     expect(screen.queryByTestId("celebration-mock")).not.toBeInTheDocument();
     expect(hapticSuccess).toHaveBeenCalledTimes(1);
+  });
+});
+
+// SVC-511 O1: back from payout, the area step must open on the area the
+// provider already saved, not on the fallback city with Continue disabled.
+describe("onboarding — the area step opens on the saved service area (SVC-511)", () => {
+  const savedArea = {
+    kyc_status: "submitted",
+    service_area_lat: 12.9731,
+    service_area_lng: 77.5951,
+    service_area_radius_km: 7,
+  };
+
+  // FAILURE CAUGHT: onboarding renders ServiceAreaStep with no initial props,
+  // so a provider who goes back from payout sees "showing Bangalore" and a
+  // disabled Continue, and must re-pick an area they already saved (device O1).
+  it("passes the saved centre and radius to the area step", () => {
+    profile = savedArea;
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 4, v: 2 }));
+    render(<Page />);
+
+    expect(serviceAreaMounts).toHaveLength(1);
+    expect(serviceAreaMounts[0]).toMatchObject({
+      initialLat: 12.9731,
+      initialLng: 77.5951,
+      initialRadiusKm: 7,
+    });
+  });
+
+  // FAILURE CAUGHT: the fix inventing a seed (0,0, or the fallback city as a
+  // "saved" centre) for a provider who has none, which the step would accept
+  // as a confirmed pin and let them save without touching the map.
+  it("leaves the step unseeded for a provider with no saved area", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 4, v: 2 }));
+    render(<Page />);
+
+    expect(serviceAreaMounts).toHaveLength(1);
+    expect(serviceAreaMounts[0].initialLat ?? null).toBeNull();
+    expect(serviceAreaMounts[0].initialLng ?? null).toBeNull();
+    expect(serviceAreaMounts[0].initialRadiusKm).toBeUndefined();
+  });
+
+  // FAILURE CAUGHT: the step mounting while the profile is still loading. It
+  // seeds its pin once, so a profile that arrives a moment later is ignored
+  // and the provider gets the unseeded step anyway (a cold start on step 4).
+  it("waits for the profile before mounting the step, then seeds it", () => {
+    profile = undefined;
+    profileLoading = true;
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 4, v: 2 }));
+    const { rerender } = render(<Page />);
+    expect(screen.queryByTestId("service-area-mock")).not.toBeInTheDocument();
+
+    profile = savedArea;
+    profileLoading = false;
+    rerender(<Page />);
+
+    expect(serviceAreaMounts).toHaveLength(1);
+    expect(serviceAreaMounts[0]).toMatchObject({ initialLat: 12.9731, initialLng: 77.5951 });
+  });
+
+  // FAILURE CAUGHT: gating on "profile present" instead of "profile loading",
+  // which strands a provider on a spinner for good when /providers/me fails.
+  it("still shows the step, unseeded, when the profile failed to load", () => {
+    profile = undefined;
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 4, v: 2 }));
+    render(<Page />);
+
+    expect(screen.getByTestId("service-area-mock")).toBeInTheDocument();
+    expect(serviceAreaMounts[0].initialLat ?? null).toBeNull();
   });
 });

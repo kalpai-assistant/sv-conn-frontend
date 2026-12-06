@@ -69,7 +69,7 @@ const NUMBERED_STEPS = 5;
 function ProviderOnboardingPage() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
-  const { data: profile } = useProviderProfile();
+  const { data: profile, isLoading: profileLoading } = useProviderProfile();
   // SVC-376: the language is read from context on every render, so choosing
   // one in the first-run prompt re-renders this wizard in place — same step,
   // same typed fields — rather than remounting it.
@@ -672,12 +672,26 @@ function ProviderOnboardingPage() {
               </div>
             )}
 
-            {step === 4 && (
+            {step === 4 &&
               // SVC-257: service-area capture between KYC and payout. Without
               // a centre set, the PostGIS dispatch treats the provider as
               // invisible and the go-online toggle refuses (SERVICE_AREA_MISSING).
-              <ServiceAreaStep onBack={() => setStep(3)} onDone={() => advanceToStep(5)} />
-            )}
+              // SVC-511: seeded with the saved area, so back from payout opens on
+              // it with Continue enabled. The step reads its seed once, on mount,
+              // so it waits for the profile; a failed load still shows it unseeded.
+              (profileLoading ? (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <ServiceAreaStep
+                  initialLat={profile?.service_area_lat}
+                  initialLng={profile?.service_area_lng}
+                  initialRadiusKm={profile?.service_area_radius_km ?? undefined}
+                  onBack={() => setStep(3)}
+                  onDone={() => advanceToStep(5)}
+                />
+              ))}
 
             {step === 5 && (
               <PayoutStep
