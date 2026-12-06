@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const updateUser = vi.fn();
@@ -12,6 +12,7 @@ vi.mock("@/lib/api", () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args
 vi.mock("sonner", () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }));
 
 import { LanguageSheet } from "./LanguageSheet";
+import { runBackInterceptors } from "@/lib/back-interceptor";
 import {
   getStoredLanguage,
   languageUnsavedFor,
@@ -98,5 +99,24 @@ describe("LanguageSheet", () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(languageUnsavedFor("u1")).toBe(false);
+  });
+
+  // FAILURE CAUGHT (SVC-511): with no interceptor of its own, Android back
+  // passes under the open sheet — on the onboarding wizard it steps the wizard
+  // back behind it; elsewhere it falls through to the router. And one that is
+  // registered while closed would swallow back app-wide where the sheet stays
+  // mounted.
+  it("Android back closes the open sheet, and is left alone while it is closed", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(<LanguageSheet open={false} onOpenChange={onOpenChange} />);
+    expect(runBackInterceptors()).toBe(false);
+
+    rerender(<LanguageSheet open onOpenChange={onOpenChange} />);
+    let handled = false;
+    act(() => {
+      handled = runBackInterceptors();
+    });
+    expect(handled).toBe(true);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

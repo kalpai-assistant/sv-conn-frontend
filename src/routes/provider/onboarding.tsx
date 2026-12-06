@@ -29,6 +29,7 @@ import { formatRupees } from "@/i18n/format";
 import { hapticImpactLight, hapticSuccess } from "@/lib/haptics";
 import { useOnboardingEarnings } from "@/lib/onboarding-earnings";
 import { devicePincode } from "@/lib/device-pincode";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import {
   loadOnboardingDraft,
   saveOnboardingDraft,
@@ -68,7 +69,7 @@ const NUMBERED_STEPS = 5;
 function ProviderOnboardingPage() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
-  const { data: profile } = useProviderProfile();
+  const { data: profile, isLoading: profileLoading } = useProviderProfile();
   // SVC-376: the language is read from context on every render, so choosing
   // one in the first-run prompt re-renders this wizard in place — same step,
   // same typed fields — rather than remounting it.
@@ -138,15 +139,19 @@ function ProviderOnboardingPage() {
   // SVC-490 — celebrate arriving at step 5 (the last step; payout since
   // SVC-507) the first time only. A provider
   // who closes the app mid-flow and reopens on step 5 should not retrigger
-  // the confetti; latch via a ref rather than a state flag so the effect
-  // never fires twice in strict-mode double-invocation either. Pairs with
-  // the stronger Success haptic (triple-buzz on iOS, native vibrate on
-  // Android) so the arrival registers through the pocket, not just visually.
+  // the confetti. SVC-511: the latch lives in the draft (`celebrated`), since
+  // a ref alone dies with the mount and a resume on payout fired it again.
+  // The ref still guards strict-mode double-invocation within one mount.
+  // Pairs with the stronger Success haptic (triple-buzz on iOS, native
+  // vibrate on Android) so the arrival registers through the pocket, not
+  // just visually.
   const [celebrating, setCelebrating] = useState(false);
-  const hasCelebrated = useRef(false);
+  const [celebrated, setCelebrated] = useState(draft.celebrated ?? false);
+  const hasCelebrated = useRef(draft.celebrated ?? false);
   useEffect(() => {
     if (step === 5 && !hasCelebrated.current) {
       hasCelebrated.current = true;
+      setCelebrated(true);
       setCelebrating(true);
       hapticSuccess();
     }
@@ -171,8 +176,10 @@ function ProviderOnboardingPage() {
       businessName,
       servicesDone,
       finishAfterServices,
+      // SVC-511: written once it has played; absent until then.
+      ...(celebrated && { celebrated: true }),
     });
-  }, [step, name, languages, businessName, servicesDone, finishAfterServices]);
+  }, [step, name, languages, businessName, servicesDone, finishAfterServices, celebrated]);
 
   const saving =
     updateName.isPending ||
@@ -269,6 +276,49 @@ function ProviderOnboardingPage() {
       advanceToStep(1);
     }
   };
+
+  // SVC-511: About → the earnings card, from its Back button or Android back.
+  // A provider resumed past the services step has not been located in this
+  // run (`pincode` still undefined), and the card waits on it, so ask now —
+  // the same lookup Continue on services makes, again on a tap.
+  const backToEarnings = () => {
+    setStep(1);
+    setShowEarnings(true);
+    if (pincode === undefined) void devicePincode().then(setPincode);
+  };
+
+  // SVC-511: one screen back, in the order of the in-page Back buttons:
+  // payout → area → KYC → About → earnings card → services. On services and
+  // the welcome screen it is not handled, so the app's own back runs. No
+  // haptic: back is not a commitment (see `advanceToStep`).
+  const goBack = (): boolean => {
+    // Mid-save (About's Continue, KYC's Submit): stay put, or the save's own
+    // advance would land the provider somewhere they did not go back to.
+    if (saving) return true;
+    if (step >= 3) {
+      setStep(step - 1);
+      return true;
+    }
+    if (step === 2) {
+      backToEarnings();
+      return true;
+    }
+    if (step === 1 && showEarnings) {
+      setShowEarnings(false);
+      return true;
+    }
+    return false;
+  };
+
+  // Registered once, on mount, and not keyed on `step`: re-registering on each
+  // step would push the wizard to the top of the interceptor stack (last
+  // registered wins), above a sheet opened earlier — the language sheet — so
+  // back would step the wizard behind it. The ref hands it the current step.
+  const goBackRef = useRef(goBack);
+  useEffect(() => {
+    goBackRef.current = goBack;
+  });
+  useEffect(() => pushBackInterceptor(() => goBackRef.current()), []);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col p-6">
@@ -534,9 +584,25 @@ function ProviderOnboardingPage() {
                   />
                 </div>
 
-                <Button className="w-full" disabled={saving} onClick={handleStep1}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("onboarding.continue")}
-                </Button>
+                {/* SVC-511: Back to the earnings card, then services — the
+                    only way to change the services picked on step 1. */}
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    disabled={saving}
+                    onClick={backToEarnings}
+                  >
+                    {t("onboarding.back")}
+                  </Button>
+                  <Button className="flex-1" disabled={saving} onClick={handleStep1}>
+                    {saving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      t("onboarding.continue")
+                    )}
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -606,12 +672,26 @@ function ProviderOnboardingPage() {
               </div>
             )}
 
-            {step === 4 && (
+            {step === 4 &&
               // SVC-257: service-area capture between KYC and payout. Without
               // a centre set, the PostGIS dispatch treats the provider as
               // invisible and the go-online toggle refuses (SERVICE_AREA_MISSING).
-              <ServiceAreaStep onBack={() => setStep(3)} onDone={() => advanceToStep(5)} />
-            )}
+              // SVC-511: seeded with the saved area, so back from payout opens on
+              // it with Continue enabled. The step reads its seed once, on mount,
+              // so it waits for the profile; a failed load still shows it unseeded.
+              (profileLoading ? (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <ServiceAreaStep
+                  initialLat={profile?.service_area_lat}
+                  initialLng={profile?.service_area_lng}
+                  initialRadiusKm={profile?.service_area_radius_km ?? undefined}
+                  onBack={() => setStep(3)}
+                  onDone={() => advanceToStep(5)}
+                />
+              ))}
 
             {step === 5 && (
               <PayoutStep
@@ -628,8 +708,15 @@ function ProviderOnboardingPage() {
           SVC-390's Celebration auto-dismisses after 1.5s and honours
           reduced-motion (drops confetti, keeps the hold). Rendered outside
           the AnimatePresence so a step-transition exit does not race the
-          overlay's own enter. */}
-      {celebrating && <Celebration onComplete={() => setCelebrating(false)} />}
+          overlay's own enter. SVC-511: onboarding's own copy, not the
+          component's booking-confirmed defaults. */}
+      {celebrating && (
+        <Celebration
+          title={t("onboarding.celebrateTitle")}
+          subtitle={t("onboarding.celebrateSubtitle")}
+          onComplete={() => setCelebrating(false)}
+        />
+      )}
     </div>
   );
 }

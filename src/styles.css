@@ -116,9 +116,15 @@
  * inert. When someone owns a full dark pass, they add ``.dark`` to html at
  * boot and the Tailwind variants light up all at once.
  *
- * Primary brand stays visually anchored but is lifted ``0.5 → 0.6`` on
- * lightness so white-on-primary buttons still clear WCAG AA against the
- * darker background. Hue and chroma held constant.
+ * Primary: one token is both the button fill and the ``text-primary``
+ * colour, and in dark those pull opposite ways. White labels need
+ * L ≤ ~0.575; primary text on ``--card`` needs L ≥ ~0.61. No single L with
+ * white labels clears both (the old 0.6 measured 4.08:1 on buttons and
+ * 4.25:1 on cards). So dark mode lifts primary to ``oklch(0.68 0.169 262)``
+ * (the most chroma sRGB holds at that L, same hue) and puts DARK labels on
+ * it (``--primary-foreground`` = the dark ``--background``): 6.41:1 on
+ * buttons, ≥ 4.65:1 for primary text on every surface. Light mode is
+ * unchanged. ``styles.contrast.test.ts`` asserts these pairs on every edit.
  */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -128,8 +134,8 @@
     --card-foreground: oklch(0.95 0.005 260);
     --popover: oklch(0.22 0.015 260);
     --popover-foreground: oklch(0.95 0.005 260);
-    --primary: oklch(0.6 0.2 262);
-    --primary-foreground: oklch(1 0 0);
+    --primary: oklch(0.68 0.169 262);
+    --primary-foreground: oklch(0.18 0.015 260);
     --secondary: oklch(0.28 0.01 260);
     --secondary-foreground: oklch(0.92 0.01 260);
     --muted: oklch(0.26 0.01 260);
@@ -142,15 +148,15 @@
     --success-foreground: oklch(1 0 0);
     --border: oklch(0.3 0.01 260);
     --input: oklch(0.3 0.01 260);
-    --ring: oklch(0.6 0.2 262);
+    --ring: oklch(0.68 0.169 262);
     --sidebar: oklch(0.2 0.015 260);
     --sidebar-foreground: oklch(0.95 0.005 260);
-    --sidebar-primary: oklch(0.6 0.2 262);
-    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-primary: oklch(0.68 0.169 262);
+    --sidebar-primary-foreground: oklch(0.18 0.015 260);
     --sidebar-accent: oklch(0.3 0.03 262);
     --sidebar-accent-foreground: oklch(0.92 0.08 262);
     --sidebar-border: oklch(0.3 0.01 260);
-    --sidebar-ring: oklch(0.6 0.2 262);
+    --sidebar-ring: oklch(0.68 0.169 262);
   }
 }
 

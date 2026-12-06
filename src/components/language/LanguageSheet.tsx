@@ -13,7 +13,7 @@
  *
  * Shown only while `i18n_enabled`; callers decide that.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import i18n from "@/i18n";
@@ -27,6 +27,7 @@ import { LANGUAGES, LANGUAGE_NAMES, type AppLanguage } from "@/i18n/languages";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import type { components } from "@/types/api";
 import {
   Sheet,
@@ -57,6 +58,18 @@ export function LanguageSheet({
   const others = LANGUAGES.filter((lang) => lang !== picked).map((lang) =>
     i18n.getFixedT(lang, "common")("language.title"),
   );
+
+  // SVC-511: Android back closes the open sheet, as tapping outside does,
+  // instead of passing under it (on the onboarding wizard it would step the
+  // wizard back behind the sheet). Registered only while open; held while a
+  // save is in flight, like the sheet's own close.
+  useEffect(() => {
+    if (!open) return;
+    return pushBackInterceptor(() => {
+      if (!saving) onOpenChange(false);
+      return true;
+    });
+  }, [open, saving, onOpenChange]);
 
   const save = async () => {
     setSaving(true);
