@@ -1,87 +1,56 @@
 /**
- * Brand-colour contrast, read straight from the theme tokens in styles.css.
+ * Brand-colour contrast, read straight from the theme tokens the builds ship.
  *
  * `--primary` does two jobs: it is the fill behind `--primary-foreground`
  * (every primary button) and the colour of `text-primary` on every surface.
  * Both must clear WCAG AA (4.5:1) in light and in dark. The dark value once
  * shipped at 4.08:1 for button labels and 4.25:1 for primary text on cards,
  * under a comment claiming it cleared AA. Nobody measured it until a device
- * pass did. This test measures it on every edit.
+ * pass did. This test measures it on every edit, for the app (styles.css) and
+ * for eazyserv.com, whose marketing-theme.css overrides those tokens in its own
+ * light and dark blocks (SVC-514).
  *
- * The maths is the CSS Color 4 OKLCH → OKLab → linear sRGB conversion and
- * the WCAG 2 relative-luminance formula. It agrees with Chrome on a real
- * device to within 0.03 (4.08 vs 4.06 measured, 6.27 vs 6.30).
+ * The maths lives in src/test/contrast.ts (shared with the promo-card test).
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { contrast, darkMediaRule, layer, readRepoFile, rule } from "@/test/contrast";
 
-// vitest runs from the repo root (jsdom gives import.meta.url an http scheme).
-const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const app = readRepoFile("src/styles.css");
+const marketing = readRepoFile("src/marketing/marketing-theme.css");
 
-type Oklch = [number, number, number];
-
-/** The `--name: oklch(L C H)` declarations inside one `{ … }` block. */
-function tokens(block: string): Map<string, Oklch> {
-  const out = new Map<string, Oklch>();
-  for (const m of block.matchAll(/--([\w-]+):\s*oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g)) {
-    out.set(m[1], [Number(m[2]), Number(m[3]), Number(m[4])]);
-  }
-  return out;
-}
-
-/** The body of the first `{ … }` after `start`, braces balanced. */
-function blockAfter(start: number): string {
-  const open = css.indexOf("{", start);
-  let depth = 0;
-  for (let i = open; i < css.length; i++) {
-    if (css[i] === "{") depth++;
-    if (css[i] === "}" && --depth === 0) return css.slice(open + 1, i);
-  }
-  return "";
-}
-
-const light = tokens(blockAfter(css.search(/^:root\s*\{/m)));
-// The dark tokens live in `@media (prefers-color-scheme: dark) { :root { … } }`.
-const darkMediaAt = css.indexOf("@media (prefers-color-scheme: dark)");
-const darkRootAt = darkMediaAt < 0 ? -1 : css.indexOf(":root", darkMediaAt);
-const dark = tokens(darkRootAt < 0 ? "" : blockAfter(darkRootAt));
-
-function relativeLuminance([L, C, h]: Oklch): number {
-  const a = C * Math.cos((h * Math.PI) / 180);
-  const b = C * Math.sin((h * Math.PI) / 180);
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const rgb = [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map((c) => Math.min(1, Math.max(0, c)));
-  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-}
-
-function contrast(fg: Oklch, bg: Oklch): number {
-  const [hi, lo] = [relativeLuminance(fg), relativeLuminance(bg)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
+const appLight = rule(app, /^:root\s*\{/m);
+const appDark = darkMediaRule(app, /^\s+:root\s*\{/m);
+const mkRoot = rule(marketing, /^:root\s*\{/m);
+const mkLight = rule(marketing, /^\.light\s*\{/m);
+const mkDark = rule(marketing, /^\.dark\s*\{/m);
+const mkOsDark = darkMediaRule(marketing, /^\s+:root:not\(\.light\)\s*\{/m);
 
 const SURFACES = ["background", "card", "popover", "muted", "secondary", "accent"];
 const NEEDED = ["primary", "primary-foreground", ...SURFACES];
 
-describe.each([
-  ["light", light],
-  ["dark", dark],
-] as const)("%s theme: primary contrast", (_theme, t) => {
-  // FAILURE CAUGHT: the test passing vacuously after a refactor of
-  // styles.css (block renamed, tokens moved to hex or var()), so it no
-  // longer reads the values the app actually ships.
-  it("finds every token it checks", () => {
+// Each entry is what one real page resolves to: the blocks the cascade applies,
+// and the block whose own declarations must be present (so a renamed selector
+// can't leave the test reading only the layers underneath it).
+const THEMES = [
+  ["app, light", appLight, appLight],
+  ["app, dark (OS)", appDark, appDark],
+  ["eazyserv.com, light (OS)", layer(appLight, mkRoot), mkRoot],
+  ["eazyserv.com, .light toggle", layer(appLight, mkRoot, mkLight), mkLight],
+  ["eazyserv.com, .dark toggle", layer(appLight, appDark, mkRoot, mkDark), mkDark],
+  ["eazyserv.com, dark (OS)", layer(appLight, appDark, mkRoot, mkOsDark), mkOsDark],
+] as const;
+
+describe.each(THEMES)("%s: primary contrast", (_theme, t, own) => {
+  // FAILURE CAUGHT: the test passing vacuously after a refactor of a theme
+  // file (block renamed, tokens moved to hex or var()), so it no longer reads
+  // the values the page actually ships.
+  it("finds the block and every token it checks", () => {
+    expect(own.size, "the block's own declarations").toBeGreaterThan(0);
     for (const name of NEEDED) expect(t.has(name), `--${name}`).toBe(true);
   });
 
   // FAILURE CAUGHT: a primary button whose label fails AA, as the dark
-  // white-on-oklch(0.6 0.2 262) pair did at 4.08:1.
+  // white-on-oklch(0.6 0.2 262) pair did at 4.08:1 (app, then eazyserv.com).
   it("button labels on --primary clear 4.5:1", () => {
     const ratio = contrast(t.get("primary-foreground")!, t.get("primary")!);
     expect(ratio).toBeGreaterThanOrEqual(4.5);
