@@ -49,7 +49,11 @@ interface PromoBanner {
   body: string;
   ctaLabel: string;
   // Simple background gradient token — kept small so the banners never
-  // outshine the categories directly above them.
+  // outshine the categories directly above them. SVC-514: every stop must
+  // keep the card's text at AA (4.5:1) in light and dark. `to-primary/90`
+  // keeps the faded end at 5.19:1 light, 5.40:1 dark, with margin over device
+  // rounding (/85 would scrape by at 4.71); /70 measured 3.52 / 3.72.
+  // PromoCarousel.contrast.test.tsx checks it.
   gradient: string;
   /** Omit to render the card as a non-interactive promo tile (no handler,
    *  no scale on press). Set to drive the tap through the matching
@@ -63,7 +67,7 @@ const BANNERS: PromoBanner[] = [
     headline: "25% off your booking",
     body: "Use EXPO25 at checkout — up to ₹500 off, min ₹299.",
     ctaLabel: "Apply EXPO25",
-    gradient: "from-primary to-primary/70",
+    gradient: "from-primary to-primary/90",
     // Tap hands the code to /cart via the same ?coupon= handoff the hero
     // banner uses; the cart route opens CouponsSheet pre-filled and
     // auto-applies through POST /coupons/validate.
@@ -74,7 +78,7 @@ const BANNERS: PromoBanner[] = [
     headline: "₹100 off your booking",
     body: "Use FIRST100 at checkout — min ₹299.",
     ctaLabel: "Apply FIRST100",
-    gradient: "from-primary to-primary/70",
+    gradient: "from-primary to-primary/90",
     destination: { kind: "coupon", value: "FIRST100" },
   },
 ];
@@ -158,7 +162,9 @@ export function PromoBannerCard({ banner }: PromoBannerCardProps) {
   const inner = (
     <>
       <p className="text-base font-semibold leading-snug">{banner.headline}</p>
-      <p className="mt-1 text-sm text-primary-foreground/85">{banner.body}</p>
+      {/* Full-strength label colour: a faded body (/85) fell below AA on the
+          gradient's lighter end (SVC-514). Size and weight carry the hierarchy. */}
+      <p className="mt-1 text-sm">{banner.body}</p>
       {/* CTA pill is wired to destination presence, not just ctaLabel —
           a decorative card advertising "Apply FIRST20 →" with no handler
           is the exact lie SVC-310 fixed on the hero banner. */}
