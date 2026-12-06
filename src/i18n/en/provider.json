@@ -334,6 +334,8 @@
   },
   "onboarding": {
     "stepOf": "Step {{step}} of {{total}}",
+    "celebrateTitle": "You're all set!",
+    "celebrateSubtitle": "One last step: how should we pay you?",
     "welcomeTitle": "You're about to earn like a pro",
     "welcomeEarnings": "Typical providers earn {{low}}–{{high}} per month.",
     "welcomeStepKyc": "Verify your identity (usually under 24h)",

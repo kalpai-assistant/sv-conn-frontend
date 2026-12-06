@@ -31,6 +31,9 @@ export interface OnboardingDraft {
   // the wizard instead of going on to "about". Set for a provider who was on
   // the old last step (services), or who reaches the end without services.
   finishAfterServices?: boolean;
+  // SVC-511: the arrival celebration on payout has played, so reopening the
+  // wizard there does not play it again. Absent = not yet.
+  celebrated?: boolean;
 }
 
 /**

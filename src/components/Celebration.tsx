@@ -40,9 +40,9 @@ const AUTO_DISMISS_MS = 1500;
  * SVC-493: `title` and `subtitle` are optional overrides so the Phase-4
  * completion overlay on the provider job screen can reuse the exact
  * motion / timing / reduced-motion handling without forking the
- * component. Callers that omit them (the SVC-390 cart success flow,
- * the SVC-490 onboarding step-5 arrival) keep the original copy
- * verbatim — this is additive, not a breaking change.
+ * component. Callers that omit them (the SVC-390 cart success flow)
+ * keep the original copy verbatim — this is additive, not a breaking
+ * change. The onboarding payout arrival passes its own copy (SVC-511).
  */
 export function Celebration({
   onComplete,

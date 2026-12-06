@@ -334,6 +334,8 @@
   },
   "onboarding": {
     "stepOf": "चरण {{step}} / {{total}}",
+    "celebrateTitle": "आप पूरी तरह तैयार हैं!",
+    "celebrateSubtitle": "बस एक आख़िरी कदम: हम आपको भुगतान कैसे करें?",
     "welcomeTitle": "आप एक पेशेवर की तरह कमाने वाले हैं",
     "welcomeEarnings": "सामान्य प्रोवाइडर हर महीने {{low}}–{{high}} कमाते हैं।",
     "welcomeStepKyc": "अपनी पहचान सत्यापित करें (आमतौर पर 24 घंटे में)",

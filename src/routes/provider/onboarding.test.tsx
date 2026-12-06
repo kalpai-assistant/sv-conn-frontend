@@ -9,7 +9,7 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { act, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // SVC-507: the earnings hook reads React Query, which the app always provides.
@@ -79,9 +79,14 @@ vi.mock("@/components/provider/PayoutStep", () => ({
 vi.mock("@/components/provider/ServiceAreaStep", () => ({ ServiceAreaStep: () => null }));
 // SVC-490: celebration overlay on step 5. Mocked to a stable marker so
 // tests can assert mount-on-step-5 without pulling the real auto-dismiss
-// timer + framer-motion `useReducedMotion` dep into jsdom.
+// timer + framer-motion `useReducedMotion` dep into jsdom. SVC-511: it
+// records its props, so a test can see which copy onboarding passes.
+let celebrationProps: { title?: string; subtitle?: string } | undefined;
 vi.mock("@/components/Celebration", () => ({
-  Celebration: () => <div data-testid="celebration-mock" />,
+  Celebration: (props: { title?: string; subtitle?: string }) => {
+    celebrationProps = props;
+    return <div data-testid="celebration-mock" />;
+  },
 }));
 // SVC-490: haptics fire on forward step transitions + step-5 arrival. The
 // wrapper (SVC-398) is a no-op on web; mocking the module lets us assert
@@ -94,6 +99,7 @@ vi.mock("@/lib/haptics", () => ({
 }));
 
 import { Route } from "@/routes/provider/onboarding";
+import { runBackInterceptors } from "@/lib/back-interceptor";
 
 const Page = (Route as unknown as { component: () => ReactElement }).component;
 
@@ -485,5 +491,143 @@ describe("onboarding services step + earnings card (SVC-507)", () => {
 
     await user.click(screen.getByRole("button", { name: "payout-done" }));
     expect(navigate).toHaveBeenCalledWith({ to: "/provider" });
+  });
+});
+
+// SVC-511 Part A — the wizard moves with `setStep`, not router history, so
+// without its own back interceptor the app-level handler finds nothing to pop
+// and sends the provider to /provider mid-wizard (after KYC), or the gate
+// bounces them straight back (before KYC) and back looks dead.
+describe("onboarding — Android back (SVC-511)", () => {
+  /** One hardware back press, as main.mobile.tsx runs it. */
+  function pressBack(): boolean {
+    let handled = false;
+    act(() => {
+      handled = runBackInterceptors();
+    });
+    return handled;
+  }
+
+  // FAILURE CAUGHT: no interceptor registered (back exits to /provider from
+  // payout), or a hop that skips a screen — e.g. About straight to services,
+  // losing the earnings card — or that navigates instead of stepping.
+  it("walks payout → area → KYC → About → earnings card → services, one screen per press", async () => {
+    window.localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ step: 5, v: 2, servicesDone: true, celebrated: true }),
+    );
+    render(<Page />);
+    expect(screen.getByText("Step 5 of 5")).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(screen.getByText("Step 4 of 5")).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(screen.getByRole("heading", { name: "Verify your identity" })).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(screen.getByRole("heading", { name: "Tell us about you" })).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(await screen.findByRole("heading", { name: "What you could earn" })).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(screen.getByRole("heading", { name: "Choose your services" })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // FAILURE CAUGHT: the interceptor swallowing back on the first screens, so
+  // the app-level handler never runs and the provider cannot leave (AC5).
+  it("does not handle back on services or on the welcome screen", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1, v: 2 }));
+    const { unmount } = render(<Page />);
+    expect(pressBack()).toBe(false);
+    expect(screen.getByRole("heading", { name: "Choose your services" })).toBeInTheDocument();
+    unmount();
+
+    window.localStorage.removeItem(DRAFT_KEY);
+    render(<Page />);
+    expect(pressBack()).toBe(false);
+    expect(
+      screen.getByRole("heading", { name: "You're about to earn like a pro" }),
+    ).toBeInTheDocument();
+  });
+
+  // FAILURE CAUGHT: a missing effect cleanup leaves the wizard's interceptor
+  // registered after onboarding finishes, swallowing back on /provider.
+  it("stops handling back once the wizard unmounts", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 3, v: 2 }));
+    const { unmount } = render(<Page />);
+    expect(pressBack()).toBe(true);
+
+    unmount();
+    expect(pressBack()).toBe(false);
+  });
+
+  // FAILURE CAUGHT: the About step losing its in-page Back (AC3), leaving no
+  // visible way back to the services picked on step 1.
+  it("About has a Back button that returns to the earnings card", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 2, v: 2 }));
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(await screen.findByRole("heading", { name: "What you could earn" })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // FAILURE CAUGHT: a provider resumed on About has never been located this
+  // run; going back to the earnings card without asking leaves it on its
+  // "working it out" spinner for good.
+  it("asks for the pincode when back reaches the earnings card after a resume", async () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 2, v: 2 }));
+    const user = userEvent.setup();
+    render(<Page />);
+    expect(devicePincode).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(devicePincode).toHaveBeenCalledTimes(1);
+  });
+});
+
+// SVC-511 Parts B and C — the arrival celebration on payout.
+describe("onboarding — arrival celebration copy and latch (SVC-511)", () => {
+  // FAILURE CAUGHT: the overlay rendered with no props falls back to the
+  // consumer booking copy, "Booking confirmed!" / "Your pro is on the way" (AC7).
+  it("passes the onboarding copy, not the booking defaults", () => {
+    celebrationProps = undefined;
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2 }));
+    render(<Page />);
+
+    expect(screen.getByTestId("celebration-mock")).toBeInTheDocument();
+    const got = celebrationProps as { title?: string; subtitle?: string } | undefined;
+    expect(got?.title).toBe("You're all set!");
+    expect(got?.subtitle).toBe("One last step: how should we pay you?");
+  });
+
+  // FAILURE CAUGHT: a per-mount latch (a bare ref) re-firing the confetti and
+  // the success buzz every time the app reopens on payout (AC10).
+  it("does not celebrate again on a draft that already celebrated", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2, celebrated: true }));
+    render(<Page />);
+
+    expect(screen.queryByTestId("celebration-mock")).not.toBeInTheDocument();
+    expect(hapticSuccess).not.toHaveBeenCalled();
+  });
+
+  // FAILURE CAUGHT: `celebrated` left out of the rebuilt draft object, or out
+  // of the save effect's deps, so the next save erases it and a reopen
+  // celebrates again.
+  it("remembers the celebration, so a remount on payout stays quiet", () => {
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 5, v: 2 }));
+    const { unmount } = render(<Page />);
+    expect(screen.getByTestId("celebration-mock")).toBeInTheDocument();
+    unmount();
+
+    render(<Page />);
+    expect(screen.queryByTestId("celebration-mock")).not.toBeInTheDocument();
+    expect(hapticSuccess).toHaveBeenCalledTimes(1);
   });
 });
