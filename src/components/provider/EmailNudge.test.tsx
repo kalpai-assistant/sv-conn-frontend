@@ -99,7 +99,9 @@ describe("the email nudge", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     await userEvent.type(await screen.findByLabelText("Email"), "sp@example.com");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Failed to fetch");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save your email. Try again.",
+    );
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "false");
   });
 });
