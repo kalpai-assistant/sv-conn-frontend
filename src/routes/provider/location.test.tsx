@@ -49,12 +49,31 @@ vi.mock("@/components/MapPicker", () => ({
     return <div data-testid="map" />;
   },
 }));
+/** The URL's search, as the route would hand it over. Empty unless a test sets it. */
+let search: Record<string, unknown> = {};
+const navigate = vi.fn();
+const markLocationConfirmed = vi.fn();
+
 vi.mock("@tanstack/react-router", () => ({
-  createFileRoute: () => (opts: { component: unknown }) => opts,
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-  useNavigate: () => vi.fn(),
+  // The route object, plus `useSearch` reading the test's `search` through the
+  // route's own `validateSearch` — so the tests exercise the real validation.
+  createFileRoute:
+    () =>
+    (opts: { component: unknown; validateSearch?: (s: Record<string, unknown>) => unknown }) => ({
+      ...opts,
+      useSearch: () => (opts.validateSearch ? opts.validateSearch(search) : search),
+    }),
+  Link: ({ children, to, ...rest }: { children: React.ReactNode; to: string }) => (
+    <a data-to={to} {...rest}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => navigate,
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/lib/location-gate", () => ({
+  markLocationConfirmed: () => markLocationConfirmed(),
+}));
 
 import { Route } from "@/routes/provider/location";
 
@@ -62,6 +81,7 @@ const Page = (Route as unknown as { component: () => ReactElement }).component;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  search = {};
   mapProps = {};
   profileState = { isLoading: false, isError: false };
   updateServiceArea.mockResolvedValue(undefined);
@@ -182,5 +202,98 @@ describe("a provider with no area, when the map reports its own default", () => 
     render(<Page />);
 
     expect(screen.getByText(/job requests can't reach you/i)).toBeInTheDocument();
+  });
+});
+
+/** Where the gate's Enable found the provider — not their saved centre. */
+const START = { lat: 18.5074, lng: 73.8077 };
+
+describe("opened from the location gate's Enable (SVC-515)", () => {
+  beforeEach(() => {
+    search = { lat: String(START.lat), lng: String(START.lng), from: "gate" };
+  });
+
+  it("opens the map on the gate's fix, labelled New centre, and saves nothing yet", () => {
+    // FAILURE CAUGHT: the screen ignoring the start point and opening on the
+    // old saved area, so the provider "confirms" a place they were not shown —
+    // or the screen saving on arrival, which is the gate bug moved here (AC1).
+    render(<Page />);
+
+    expect(mapProps.initialCenter).toEqual([START.lat, START.lng]);
+    expect(screen.getByText("New centre")).toBeInTheDocument();
+    expect(updateServiceArea).not.toHaveBeenCalled();
+  });
+
+  it("on Save, sends the fix with the saved radius, marks the gate answered, returns to /provider", async () => {
+    // FAILURE CAUGHT: the radius reset to the default on a new centre (AC2);
+    // the gate reappearing right after a save because nothing marked it
+    // answered; or the provider left on Profile instead of where the gate stood.
+    render(<Page />);
+
+    await userEvent.click(screen.getByRole("button", { name: /save service area/i }));
+
+    expect(updateServiceArea).toHaveBeenCalledWith({
+      service_area_lat: START.lat,
+      service_area_lng: START.lng,
+      service_area_radius_km: 15,
+    });
+    expect(markLocationConfirmed).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledWith({ to: "/provider", replace: true });
+  });
+
+  it("on Back, saves nothing and returns to /provider", () => {
+    // FAILURE CAUGHT: leaving without Save changing the stored area — AC1's
+    // "Cancel leaves the stored area unchanged", on this screen itself.
+    render(<Page />);
+
+    const back = screen.getByLabelText("Back");
+    expect(back).toHaveAttribute("data-to", "/provider");
+    back.click();
+    expect(updateServiceArea).not.toHaveBeenCalled();
+    expect(markLocationConfirmed).not.toHaveBeenCalled();
+  });
+
+  it("lets a provider with no area save the fix", async () => {
+    // FAILURE CAUGHT: the no-area guard (which rightly ignores MapPicker's
+    // Bangalore fallback) also discarding the gate's real fix, leaving Save
+    // disabled and a provider with no area stuck with no jobs.
+    profile = { service_area_lat: null, service_area_lng: null, service_area_radius_km: 15 };
+    render(<Page />);
+
+    const save = screen.getByRole("button", { name: /save service area/i });
+    expect(save).toBeEnabled();
+    await userEvent.click(save);
+    expect(updateServiceArea).toHaveBeenCalledWith(
+      expect.objectContaining({ service_area_lat: START.lat, service_area_lng: START.lng }),
+    );
+  });
+
+  it("ignores a malformed or out-of-range start point", () => {
+    // FAILURE CAUGHT: a hand-typed or stale `?lat=abc` / `?lat=999` / 0,0
+    // reaching the map and the Save payload — NaN, nowhere, or null island.
+    for (const bad of [
+      { lat: "abc", lng: "73.8" },
+      { lat: "999", lng: "73.8" },
+      { lat: "0", lng: "0" },
+      { lat: "18.5" },
+    ]) {
+      search = { ...bad, from: "gate" };
+      const { unmount } = render(<Page />);
+      // Falls back to the saved centre, exactly as without a start point.
+      expect(mapProps.initialCenter).toEqual([18.5204, 73.8567]);
+      expect(screen.queryByText("New centre")).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+});
+
+describe("opened from Profile (no start point)", () => {
+  it("still returns to Profile after Save and from Back", async () => {
+    // FAILURE CAUGHT: the gate-only landing leaking into the normal edit path.
+    render(<Page />);
+
+    expect(screen.getByLabelText("Back")).toHaveAttribute("data-to", "/provider/profile");
+    await userEvent.click(screen.getByRole("button", { name: /save service area/i }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/provider/profile" });
   });
 });

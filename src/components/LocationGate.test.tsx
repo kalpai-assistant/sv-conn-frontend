@@ -14,7 +14,7 @@
  *    re-requested. That would lock a user out of the app entirely.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const requestLocation = vi.fn();
@@ -42,6 +42,19 @@ vi.mock("@/lib/open-app-settings", () => ({
   openAppSettings: () => openAppSettings(),
 }));
 
+// SVC-515: the gate listens for the app returning from the background while it
+// is shown. Captured here so a test can play "back from Settings".
+type AppStateListener = (state: { isActive: boolean }) => void;
+let appStateListener: AppStateListener | null = null;
+const removeAppStateListener = vi.fn();
+const addListener = vi.fn(async (_event: string, cb: AppStateListener) => {
+  appStateListener = cb;
+  return { remove: removeAppStateListener };
+});
+vi.mock("@capacitor/app", () => ({
+  App: { addListener: (event: string, cb: AppStateListener) => addListener(event, cb) },
+}));
+
 import { LocationGate } from "@/components/LocationGate";
 
 const HOME = { id: "a1", label: "Karve Nagar", full: "Lane Number 7, Karve Nagar, Pune" };
@@ -60,6 +73,7 @@ function props(over: Partial<Parameters<typeof LocationGate>[0]> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  appStateListener = null;
   // Native by default: the existing cases below were all written against the
   // plugin's behaviour. The web differences get their own describe block.
   isNativeLocation.mockReturnValue(true);
@@ -82,7 +96,10 @@ describe("naming the actual problem", () => {
   });
 
   it("blames the app permission when that is what is off", async () => {
-    render(<LocationGate {...props({ reason: "permission-prompt" })} />);
+    // A real denial. This used `permission-prompt` until SVC-515, which made it
+    // assert the bug that ticket fixed: "never asked" now has its own title
+    // (see "never asked yet" below), and only a refusal says permission is off.
+    render(<LocationGate {...props({ reason: "permission-denied" })} />);
 
     expect(await screen.findByText(/location permission is off/i)).toBeInTheDocument();
   });
@@ -511,6 +528,64 @@ describe("after a tap that the browser refused", () => {
  * no reliable cross-browser deeplink to the permission screen, and a button
  * that goes nowhere strands the user harder than the banner copy already does.
  */
+describe("never asked yet (SVC-515)", () => {
+  it("asks for access rather than reporting a permission that was never refused", async () => {
+    // FAILURE CAUGHT: `permission-prompt` mapped back to the denial title. A
+    // user with location on, who has never been asked, was told "Location
+    // permission is off" — a claim about a refusal that never happened (AC5).
+    render(<LocationGate {...props({ reason: "permission-prompt" })} />);
+
+    expect(
+      await screen.findByRole("heading", { name: /allow location access/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/location permission is off/i)).toBeNull();
+  });
+});
+
+describe("returning from Settings (SVC-515)", () => {
+  it("re-enables Enable when the app comes back with permission granted, without probing", async () => {
+    // FAILURE CAUGHT: the gate reading the permission once on mount, so a user
+    // who granted it in Settings came back to a disabled Enable until a
+    // relaunch (AC3). Also: the gate acting on its own on resume — probing or
+    // reporting a position nobody tapped for (AC4) — or reacting to the app
+    // merely going to the background.
+    peekLocationPermission.mockResolvedValue("denied");
+    const onUseCurrent = vi.fn();
+    render(<LocationGate {...props({ reason: "permission-denied", onUseCurrent })} />);
+
+    expect(await screen.findByRole("button", { name: /enable/i })).toBeDisabled();
+    await waitFor(() => expect(appStateListener).not.toBeNull());
+
+    // Leaving for Settings is not a reason to re-read anything.
+    const peeksBefore = peekLocationPermission.mock.calls.length;
+    await act(async () => appStateListener!({ isActive: false }));
+    expect(peekLocationPermission.mock.calls.length).toBe(peeksBefore);
+
+    // Back, with location now allowed for the app.
+    peekLocationPermission.mockResolvedValue("granted");
+    await act(async () => appStateListener!({ isActive: true }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /enable/i })).toBeEnabled());
+    expect(screen.queryByRole("button", { name: /open settings/i })).toBeNull();
+    expect(screen.queryByText(/location permission is off/i)).toBeNull();
+    // Still the user's tap that locates them.
+    expect(requestLocation).not.toHaveBeenCalled();
+    expect(onUseCurrent).not.toHaveBeenCalled();
+  });
+
+  it("stops listening once the gate is gone", async () => {
+    // FAILURE CAUGHT: the listener left subscribed after the gate closes, so
+    // every later return to the app re-reads the permission for a screen that
+    // no longer exists — the foreground re-asking location-gate.ts rules out.
+    const { unmount } = render(<LocationGate {...props({ reason: "permission-denied" })} />);
+    await waitFor(() => expect(appStateListener).not.toBeNull());
+
+    unmount();
+
+    expect(removeAppStateListener).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the Open-settings deeplink (SVC-356)", () => {
   it("appears on native when the permission is denied", async () => {
     render(<LocationGate {...props({ reason: "permission-denied" })} />);

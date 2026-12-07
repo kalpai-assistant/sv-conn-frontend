@@ -140,6 +140,7 @@
     "deniedTitle": "Location permission is off",
     "deniedSubtitleNative": "Allow location for EazyServ in Settings, or choose where you are below.",
     "deniedSubtitleWeb": "Check that Location is on in your phone's settings and allowed for this site, or choose where you are below.",
+    "promptTitle": "Allow location access",
     "promptSubtitle": "Turn it on to find services near you, or choose where you are below.",
     "whereTitle": "Where are you?",
     "whereSubtitle": "Use your current location, or choose where you'd like your service.",

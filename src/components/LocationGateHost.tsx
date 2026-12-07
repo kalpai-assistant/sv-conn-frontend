@@ -8,7 +8,6 @@
  * the screen has no idea which role it is serving.
  */
 import { useState } from "react";
-import { toast } from "sonner";
 import { LocationGate } from "@/components/LocationGate";
 import { AddAddressSheet } from "@/components/AddAddressSheet";
 import { SavedAddressesSheet } from "@/components/SavedAddressesSheet";
@@ -16,11 +15,9 @@ import { markLocationConfirmed } from "@/lib/location-gate";
 import { useLocalityAt } from "@/hooks/useLocalityAt";
 import { localityFrom } from "@/lib/locality";
 import { dedupeByPlace } from "@/lib/nearby";
-import { useUpdateServiceArea } from "@/hooks/useApi";
 import { useSelectedAddress } from "@/hooks/useSelectedAddress";
 import type { LocationBlockedReason } from "@/hooks/useLocationAvailability";
 import { useT } from "@/i18n/LanguageProvider";
-import { errorText } from "@/i18n/errors";
 import { formatNumber } from "@/i18n/format";
 
 /**
@@ -192,7 +189,6 @@ export function ProviderLocationGate({
   radiusKm: number;
   reason: LocationBlockedReason | null;
 }) {
-  const { mutateAsync: updateServiceArea, isPending } = useUpdateServiceArea();
   // SVC-375: shown on /provider, so in the SP's language.
   const { t, lang } = useT();
   // A service area is a point, not an address — so the only way to name it is
@@ -245,20 +241,34 @@ export function ProviderLocationGate({
             ]
           : []
       }
-      isSaving={isPending}
       // Already stored and unchanged — keeping it is a local answer, not a write.
       onConfirmSaved={() => markLocationConfirmed()}
-      onUseCurrent={async (nextLat, nextLng) => {
-        try {
-          await updateServiceArea({
-            service_area_lat: nextLat,
-            service_area_lng: nextLng,
-            service_area_radius_km: radiusKm,
-          });
-          markLocationConfirmed();
-        } catch (e) {
-          toast.error(errorText(e, t("locationGate.areaSaveFailed"), lang));
-        }
+      // A position is not a service area (SVC-515), for the same reason it is
+      // not an address on the consumer side (SVC-283).
+      //
+      // This used to save the fix straight away as the area's centre. The fix
+      // is coarse — `requestLocation` asks for low accuracy — and one tap on
+      // device moved a provider's area from Ashok Nagar to Karve Nagar, which
+      // silently changed which jobs reach them. So the fix goes to the Location
+      // screen as a starting point: the provider sees it on the map, can move
+      // it, and nothing is stored until they press Save there. Back leaves the
+      // stored area as it was. The radius is that screen's, unchanged.
+      //
+      // A full load, like "Enter manually" below. Besides needing no router
+      // here, it re-runs the launch location check, which resolves only once
+      // per launch: the provider may have just granted permission through this
+      // very tap, and the gate's next verdict should know that.
+      //
+      // Not marked as answered here: Save marks it. Leaving without saving
+      // leaves the question open, which is right for a provider with no area.
+      onUseCurrent={(nextLat, nextLng) => {
+        const start = new URLSearchParams({
+          // ~10cm; trailing zeros dropped so the URL stays readable.
+          lat: String(Number(nextLat.toFixed(6))),
+          lng: String(Number(nextLng.toFixed(6))),
+          from: "gate",
+        });
+        window.location.assign(`/provider/location?${start.toString()}`);
       }}
       // The full picker lives on the provider Location screen (SVC-279), which
       // has the map and the radius slider. Sending them there rather than

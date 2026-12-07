@@ -203,7 +203,10 @@ function copyFor(
       };
     case "permission-prompt":
       return {
-        title: t("locationGate.deniedTitle"),
+        // Its own title (SVC-515). Nothing was refused — we have simply never
+        // asked — so "Location permission is off" described a decision the user
+        // never made, often with their phone's location switched on.
+        title: t("locationGate.promptTitle"),
         subtitle: t("locationGate.promptSubtitle"),
       };
     default:
@@ -255,6 +258,44 @@ export function LocationGate({
     })();
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  // Back from Settings (SVC-515). A denied user is sent to Settings by the
+  // button below; reading the permission only on mount meant that, once they
+  // had granted it there and come back, Enable stayed disabled until a
+  // relaunch. So while this screen is up, each return to the app re-reads it.
+  //
+  // This is not the foreground re-asking that `location-gate.ts` rules out.
+  // Whether the gate is shown stays with `useLocationAvailability`, which still
+  // resolves once per launch and is not touched: nothing here shows the gate,
+  // dismisses it, or asks for a position. It refreshes what the screen the user
+  // is already looking at says about the permission, and only while it is
+  // mounted. Native only — the web has no Settings round-trip of this kind, and
+  // a browser denial already leaves Enable live (SVC-318).
+  useEffect(() => {
+    if (!isNativeLocation()) return;
+    let disposed = false;
+    let remove: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { App } = await import("@capacitor/app");
+        const handle = await App.addListener("appStateChange", ({ isActive }) => {
+          if (!isActive) return;
+          void peekLocationPermission().then((state) => {
+            if (!disposed) setPermission(state as PermissionState);
+          });
+        });
+        // The gate can close while the listener is still being attached.
+        if (disposed) void handle.remove();
+        else remove = () => void handle.remove();
+      } catch {
+        // No App plugin: the mount-time read above is all there is.
+      }
+    })();
+    return () => {
+      disposed = true;
+      remove?.();
     };
   }, []);
 
@@ -333,9 +374,23 @@ export function LocationGate({
     );
   };
 
-  const denied = permission === "denied" || reason === "permission-denied";
+  // The app's live permission outranks the reason resolved at launch (SVC-515).
+  // `reason` is fixed for the whole launch, so without this a grant made in
+  // Settings could never re-enable Enable: `reason === "permission-denied"`
+  // kept it disabled whatever the live reading said. Only a native "granted"
+  // overrides — it is the one reading that settles the question; on the web
+  // the browser's answer is too ambiguous to act on (SVC-318).
+  const liveGranted = isNativeLocation() && permission === "granted";
+  const denied = !liveGranted && (permission === "denied" || reason === "permission-denied");
   const busy = locating || isSaving;
-  const copy = copyFor(reason, t);
+  // With permission now granted, "permission is off" and "allow access" are
+  // both untrue — the honest opening is the neutral question.
+  const copy = copyFor(
+    liveGranted && (reason === "permission-denied" || reason === "permission-prompt")
+      ? null
+      : reason,
+    t,
+  );
   const heading = title ?? copy.title;
   const body = subtitle ?? copy.subtitle;
 

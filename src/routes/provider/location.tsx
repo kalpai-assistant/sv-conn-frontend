@@ -9,10 +9,51 @@ import { MapPicker } from "@/components/MapPicker";
 import { addressForDisplay } from "@/lib/geocode-result";
 import { isNativeLocation } from "@/lib/geolocation";
 import { useProviderProfile, useUpdateServiceArea } from "@/hooks/useApi";
+import { markLocationConfirmed } from "@/lib/location-gate";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
 
+/**
+ * A starting point handed over by the location gate's Enable (SVC-515).
+ *
+ * The gate used to save its coarse fix straight into the service area; now it
+ * opens this screen on it and the provider confirms with Save. It arrives as
+ * search params because the gate reaches here with a full page load (see
+ * `ProviderLocationGate`), which no router state survives.
+ *
+ * Anyone can type a URL, so only a usable point gets through: both
+ * coordinates, finite, in range, and not 0,0 (what a coerced null looks like).
+ * Anything else is dropped and the screen opens as it always has. Even a valid
+ * point is only where the pin starts — nothing is saved without Save.
+ */
+interface LocationSearch {
+  lat?: number;
+  lng?: number;
+  /** "gate" when the location gate sent the provider here. */
+  from?: "gate";
+}
+
+function parseLocationSearch(search: Record<string, unknown>): LocationSearch {
+  const lat = Number(search.lat);
+  const lng = Number(search.lng);
+  const usable =
+    search.lat != null &&
+    search.lng != null &&
+    search.lat !== "" &&
+    search.lng !== "" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180 &&
+    (lat !== 0 || lng !== 0);
+  return {
+    ...(usable ? { lat, lng } : {}),
+    ...(search.from === "gate" ? { from: "gate" as const } : {}),
+  };
+}
+
 export const Route = createFileRoute("/provider/location")({
+  validateSearch: parseLocationSearch,
   component: ProviderLocationPage,
 });
 
@@ -50,10 +91,20 @@ function ProviderLocationPage() {
   const updateServiceArea = useUpdateServiceArea();
   const navigate = useNavigate();
   const { t, lang } = useT("provider");
+  const { lat: startLat, lng: startLng, from } = Route.useSearch();
+  const fromGate = from === "gate";
+  const hasStart = startLat !== undefined && startLng !== undefined;
+  // Where Back and a save lead. From the gate, back to where it stood — the
+  // consumer gate's confirm sheet closes back over its screen the same way.
+  const exitTo = fromGate ? "/provider" : "/provider/profile";
 
   // Null until the provider picks somewhere in this session; the saved centre
-  // is read from `profile` so the map can open on it.
-  const [picked, setPicked] = useState<{ lat: number; lng: number; address: string } | null>(null);
+  // is read from `profile` so the map can open on it. A gate start point is a
+  // pick already made (SVC-515): it opens the map there, reads "New centre",
+  // and enables Save — but stays a proposal until Save is pressed.
+  const [picked, setPicked] = useState<{ lat: number; lng: number; address: string } | null>(() =>
+    hasStart ? { lat: startLat, lng: startLng, address: t("location.currentLocation") } : null,
+  );
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
   // True once the provider has actually dragged the pin. Distinguishes a real
@@ -133,7 +184,13 @@ function ProviderLocationPage() {
         service_area_radius_km: effectiveRadius,
       });
       toast.success(t("location.saved"));
-      navigate({ to: "/provider/profile" });
+      // The provider has set their area, so the launch gate has its answer —
+      // without this, the gate's resolve-once verdict could put it straight
+      // back up over a provider who just saved (SVC-515).
+      markLocationConfirmed();
+      // Replace from the gate: Back should not reopen the editor on the
+      // proposal that was just saved.
+      navigate(fromGate ? { to: "/provider", replace: true } : { to: "/provider/profile" });
     } catch (e) {
       toast.error(errorText(e, t("location.saveFailed"), lang));
     }
@@ -143,7 +200,7 @@ function ProviderLocationPage() {
     <div className="min-h-screen pb-24">
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
-          to="/provider/profile"
+          to={exitTo}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary"
           aria-label={t("location.back")}
         >
@@ -181,7 +238,11 @@ function ProviderLocationPage() {
                   // Save and let one tap move their service area 800km, so the
                   // first report is only taken when it tells us something we
                   // did not already know.
-                  if (!hasSavedArea && !userMoved.current) return;
+                  //
+                  // A gate start point is the exception (SVC-515): the map
+                  // opened on the provider's own fix, so its report is that
+                  // fix's address, not a fallback.
+                  if (!hasSavedArea && !userMoved.current && !hasStart) return;
                   setPicked({ lat: pickedLat, lng: pickedLng, address });
                 }}
                 onUserMoved={() => {
