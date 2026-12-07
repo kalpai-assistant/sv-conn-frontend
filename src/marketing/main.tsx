@@ -20,6 +20,7 @@ import { NotFoundPage } from "./NotFoundPage";
 import { applyRouteMeta, buildRouteMeta } from "./seo";
 import { getPostBySlug } from "./blog/registry";
 import { getLocalityBySlug } from "./localities/registry";
+import { getServiceBySlug } from "./services/registry";
 
 import "../styles.css";
 // Must come after styles.css — it redefines the brand tokens for this build
@@ -56,6 +57,16 @@ const LocalityIndex = lazy(() =>
 );
 const LocalityPage = lazy(() =>
   import("./localities/LocalityPage").then((m) => ({ default: m.LocalityPage })),
+);
+
+// /services surfaces lazy-split for the same reason as /blog — homepage
+// visitors shouldn't pay for pages they never navigate to. Per-service
+// content is itself lazy inside ServicePage via the registry.
+const ServiceIndex = lazy(() =>
+  import("./services/ServiceIndex").then((m) => ({ default: m.ServiceIndex })),
+);
+const ServicePage = lazy(() =>
+  import("./services/ServicePage").then((m) => ({ default: m.ServicePage })),
 );
 
 // Mirrors the FOUC shell in index.marketing.html so a slow /download
@@ -114,6 +125,14 @@ function App() {
   const locality =
     localitySlug && localitySlug !== "index" ? getLocalityBySlug(localitySlug) : undefined;
 
+  // Service page slug extraction. Mirrors the blog pattern so routingFiles()
+  // can emit `<slug>.html` under /services/ and both shapes resolve.
+  const isServiceIndex = path === "/services" || path === "/services/";
+  const serviceSlugMatch = path.match(/^\/services\/([^/]+?)(?:\.html)?\/?$/);
+  const serviceSlug = serviceSlugMatch && serviceSlugMatch[1] !== "" ? serviceSlugMatch[1] : null;
+  const servicePage =
+    serviceSlug && serviceSlug !== "index" ? getServiceBySlug(serviceSlug) : undefined;
+
   // "/index.marketing.html" is how the home page is reached on the dev
   // server: this build's entry is index.marketing.html, and the npm script
   // only renames it to index.html after `vite build`. Vite serves it under
@@ -166,6 +185,22 @@ function App() {
     return (
       <Suspense fallback={<DownloadFallback />}>
         <LocalityIndex />
+      </Suspense>
+    );
+  if (servicePage)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <ServicePage meta={servicePage} Component={servicePage.Component} />
+      </Suspense>
+    );
+  // /services (index) matched after the slug branch so an unknown slug
+  // falls through to NotFoundPage rather than rendering the index under a
+  // junk URL. `isServiceIndex` is anchored to exactly "/services" or
+  // "/services/" so a bogus slug cannot match it.
+  if (isServiceIndex)
+    return (
+      <Suspense fallback={<DownloadFallback />}>
+        <ServiceIndex />
       </Suspense>
     );
   if (isHome) return <MarketingHome />;

@@ -22,6 +22,7 @@ import path from "node:path";
 
 import { POST_META } from "./src/marketing/blog/post-meta";
 import { LOCALITY_META } from "./src/marketing/localities/locality-meta";
+import { SERVICE_META } from "./src/marketing/services/service-meta";
 import { buildRouteMeta } from "./src/marketing/seo";
 
 // Canonical origin for the marketing site. Search engines need absolute
@@ -44,6 +45,12 @@ const ROUTES: readonly string[] = [
   "/status",
   "/pune",
   ...LOCALITY_META.map((l) => `/pune/${l.slug}`),
+  // SVC-502 service-detail pages. Same pattern as blog: the meta file is
+  // the one source so adding a service in service-meta.ts picks up the
+  // sitemap entry, the pre-rendered HTML shell AND the per-route meta
+  // without a second edit here.
+  "/services",
+  ...SERVICE_META.map((s) => `/services/${s.slug}`),
 ];
 
 /**

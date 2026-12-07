@@ -157,7 +157,18 @@ const SOCIALS = [
 // rather than letting customers hunt for something that isn't there. The
 // line under the grid hedges on availability, which covers a grid but
 // would not cover a page dedicated to one service.
-type Service = { name: string; Icon: LucideIcon; photo?: string };
+type Service = {
+  name: string;
+  Icon: LucideIcon;
+  photo?: string;
+  // SVC-502: when present, this card is a real `<a href="/services/<slug>">`
+  // link to the service-detail page. Absent → card stays a non-navigable
+  // `<article>` (fallback behaviour before SVC-502). A new service gets a
+  // page by (a) adding a matching entry in src/marketing/services/service-meta.ts
+  // AND (b) adding the `slug` here. One without the other is intentional
+  // dead weight, not a bug.
+  slug?: string;
+};
 
 const SERVICES: Service[] = [
   // ORDER IS THE SHOP WINDOW. ServicesGrid is a carousel, so roughly the
@@ -169,12 +180,41 @@ const SERVICES: Service[] = [
   // Women's Salon & Spa sits at position 4 on purpose: without it the
   // opening run is all cleaning-and-repairs, and a visitor on a phone
   // would never see that EazyServ does beauty at all.
-  { name: "Home Deep Cleaning", Icon: SprayCan, photo: "/services/home-deep-cleaning.jpg" },
-  { name: "AC Service & Repair", Icon: AirVent, photo: "/services/ac-service.jpg" },
-  { name: "Appliance Repair", Icon: WashingMachine, photo: "/services/appliance-repair.jpg" },
-  { name: "Women's Salon & Spa", Icon: Flower2, photo: "/services/women-salon-spa.jpg" },
-  { name: "Plumbing", Icon: Wrench, photo: "/services/plumbing.jpg" },
-  { name: "Electrical Services", Icon: Zap, photo: "/services/electrical.jpg" },
+  //
+  // SVC-502: six services carry a `slug` that points at a published
+  // /services/<slug> page. The remaining ten have no page yet; those
+  // cards stay non-navigable (visibly identical, just not a link).
+  {
+    name: "Home Deep Cleaning",
+    Icon: SprayCan,
+    photo: "/services/home-deep-cleaning.jpg",
+    slug: "home-deep-cleaning",
+  },
+  {
+    name: "AC Service & Repair",
+    Icon: AirVent,
+    photo: "/services/ac-service.jpg",
+    slug: "ac-service",
+  },
+  {
+    name: "Appliance Repair",
+    Icon: WashingMachine,
+    photo: "/services/appliance-repair.jpg",
+    slug: "appliance-repair",
+  },
+  {
+    name: "Women's Salon & Spa",
+    Icon: Flower2,
+    photo: "/services/women-salon-spa.jpg",
+    slug: "salon",
+  },
+  { name: "Plumbing", Icon: Wrench, photo: "/services/plumbing.jpg", slug: "plumbing" },
+  {
+    name: "Electrical Services",
+    Icon: Zap,
+    photo: "/services/electrical.jpg",
+    slug: "electrical",
+  },
   { name: "Carpentry", Icon: Hammer, photo: "/services/carpentry.jpg" },
   { name: "Painting", Icon: Paintbrush, photo: "/services/painting.jpg" },
   // ---- reached by scrolling the carousel ----
@@ -1044,47 +1084,16 @@ function ServicesGrid() {
               // desktop, where it would fight the glide.
               className="scrollbar-none flex flex-1 snap-x snap-mandatory gap-[18px] overflow-x-auto p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:snap-none"
             >
-              {loopServices.map(({ name, photo }, i) => (
-                <article
-                  key={`${name}-${i}`}
+              {loopServices.map((service, i) => (
+                <ServiceCard
+                  key={`${service.name}-${i}`}
+                  service={service}
                   // The second copy is decorative: hidden from assistive tech
                   // so each of the sixteen real names is announced once.
-                  aria-hidden={i >= REAL_COUNT || undefined}
-                  className="group relative h-[270px] w-full shrink-0 snap-start overflow-hidden rounded-[18px] border border-transparent transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-[0_16px_32px_-4px_rgba(0,0,0,0.14)] sm:h-[230px] sm:w-[320px] sm:snap-align-none"
-                >
-                  {photo ? (
-                    <img
-                      src={photo}
-                      // Decorative: the service name is real text laid over
-                      // the same card, so describing the photo as well would
-                      // make a screen reader announce each service twice.
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    // Kept for any service added before its artwork arrives;
-                    // all sixteen have a photo today.
-                    <div className="h-full w-full bg-[repeating-linear-gradient(135deg,theme(colors.muted),theme(colors.muted)_6px,theme(colors.border)_6px,theme(colors.border)_12px)]" />
-                  )}
-
-                  {/* Scrim, not a flat tint: the photographs run from a bright
-                      kitchen to a dusk exterior, and only a gradient keeps
-                      white text legible across all of them. */}
-                  <div
-                    aria-hidden
-                    className="absolute inset-0"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 45%, transparent 70%)",
-                    }}
-                  />
-
-                  <h3 className="absolute inset-x-[18px] bottom-[18px] m-0 text-[19px] font-bold leading-tight text-white sm:inset-x-4 sm:bottom-3.5 sm:text-[15px] sm:font-semibold">
-                    {name}
-                  </h3>
-                </article>
+                  // Decorative copies also skip the link wrapper so a
+                  // keyboard user never tabs through two of each page.
+                  decorative={i >= REAL_COUNT}
+                />
               ))}
             </div>
 
@@ -1150,6 +1159,98 @@ function ServicesGrid() {
         </Reveal>
       </div>
     </section>
+  );
+}
+
+/**
+ * One service tile.
+ *
+ * SVC-502: a card with a `slug` wraps the content in `<a href="/services/<slug>">`
+ * so a click navigates to the detail page; a card without a slug stays an
+ * `<article>` (no page to send them to yet). Visually identical in both
+ * modes — same photo, same scrim, same hover transform. Keyboard focus and
+ * screen-reader announcement is the only observable difference, which is
+ * the correct trade: unlinked cards announce as the article they are, and
+ * linked cards announce their destination.
+ *
+ * `decorative` hides the duplicate carousel copy from assistive tech AND
+ * skips the link wrapper. Without the wrapper skip, a keyboard user would
+ * tab through each service twice.
+ */
+function ServiceCard({ service, decorative }: { service: Service; decorative: boolean }) {
+  const { name, photo, slug } = service;
+
+  // Deterministic class string; sharing one so the linked and unlinked
+  // cards paint the same hover state.
+  const outerClass =
+    "group relative block h-[270px] w-full shrink-0 snap-start overflow-hidden rounded-[18px] border border-transparent transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-[0_16px_32px_-4px_rgba(0,0,0,0.14)] sm:h-[230px] sm:w-[320px] sm:snap-align-none";
+
+  const body = (
+    <>
+      {photo ? (
+        <img
+          src={photo}
+          // Decorative: the service name is real text laid over
+          // the same card, so describing the photo as well would
+          // make a screen reader announce each service twice.
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        // Kept for any service added before its artwork arrives;
+        // all sixteen have a photo today.
+        <div className="h-full w-full bg-[repeating-linear-gradient(135deg,theme(colors.muted),theme(colors.muted)_6px,theme(colors.border)_6px,theme(colors.border)_12px)]" />
+      )}
+
+      {/* Scrim, not a flat tint: the photographs run from a bright
+          kitchen to a dusk exterior, and only a gradient keeps
+          white text legible across all of them. */}
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 45%, transparent 70%)",
+        }}
+      />
+
+      <h3 className="absolute inset-x-[18px] bottom-[18px] m-0 text-[19px] font-bold leading-tight text-white sm:inset-x-4 sm:bottom-3.5 sm:text-[15px] sm:font-semibold">
+        {name}
+      </h3>
+    </>
+  );
+
+  // Decorative copies are the second half of the carousel loop — hidden
+  // from assistive tech and never a link, to avoid tabbing through each
+  // service twice. Rendered as an <article>, not an <a>.
+  if (decorative) {
+    return (
+      <article aria-hidden className={outerClass}>
+        {body}
+      </article>
+    );
+  }
+
+  // Real card. Six of the sixteen (SVC-502) point at a published detail
+  // page; the other ten fall back to the `#services` in-section anchor so
+  // the card still responds to a click, just by re-centering the grid
+  // rather than navigating away. When the remaining ten get pages, add a
+  // `slug` to their SERVICES entry and they graduate to the first branch.
+  const href = slug ? `/services/${slug}` : "#services";
+  const aria = slug ? name : `${name} (page coming soon)`;
+  return (
+    <a
+      href={href}
+      onClick={() =>
+        trackEvent("services_grid_card_click", { slug: slug ?? null, has_page: Boolean(slug) })
+      }
+      aria-label={aria}
+      className={outerClass}
+    >
+      {body}
+    </a>
   );
 }
 
