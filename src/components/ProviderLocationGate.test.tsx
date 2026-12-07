@@ -48,7 +48,7 @@ vi.mock("@/hooks/useLocationConfirmed", () => ({
   markLocationConfirmed: vi.fn(),
 }));
 
-import { ProviderLocationGate } from "@/components/LocationGateHost";
+import { GATE_START_KEY, ProviderLocationGate } from "@/components/LocationGateHost";
 
 /** Pune coordinates, a set radius — a provider who is ready to work. */
 const AREA = { lat: 18.4906, lng: 73.8145, radiusKm: 15, reason: null } as const;
@@ -120,10 +120,12 @@ describe("Enable (SVC-515)", () => {
     useLocalityAt.mockReturnValue({ status: "named", name: "Karve Nagar" });
     requestLocation.mockResolvedValue({ ok: true, coords: { lat: 18.5074, lng: 73.8077 } });
     vi.stubGlobal("location", { ...window.location, assign });
+    window.sessionStorage.clear();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    window.sessionStorage.clear();
   });
 
   it("opens the Location screen on the fix and saves nothing", async () => {
@@ -136,14 +138,24 @@ describe("Enable (SVC-515)", () => {
     await userEvent.click(screen.getByRole("button", { name: /enable/i }));
 
     await waitFor(() => expect(assign).toHaveBeenCalledOnce());
-    const url = new URL(assign.mock.calls[0][0] as string, "https://app.test");
-    expect(url.pathname).toBe("/provider/location");
-    expect(url.searchParams.get("lat")).toBe("18.5074");
-    expect(url.searchParams.get("lng")).toBe("73.8077");
-    expect(url.searchParams.get("from")).toBe("gate");
+    const handed = JSON.parse(window.sessionStorage.getItem(GATE_START_KEY) ?? "null");
+    expect(handed).toEqual({ lat: 18.5074, lng: 73.8077, from: "gate", at: expect.any(Number) });
     expect(updateServiceArea).not.toHaveBeenCalled();
     // Nothing is answered until Save; a reload would drop the mark anyway.
     expect(markLocationConfirmed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the position out of the URL", async () => {
+    // FAILURE CAUGHT: the fix — often the provider's home — riding in the
+    // query string, where Sentry error events, history and logs record it.
+    render(<ProviderLocationGate {...AREA} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+    const target = assign.mock.calls[0][0] as string;
+    expect(target).toBe("/provider/location");
+    expect(target).not.toMatch(/18\.5|73\.8/);
   });
 });
 

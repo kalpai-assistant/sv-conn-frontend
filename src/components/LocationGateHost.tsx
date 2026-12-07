@@ -161,6 +161,13 @@ export function ConsumerLocationGate({
 }
 
 /**
+ * sessionStorage slot for the gate's fix on its way to `/provider/location`
+ * (SVC-515). Written by `ProviderLocationGate`'s Enable, read once and deleted
+ * by that screen. `sc_` like every client-scoped key (see `lib/session.ts`).
+ */
+export const GATE_START_KEY = "sc_gate_area_start_v1";
+
+/**
  * Provider: set or confirm the service-area centre.
  *
  * ## Why the copy is not "where are you working today?"
@@ -261,14 +268,21 @@ export function ProviderLocationGate({
       //
       // Not marked as answered here: Save marks it. Leaving without saving
       // leaves the question open, which is right for a provider with no area.
+      //
+      // The point rides in sessionStorage, never the URL: it is often the
+      // provider's home, and a URL ends up in error reports, history and logs.
+      // The Location screen reads it once and deletes it. If storage is
+      // unavailable the screen simply opens as "Enter manually" would.
       onUseCurrent={(nextLat, nextLng) => {
-        const start = new URLSearchParams({
-          // ~10cm; trailing zeros dropped so the URL stays readable.
-          lat: String(Number(nextLat.toFixed(6))),
-          lng: String(Number(nextLng.toFixed(6))),
-          from: "gate",
-        });
-        window.location.assign(`/provider/location?${start.toString()}`);
+        try {
+          window.sessionStorage.setItem(
+            GATE_START_KEY,
+            JSON.stringify({ lat: nextLat, lng: nextLng, from: "gate", at: Date.now() }),
+          );
+        } catch {
+          // Storage blocked: no starting point, the screen still opens.
+        }
+        window.location.assign("/provider/location");
       }}
       // The full picker lives on the provider Location screen (SVC-279), which
       // has the map and the radius slider. Sending them there rather than

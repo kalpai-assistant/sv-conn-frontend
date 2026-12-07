@@ -49,20 +49,11 @@ vi.mock("@/components/MapPicker", () => ({
     return <div data-testid="map" />;
   },
 }));
-/** The URL's search, as the route would hand it over. Empty unless a test sets it. */
-let search: Record<string, unknown> = {};
 const navigate = vi.fn();
 const markLocationConfirmed = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
-  // The route object, plus `useSearch` reading the test's `search` through the
-  // route's own `validateSearch` — so the tests exercise the real validation.
-  createFileRoute:
-    () =>
-    (opts: { component: unknown; validateSearch?: (s: Record<string, unknown>) => unknown }) => ({
-      ...opts,
-      useSearch: () => (opts.validateSearch ? opts.validateSearch(search) : search),
-    }),
+  createFileRoute: () => (opts: { component: unknown }) => opts,
   Link: ({ children, to, ...rest }: { children: React.ReactNode; to: string }) => (
     <a data-to={to} {...rest}>
       {children}
@@ -76,12 +67,21 @@ vi.mock("@/lib/location-gate", () => ({
 }));
 
 import { Route } from "@/routes/provider/location";
+import { GATE_START_KEY } from "@/components/LocationGateHost";
 
 const Page = (Route as unknown as { component: () => ReactElement }).component;
 
+/** What the gate's Enable leaves behind for this screen (SVC-515). */
+function handOver(value: unknown) {
+  window.sessionStorage.setItem(
+    GATE_START_KEY,
+    typeof value === "string" ? value : JSON.stringify(value),
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  search = {};
+  window.sessionStorage.clear();
   mapProps = {};
   profileState = { isLoading: false, isError: false };
   updateServiceArea.mockResolvedValue(undefined);
@@ -210,7 +210,7 @@ const START = { lat: 18.5074, lng: 73.8077 };
 
 describe("opened from the location gate's Enable (SVC-515)", () => {
   beforeEach(() => {
-    search = { lat: String(START.lat), lng: String(START.lng), from: "gate" };
+    handOver({ ...START, from: "gate", at: Date.now() });
   });
 
   it("opens the map on the gate's fix, labelled New centre, and saves nothing yet", () => {
@@ -268,20 +268,39 @@ describe("opened from the location gate's Enable (SVC-515)", () => {
     );
   });
 
-  it("ignores a malformed or out-of-range start point", () => {
-    // FAILURE CAUGHT: a hand-typed or stale `?lat=abc` / `?lat=999` / 0,0
-    // reaching the map and the Save payload — NaN, nowhere, or null island.
+  it("reads the hand-over once: it is gone after mount, so a revisit opens normally", () => {
+    // FAILURE CAUGHT: the slot outliving the visit, so a later visit from
+    // Profile (or a reload) silently reopens on an old fix — and, from the
+    // gate, lands back on /provider instead of Profile.
+    const { unmount } = render(<Page />);
+    expect(window.sessionStorage.getItem(GATE_START_KEY)).toBeNull();
+    unmount();
+
+    render(<Page />);
+    expect(mapProps.initialCenter).toEqual([18.5204, 73.8567]);
+    expect(screen.queryByText("New centre")).not.toBeInTheDocument();
+  });
+
+  it("ignores a stale, malformed or out-of-range hand-over", () => {
+    // FAILURE CAUGHT: a leftover or corrupted slot reaching the map and the
+    // Save payload — a fix from minutes ago, NaN, nowhere, or null island.
+    const now = Date.now();
     for (const bad of [
-      { lat: "abc", lng: "73.8" },
-      { lat: "999", lng: "73.8" },
-      { lat: "0", lng: "0" },
-      { lat: "18.5" },
+      { ...START, from: "gate", at: now - 3 * 60 * 1000 },
+      { ...START, from: "gate", at: now + 60 * 1000 },
+      { ...START, at: now },
+      { lat: "18.5", lng: "73.8", from: "gate", at: now },
+      { lat: 999, lng: 73.8, from: "gate", at: now },
+      { lat: 0, lng: 0, from: "gate", at: now },
+      { lat: 18.5, from: "gate", at: now },
+      "{not json",
     ]) {
-      search = { ...bad, from: "gate" };
+      handOver(bad);
       const { unmount } = render(<Page />);
-      // Falls back to the saved centre, exactly as without a start point.
+      // Falls back to the saved centre, exactly as without a hand-over.
       expect(mapProps.initialCenter).toEqual([18.5204, 73.8567]);
       expect(screen.queryByText("New centre")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Back")).toHaveAttribute("data-to", "/provider/profile");
       unmount();
     }
   });
