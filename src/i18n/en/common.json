@@ -183,6 +183,7 @@
     "tilesFailed": "Map tiles aren't loading. Check your connection or your network's content filter.",
     "searchPlaceholder": "Search area, street or landmark",
     "searchLabel": "Search for a place",
+    "searchUnavailable": "Search unavailable — drag the pin",
     "unknownLocation": "Unknown Location",
     "fetchFailed": "Could not fetch address"
   },

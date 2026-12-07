@@ -15,7 +15,8 @@
  *    on mount is the thing `LocationBar` deliberately avoids, because a
  *    permission request the user did not initiate has a much lower grant rate,
  *    and on Android a denial is one-shot. This reads existing state; it never
- *    creates a decision point.
+ *    creates a decision point. In the app the state comes from the native
+ *    plugin instead, because the WebView's answer is wrong there (SVC-510).
  * 2. **A saved address.** Someone with an address in Pune is far likelier to be
  *    adding another one in Pune than in Bangalore, and this needs no permission
  *    at all. Enabled by #157, which made `AddressResponse` return the pin it had
@@ -31,6 +32,8 @@
  */
 import { useEffect, useState } from "react";
 import { useSelectedAddress } from "@/hooks/useSelectedAddress";
+import { isNativeLocation, peekCurrentPosition, peekLocationPermission } from "@/lib/geolocation";
+import { usableFix } from "@/lib/tile-location";
 
 /** MapPicker's own fallback. Duplicated deliberately — see `source: "fallback"`. */
 const FALLBACK: [number, number] = [12.9716, 77.5946];
@@ -49,6 +52,28 @@ export interface MapOpeningCentre {
 }
 
 /**
+ * The Android/iOS app's version of the check below (SVC-510).
+ *
+ * In the app, `navigator.permissions.query` answers for the WebView, not the
+ * app: on Android it says "prompt" even with the app's permission granted
+ * (reproduced on device, SVC-507 smoke), so the map opened on Bangalore for
+ * everyone. The app's own permission is read through the native plugin
+ * instead — `peekLocationPermission` only reads it, never requests.
+ *
+ * With it granted, `peekCurrentPosition` shows no dialog. If that fix fails
+ * (indoors, a GPS timeout), the coarse fix taken at launch is reused while it
+ * is fresh (`usableFix`, SVC-415). Anything but "granted" makes no position
+ * call at all.
+ */
+async function nativePositionIfAlreadyAllowed(): Promise<[number, number] | null> {
+  if ((await peekLocationPermission()) !== "granted") return null;
+  const position = await peekCurrentPosition(POSITION_TIMEOUT_MS);
+  if (position) return [position.lat, position.lng];
+  const launch = usableFix(Date.now());
+  return launch ? [launch.lat, launch.lng] : null;
+}
+
+/**
  * Read the current position **only if permission is already granted**.
  *
  * Returns null rather than prompting. `navigator.permissions` is missing on
@@ -56,6 +81,7 @@ export interface MapOpeningCentre {
  * not know" — which correctly means "do not ask".
  */
 async function positionIfAlreadyAllowed(): Promise<[number, number] | null> {
+  if (isNativeLocation()) return nativePositionIfAlreadyAllowed();
   if (typeof navigator === "undefined" || !("geolocation" in navigator)) return null;
 
   try {

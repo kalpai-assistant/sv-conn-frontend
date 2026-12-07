@@ -51,6 +51,10 @@ export function PlacesSearchBar({
   const [predictions, setPredictions] = useState<PlacePrediction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  // SVC-510: search used to fail silently — every error became an empty list,
+  // which is how a REQUEST_DENIED from Google went unseen for months. Any
+  // failure now shows a hint pointing at the path that still works: the pin.
+  const [unavailable, setUnavailable] = useState(false);
   // A ref rather than state — a session token update should never trigger a
   // re-render, and useEffect dependencies must not see it change.
   const sessionRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
@@ -62,9 +66,9 @@ export function PlacesSearchBar({
         const token = await createAutocompleteSession();
         if (!cancelled) sessionRef.current = token;
       } catch {
-        // A missing key or network failure. The search bar stays visible but
-        // typing produces no suggestions — the caller falls back to the
-        // map's drag/locate-me path, which does not depend on this.
+        // A missing key or network failure. The search bar stays visible;
+        // typing shows the "drag the pin" hint (no session → unavailable
+        // below), and the map's drag/locate-me path does not depend on this.
       }
     })();
     return () => {
@@ -77,6 +81,7 @@ export function PlacesSearchBar({
     if (!trimmed) {
       setPredictions([]);
       setIsLoading(false);
+      setUnavailable(false);
       return;
     }
     let cancelled = false;
@@ -87,13 +92,22 @@ export function PlacesSearchBar({
       try {
         const session = sessionRef.current;
         if (!session) {
-          if (!cancelled) setPredictions([]);
+          if (!cancelled) {
+            setPredictions([]);
+            setUnavailable(true);
+          }
           return;
         }
         const results = await queryPlaces(trimmed, session);
-        if (!cancelled) setPredictions(results);
+        if (!cancelled) {
+          setPredictions(results);
+          setUnavailable(false);
+        }
       } catch {
-        if (!cancelled) setPredictions([]);
+        if (!cancelled) {
+          setPredictions([]);
+          setUnavailable(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -107,21 +121,33 @@ export function PlacesSearchBar({
   const handlePick = async (prediction: PlacePrediction) => {
     const session = sessionRef.current;
     if (!session) return;
+    let details: PlaceDetails | null = null;
     try {
-      const details = await placeDetails(prediction.placeId, session);
-      if (details) {
-        onPick(details);
-        // Session closes on a successful pick — anything else Google bills as
-        // a new session. Open a fresh one for the next search.
-        sessionRef.current = await createAutocompleteSession();
-      }
+      // null: Google has no location for it — the pin cannot move there.
+      details = await placeDetails(prediction.placeId, session);
     } catch {
-      // Ignored. The map's manual paths remain — the pick failed, the user
-      // can still drag or locate-me.
+      details = null;
     }
-    setQuery(prediction.primaryText);
     setPredictions([]);
     setOpen(false);
+    if (!details) {
+      // The pick failed. The map's manual paths remain, and the hint says so.
+      // The typed text stays: rewriting it to the suggestion would re-run the
+      // search, and that query succeeding would clear the hint straight away.
+      setUnavailable(true);
+      return;
+    }
+    onPick(details);
+    setUnavailable(false);
+    setQuery(prediction.primaryText);
+    // Session closes on a successful pick — anything else Google bills as
+    // a new session. Open a fresh one for the next search.
+    try {
+      sessionRef.current = await createAutocompleteSession();
+    } catch {
+      // The pick already landed; the next search finds no session and says so.
+      sessionRef.current = null;
+    }
   };
 
   return (
@@ -177,6 +203,16 @@ export function PlacesSearchBar({
             </li>
           ))}
         </ul>
+      )}
+      {unavailable && (
+        // A hint about what to do instead, not an input error — muted, not
+        // destructive. role="status" so a screen reader announces it.
+        <p
+          role="status"
+          className="mt-1 rounded-lg bg-card/90 px-3 py-1 text-xs text-muted-foreground shadow-sm"
+        >
+          {t("map.searchUnavailable")}
+        </p>
       )}
     </div>
   );

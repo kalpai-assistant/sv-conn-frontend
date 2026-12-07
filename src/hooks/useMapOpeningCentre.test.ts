@@ -26,13 +26,29 @@ vi.mock("@/hooks/useSelectedAddress", () => ({
   useSelectedAddress: () => ({ selected: savedAddress }),
 }));
 
+// The native permission/position helpers (SVC-510). Default: not native, so
+// every browser test above the native block runs exactly as before.
+const { isNativeLocation, peekLocationPermission, peekCurrentPosition } = vi.hoisted(() => ({
+  isNativeLocation: vi.fn(),
+  peekLocationPermission: vi.fn(),
+  peekCurrentPosition: vi.fn(),
+}));
+vi.mock("@/lib/geolocation", () => ({
+  isNativeLocation,
+  peekLocationPermission,
+  peekCurrentPosition,
+}));
+
 import { useMapOpeningCentre } from "@/hooks/useMapOpeningCentre";
+import { resetLaunchFix, setLaunchFix } from "@/lib/tile-location";
 
 const BANGALORE: [number, number] = [12.9716, 77.5946];
 const PUNE = { latitude: 18.5204, longitude: 73.8567 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  isNativeLocation.mockReturnValue(false);
+  resetLaunchFix();
   savedAddress = undefined;
   vi.stubGlobal("navigator", {
     geolocation: { getCurrentPosition },
@@ -54,6 +70,58 @@ describe("permission already granted", () => {
     await waitFor(() => expect(result.current.centre).not.toBeNull());
     expect(result.current.centre).toEqual([PUNE.latitude, PUNE.longitude]);
     expect(result.current.source).toBe("position");
+  });
+});
+
+describe("in the Android app (SVC-510)", () => {
+  beforeEach(() => {
+    isNativeLocation.mockReturnValue(true);
+    // What the WebView really says on Android, whatever the app permission is.
+    permissionsQuery.mockResolvedValue({ state: "prompt" });
+  });
+
+  it("opens on the position when the app permission is granted, though the WebView says 'prompt'", async () => {
+    // FAILURE CAUGHT: the hook trusting navigator.permissions on Android again.
+    // It always reports "prompt" there, so the map opened on Bangalore for a
+    // user in Pune with location allowed (SVC-507 smoke, AC8).
+    peekLocationPermission.mockResolvedValue("granted");
+    peekCurrentPosition.mockResolvedValue({ lat: PUNE.latitude, lng: PUNE.longitude });
+
+    const { result } = renderHook(() => useMapOpeningCentre());
+
+    await waitFor(() => expect(result.current.centre).not.toBeNull());
+    expect(result.current.source).toBe("position");
+    expect(result.current.centre).toEqual([PUNE.latitude, PUNE.longitude]);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it("makes no position call at all when the app permission is not granted", async () => {
+    // FAILURE CAUGHT: the native branch prompting. A position call without the
+    // permission raises the OS dialog unbidden, and on Android a denial is
+    // one-shot (SVC-281 AC4, SVC-510 AC7).
+    peekLocationPermission.mockResolvedValue("prompt");
+
+    const { result } = renderHook(() => useMapOpeningCentre());
+
+    await waitFor(() => expect(result.current.centre).not.toBeNull());
+    expect(peekCurrentPosition).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(result.current.source).toBe("fallback");
+  });
+
+  it("uses a fresh launch fix when the granted position call fails", async () => {
+    // FAILURE CAUGHT: dropping the launch-fix reuse, which sends a user whose
+    // GPS times out indoors back to Bangalore though the app located them at
+    // launch.
+    peekLocationPermission.mockResolvedValue("granted");
+    peekCurrentPosition.mockResolvedValue(null);
+    setLaunchFix({ lat: PUNE.latitude, lng: PUNE.longitude }, Date.now());
+
+    const { result } = renderHook(() => useMapOpeningCentre());
+
+    await waitFor(() => expect(result.current.centre).not.toBeNull());
+    expect(result.current.source).toBe("position");
+    expect(result.current.centre).toEqual([PUNE.latitude, PUNE.longitude]);
   });
 });
 
