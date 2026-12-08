@@ -161,10 +161,23 @@ jobs:
           [ -z "$key" ] && { echo "::error::VITE_GOOGLE_MAPS_BROWSER_API_KEY empty"; exit 1; }
           gc=$(curl -sf "https://maps.googleapis.com/maps/api/geocode/json?latlng=18.5204,73.8567&key=$key" | jq -r .status)
           [ "$gc" = "OK" ] || { echo "::error::Geocoding API not OK (got $gc)"; exit 1; }
-          pl=$(curl -sf -X POST "https://places.googleapis.com/v1/places:autocomplete" \
+          # SVC-510: the app's two Places (New) calls, in the app's order --
+          # autocomplete, then details on the first suggestion with the same
+          # field list as google-maps.ts DETAILS_FIELDS. Either failing or
+          # coming back empty fails the step, so green means search works.
+          ac=$(curl -sf -X POST "https://places.googleapis.com/v1/places:autocomplete" \
                  -H "Content-Type: application/json" -H "X-Goog-Api-Key: $key" \
-                 -d '{"input":"pune"}' | jq -r 'has("suggestions")')
-          [ "$pl" = "true" ] || { echo "::error::Places API (New) autocomplete failed"; exit 1; }
+                 -d '{"input":"pune","includedRegionCodes":["in"]}') \
+            || { echo "::error::Places API (New) autocomplete request failed"; exit 1; }
+          pid=$(jq -r '.suggestions[0].placePrediction.placeId // empty' <<<"$ac")
+          [ -n "$pid" ] || { echo "::error::Places API (New) autocomplete returned no suggestions"; exit 1; }
+          det=$(curl -sf "https://places.googleapis.com/v1/places/$pid" \
+                  -H "X-Goog-Api-Key: $key" \
+                  -H "X-Goog-FieldMask: location,formattedAddress,addressComponents") \
+            || { echo "::error::Places API (New) place details request failed"; exit 1; }
+          jq -e '.location.latitude and .formattedAddress and ((.addressComponents // []) | length > 0)' \
+            <<<"$det" >/dev/null \
+            || { echo "::error::Places API (New) place details returned no location or address"; exit 1; }
 
       - name: Build mobile web bundle + sync to Android
         env:

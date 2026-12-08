@@ -128,16 +128,82 @@ describe("picking a suggestion", () => {
   });
 });
 
+/** The SVC-510 hint. English, because a component rendered alone is English. */
+const UNAVAILABLE = "Search unavailable — drag the pin";
+
 describe("when the SDK cannot be reached", () => {
-  it("does not throw when the session load fails", async () => {
-    // A missing key or offline browser. The search bar renders inertly and
-    // the map's drag/locate-me paths still work — the caller does not depend
-    // on this component for the address to be entered.
+  it("renders when the session load fails, and typing says search is unavailable", async () => {
+    // FAILURE CAUGHT: a missing key or offline SDK leaving the user typing into
+    // a box that can never answer, with no hint that dragging the pin is the
+    // way forward. The input must still render: the map's drag/locate-me paths
+    // do not depend on this component.
     createAutocompleteSession.mockRejectedValue(new Error("no key"));
+    const user = userEvent.setup();
 
     expect(() => render(<PlacesSearchBar onPick={vi.fn()} />)).not.toThrow();
-    // The input is still present so the user is not left staring at a broken
-    // control.
     expect(screen.getByRole("combobox")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("combobox"), "Kharadi");
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    expect(queryPlaces).not.toHaveBeenCalled();
+  });
+});
+
+describe("when Google refuses (SVC-510)", () => {
+  it("a failing Places query shows 'Search unavailable — drag the pin'", async () => {
+    // FAILURE CAUGHT: the error swallowed into an empty list again. That is how
+    // the legacy REQUEST_DENIED went unseen from SVC-284 to SVC-510 (AC4).
+    queryPlaces.mockRejectedValue(new Error("REQUEST_DENIED"));
+    const user = userEvent.setup();
+
+    render(<PlacesSearchBar onPick={vi.fn()} />);
+    await user.type(screen.getByRole("combobox"), "Kharadi");
+
+    const hint = await screen.findByText(UNAVAILABLE);
+    expect(hint.closest("[role=status]")).not.toBeNull();
+  });
+
+  it("a failing pick shows the same message, and it stays", async () => {
+    // FAILURE CAUGHT: a tapped suggestion that silently does nothing when the
+    // details call fails, so the user taps again and again. Also: the pick
+    // rewriting the input to the suggestion's text, whose fresh (successful)
+    // query then clears the hint ~200ms after it appeared. The typed text
+    // differs from the suggestion's, as it does in real use.
+    queryPlaces.mockResolvedValue([
+      { placeId: "p1", primaryText: "Kharadi", secondaryText: "Pune" },
+    ]);
+    placeDetails.mockRejectedValue(new Error("denied"));
+    const onPick = vi.fn();
+    const user = userEvent.setup();
+
+    render(<PlacesSearchBar onPick={onPick} />);
+    await user.type(screen.getByRole("combobox"), "Khar");
+    await user.click(await screen.findByText("Kharadi"));
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    // Past the 200ms debounce: a re-query would have run and cleared it.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByText(UNAVAILABLE)).toBeInTheDocument();
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("the message clears when the next query succeeds", async () => {
+    // FAILURE CAUGHT: a sticky error, so one network blip keeps telling the
+    // user search is down while suggestions are working again.
+    queryPlaces.mockImplementation(async (input: string) => {
+      if (input === "Kh") throw new Error("blip");
+      return [{ placeId: "p1", primaryText: "Kharadi", secondaryText: "Pune" }];
+    });
+    const user = userEvent.setup();
+
+    render(<PlacesSearchBar onPick={vi.fn()} />);
+    await user.type(screen.getByRole("combobox"), "Kh");
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+
+    await user.type(screen.getByRole("combobox"), "aradi");
+
+    expect(await screen.findByText("Kharadi")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument());
   });
 });

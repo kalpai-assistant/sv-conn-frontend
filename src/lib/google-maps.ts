@@ -109,7 +109,7 @@ export interface PlacePrediction {
  *
  * The token is passed to every `queryPlaces` call and to the final
  * `placeDetails` lookup. Google prices that whole chain as one autocomplete
- * session; without a session token each `getPlacePredictions` call is billed
+ * session; without a session token each autocomplete request is billed
  * separately. Discarded after a successful pick — start a new session for the
  * next search.
  */
@@ -120,11 +120,31 @@ export async function createAutocompleteSession(): Promise<google.maps.places.Au
 }
 
 /**
+ * The raw predictions each session has shown, by place id (SVC-510).
+ *
+ * Places API (New) carries the session token from the autocomplete call to the
+ * details call only through `PlacePrediction.toPlace()`: a `Place` built from
+ * a bare id has no token option, so its `fetchFields` is billed on its own.
+ * `PlacePrediction` (the exported shape) stays plain data, so the SDK objects
+ * are kept here, keyed by the token they belong to. A WeakMap lets a discarded
+ * session's predictions be collected with its token.
+ */
+const sessionPredictions = new WeakMap<
+  google.maps.places.AutocompleteSessionToken,
+  Map<string, google.maps.places.PlacePrediction>
+>();
+
+/**
  * Suggestions for what the user is typing.
  *
- * India-restricted (`country: "in"`) because Eazyserv only operates here —
- * "Bangalore" should not offer Bangalore, USA and Bengaluru together, and
- * unrestricted results include both.
+ * Places API (New) — `AutocompleteSuggestion.fetchAutocompleteSuggestions`.
+ * The legacy `AutocompleteService` is refused (REQUEST_DENIED) on our GCP
+ * project, which has only the New API enabled (SVC-510). A refusal rejects;
+ * the caller shows it rather than an empty list.
+ *
+ * India-restricted (`includedRegionCodes: ["in"]`) because Eazyserv only
+ * operates here — "Bangalore" should not offer Bangalore, USA and Bengaluru
+ * together, and unrestricted results include both.
  */
 export async function queryPlaces(
   input: string,
@@ -133,18 +153,30 @@ export async function queryPlaces(
   const trimmed = input.trim();
   if (!trimmed) return [];
   configureOnce();
-  const { AutocompleteService } = await importLibrary("places");
-  const svc = new AutocompleteService();
-  const { predictions } = await svc.getPlacePredictions({
+  const { AutocompleteSuggestion } = await importLibrary("places");
+  const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
     input: trimmed,
     sessionToken,
-    componentRestrictions: { country: "in" },
+    includedRegionCodes: ["in"],
   });
-  return predictions.map((p) => ({
-    placeId: p.place_id,
-    primaryText: p.structured_formatting.main_text,
-    secondaryText: p.structured_formatting.secondary_text ?? "",
-  }));
+
+  let known = sessionPredictions.get(sessionToken);
+  if (!known) {
+    known = new Map();
+    sessionPredictions.set(sessionToken, known);
+  }
+  const results: PlacePrediction[] = [];
+  for (const { placePrediction } of suggestions) {
+    // A query prediction ("restaurants near…") has no place to pick.
+    if (!placePrediction) continue;
+    known.set(placePrediction.placeId, placePrediction);
+    results.push({
+      placeId: placePrediction.placeId,
+      primaryText: placePrediction.mainText?.text ?? placePrediction.text.text,
+      secondaryText: placePrediction.secondaryText?.text ?? "",
+    });
+  }
+  return results;
 }
 
 export interface PlaceDetails {
@@ -154,44 +186,42 @@ export interface PlaceDetails {
   components: google.maps.GeocoderAddressComponent[];
 }
 
-// `PlacesService` needs a DOM node for its attribution overlay, even when the
-// caller is not drawing a map. A single detached div is enough and avoids
-// leaking one per call.
-let detailsAttribution: HTMLDivElement | null = null;
+/**
+ * The fields `placeDetails` asks for. The CI probe ("Verify Google Maps APIs
+ * are live" in deploy-app / release-apk / release-aab) sends the same list as
+ * its `X-Goog-FieldMask`, so a green probe means this call works — keep them
+ * in step.
+ */
+const DETAILS_FIELDS = ["location", "formattedAddress", "addressComponents"];
 
 /**
  * Resolve a `placeId` into a location and address components.
  *
- * Requires the same `sessionToken` that produced the prediction — dropping it
- * costs a separate autocomplete-charge per pick.
+ * Goes through the session's own prediction (`toPlace()`) so the pick closes
+ * the billed session; an id this session never showed still resolves, via
+ * `new Place({ id })`, just outside the session. Returns `null` when Google
+ * has no location for the place; rejects when the request fails.
  */
 export async function placeDetails(
   placeId: string,
   sessionToken: google.maps.places.AutocompleteSessionToken,
 ): Promise<PlaceDetails | null> {
   configureOnce();
-  const { PlacesService, PlacesServiceStatus } = await importLibrary("places");
-  detailsAttribution ??= document.createElement("div");
-  const svc = new PlacesService(detailsAttribution);
-  return new Promise((resolve) => {
-    svc.getDetails(
-      {
-        placeId,
-        sessionToken,
-        fields: ["geometry", "formatted_address", "address_components"],
-      },
-      (place, status) => {
-        if (status !== PlacesServiceStatus.OK || !place?.geometry?.location) {
-          resolve(null);
-          return;
-        }
-        resolve({
-          lat: place.geometry.location.lat(),
-          lng: place.geometry.location.lng(),
-          formattedAddress: place.formatted_address ?? "",
-          components: place.address_components ?? [],
-        });
-      },
-    );
-  });
+  const { Place } = await importLibrary("places");
+  const prediction = sessionPredictions.get(sessionToken)?.get(placeId);
+  const place = prediction ? prediction.toPlace() : new Place({ id: placeId });
+  const { place: fetched } = await place.fetchFields({ fields: DETAILS_FIELDS });
+  const location = fetched.location;
+  if (!location) return null;
+  return {
+    lat: location.lat(),
+    lng: location.lng(),
+    formattedAddress: fetched.formattedAddress ?? "",
+    // Kept in the Geocoder shape the rest of the app reads.
+    components: (fetched.addressComponents ?? []).map((c) => ({
+      long_name: c.longText ?? "",
+      short_name: c.shortText ?? "",
+      types: c.types,
+    })),
+  };
 }
