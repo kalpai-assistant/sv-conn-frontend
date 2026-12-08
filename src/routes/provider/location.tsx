@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChevronLeft, Loader2, MapPin, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,63 @@ import { MapPicker } from "@/components/MapPicker";
 import { addressForDisplay } from "@/lib/geocode-result";
 import { isNativeLocation } from "@/lib/geolocation";
 import { useProviderProfile, useUpdateServiceArea } from "@/hooks/useApi";
+import { markLocationConfirmed } from "@/lib/location-gate";
+import { GATE_START_KEY } from "@/components/LocationGateHost";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
+
+/**
+ * A starting point handed over by the location gate's Enable (SVC-515).
+ *
+ * The gate used to save its coarse fix straight into the service area; now it
+ * opens this screen on it and the provider confirms with Save. The gate gets
+ * here with a full page load (see `ProviderLocationGate`), which no router
+ * state survives, so the point travels in sessionStorage.
+ *
+ * Not in the URL: a provider's position is often their home, and a URL is
+ * recorded wherever the page is — error reports (Sentry keeps the query
+ * string), history, logs. The slot is read once and deleted on mount, so a
+ * reload or a later visit opens the screen as it always has.
+ *
+ * Only a fresh, usable point gets through: written within the last
+ * `GATE_START_MAX_AGE_MS`, both coordinates finite, in range, and not 0,0
+ * (what a coerced null looks like). Anything else is ignored. Even a valid
+ * point is only where the pin starts — nothing is saved without Save.
+ */
+const GATE_START_MAX_AGE_MS = 2 * 60 * 1000;
+
+function readGateStart(now: number): { lat: number; lng: number } | null {
+  try {
+    const raw = window.sessionStorage.getItem(GATE_START_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { lat?: unknown; lng?: unknown; from?: unknown; at?: unknown };
+    const lat = typeof v.lat === "number" ? v.lat : NaN;
+    const lng = typeof v.lng === "number" ? v.lng : NaN;
+    const at = typeof v.at === "number" ? v.at : NaN;
+    const usable =
+      v.from === "gate" &&
+      Number.isFinite(at) &&
+      now - at >= 0 &&
+      now - at <= GATE_START_MAX_AGE_MS &&
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      Math.abs(lat) <= 90 &&
+      Math.abs(lng) <= 180 &&
+      (lat !== 0 || lng !== 0);
+    return usable ? { lat, lng } : null;
+  } catch {
+    // Storage blocked or the value is not JSON: open as if sent from Profile.
+    return null;
+  }
+}
+
+function clearGateStart(): void {
+  try {
+    window.sessionStorage.removeItem(GATE_START_KEY);
+  } catch {
+    // Nothing to clear if storage is unavailable.
+  }
+}
 
 export const Route = createFileRoute("/provider/location")({
   component: ProviderLocationPage,
@@ -50,10 +105,26 @@ function ProviderLocationPage() {
   const updateServiceArea = useUpdateServiceArea();
   const navigate = useNavigate();
   const { t, lang } = useT("provider");
+  // Read once per mount. Read here and deleted in the effect below, not both
+  // in the initializer: StrictMode runs initializers twice in development, and
+  // a read-and-delete would hand the second run nothing.
+  const [start] = useState(() => readGateStart(Date.now()));
+  useEffect(() => {
+    clearGateStart();
+  }, []);
+  const fromGate = start !== null;
+  const hasStart = start !== null;
+  // Where Back and a save lead. From the gate, back to where it stood — the
+  // consumer gate's confirm sheet closes back over its screen the same way.
+  const exitTo = fromGate ? "/provider" : "/provider/profile";
 
   // Null until the provider picks somewhere in this session; the saved centre
-  // is read from `profile` so the map can open on it.
-  const [picked, setPicked] = useState<{ lat: number; lng: number; address: string } | null>(null);
+  // is read from `profile` so the map can open on it. A gate start point is a
+  // pick already made (SVC-515): it opens the map there, reads "New centre",
+  // and enables Save — but stays a proposal until Save is pressed.
+  const [picked, setPicked] = useState<{ lat: number; lng: number; address: string } | null>(() =>
+    start ? { lat: start.lat, lng: start.lng, address: t("location.currentLocation") } : null,
+  );
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
   // True once the provider has actually dragged the pin. Distinguishes a real
@@ -133,7 +204,13 @@ function ProviderLocationPage() {
         service_area_radius_km: effectiveRadius,
       });
       toast.success(t("location.saved"));
-      navigate({ to: "/provider/profile" });
+      // The provider has set their area, so the launch gate has its answer —
+      // without this, the gate's resolve-once verdict could put it straight
+      // back up over a provider who just saved (SVC-515).
+      markLocationConfirmed();
+      // Replace from the gate: Back should not reopen the editor on the
+      // proposal that was just saved.
+      navigate(fromGate ? { to: "/provider", replace: true } : { to: "/provider/profile" });
     } catch (e) {
       toast.error(errorText(e, t("location.saveFailed"), lang));
     }
@@ -143,7 +220,7 @@ function ProviderLocationPage() {
     <div className="min-h-screen pb-24">
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
-          to="/provider/profile"
+          to={exitTo}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary"
           aria-label={t("location.back")}
         >
@@ -181,7 +258,11 @@ function ProviderLocationPage() {
                   // Save and let one tap move their service area 800km, so the
                   // first report is only taken when it tells us something we
                   // did not already know.
-                  if (!hasSavedArea && !userMoved.current) return;
+                  //
+                  // A gate start point is the exception (SVC-515): the map
+                  // opened on the provider's own fix, so its report is that
+                  // fix's address, not a fallback.
+                  if (!hasSavedArea && !userMoved.current && !hasStart) return;
                   setPicked({ lat: pickedLat, lng: pickedLng, address });
                 }}
                 onUserMoved={() => {

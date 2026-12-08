@@ -18,20 +18,37 @@
  * provider cannot disagree with is worse than one more tap" — still holds; it
  * argues for being truthful about what we don't know, not for vanishing.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-const { useLocalityAt } = vi.hoisted(() => ({ useLocalityAt: vi.fn() }));
+const { useLocalityAt, updateServiceArea, requestLocation, markLocationConfirmed } = vi.hoisted(
+  () => ({
+    useLocalityAt: vi.fn(),
+    updateServiceArea: vi.fn(),
+    requestLocation: vi.fn(),
+    markLocationConfirmed: vi.fn(),
+  }),
+);
 vi.mock("@/hooks/useLocalityAt", () => ({ useLocalityAt }));
 
 vi.mock("@/hooks/useApi", () => ({
-  useUpdateServiceArea: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateServiceArea: () => ({ mutateAsync: updateServiceArea, isPending: false }),
 }));
+// SVC-515: the gate's own Enable path. Web, never-asked: Enable requests a fix.
+vi.mock("@/lib/geolocation", () => ({
+  requestLocation: (...a: unknown[]) => requestLocation(...a),
+  enableDeviceLocation: vi.fn(),
+  peekLocationPermission: () => Promise.resolve("prompt"),
+  peekBrowserPermission: () => Promise.resolve(null),
+  isNativeLocation: () => false,
+}));
+vi.mock("@/lib/location-gate", () => ({ markLocationConfirmed }));
 vi.mock("@/hooks/useLocationConfirmed", () => ({
   markLocationConfirmed: vi.fn(),
 }));
 
-import { ProviderLocationGate } from "@/components/LocationGateHost";
+import { GATE_START_KEY, ProviderLocationGate } from "@/components/LocationGateHost";
 
 /** Pune coordinates, a set radius — a provider who is ready to work. */
 const AREA = { lat: 18.4906, lng: 73.8145, radiusKm: 15, reason: null } as const;
@@ -93,6 +110,52 @@ describe("while the lookup is still in flight", () => {
     render(<ProviderLocationGate {...AREA} />);
 
     expect(screen.queryByText(/within 15 km/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("Enable (SVC-515)", () => {
+  const assign = vi.fn();
+
+  beforeEach(() => {
+    useLocalityAt.mockReturnValue({ status: "named", name: "Karve Nagar" });
+    requestLocation.mockResolvedValue({ ok: true, coords: { lat: 18.5074, lng: 73.8077 } });
+    vi.stubGlobal("location", { ...window.location, assign });
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.sessionStorage.clear();
+  });
+
+  it("opens the Location screen on the fix and saves nothing", async () => {
+    // FAILURE CAUGHT: the gate writing the coarse fix straight into the
+    // service area. Seen on device 2026-12-04: one tap moved a provider's area
+    // from Ashok Nagar to Karve Nagar, silently changing which jobs reach them
+    // (AC1). The fix must reach the map, where the provider confirms it.
+    render(<ProviderLocationGate {...AREA} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+    const handed = JSON.parse(window.sessionStorage.getItem(GATE_START_KEY) ?? "null");
+    expect(handed).toEqual({ lat: 18.5074, lng: 73.8077, from: "gate", at: expect.any(Number) });
+    expect(updateServiceArea).not.toHaveBeenCalled();
+    // Nothing is answered until Save; a reload would drop the mark anyway.
+    expect(markLocationConfirmed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the position out of the URL", async () => {
+    // FAILURE CAUGHT: the fix — often the provider's home — riding in the
+    // query string, where Sentry error events, history and logs record it.
+    render(<ProviderLocationGate {...AREA} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /enable/i }));
+
+    await waitFor(() => expect(assign).toHaveBeenCalledOnce());
+    const target = assign.mock.calls[0][0] as string;
+    expect(target).toBe("/provider/location");
+    expect(target).not.toMatch(/18\.5|73\.8/);
   });
 });
 
