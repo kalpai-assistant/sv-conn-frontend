@@ -91,21 +91,37 @@ describe("JobMapStrip", () => {
     );
   });
 
-  // FAILURE CAUGHT (SVC-524): a pin painted in a hard-coded brand blue (hex
-  // or rgba), or in a value read once in JS, keeps the light-mode blue in
-  // dark mode. Both pins must name the theme tokens, which
-  // the browser resolves live when the OS theme flips.
-  it("paints both pins from the theme tokens, not literal colours", () => {
+  const pinHtml = () => {
     render(
       <JobMapStrip customerAddress={geocodedAddress} providerLocation={{ lat: 13.0, lng: 77.6 }} />,
     );
     const html = screen.getAllByTestId("marker").map((m) => m.getAttribute("data-icon-html") ?? "");
     expect(html).toHaveLength(2);
-    for (const icon of html) {
+    return { customer: html[0], provider: html[1] };
+  };
+
+  // FAILURE CAUGHT (SVC-524): a pin painted in a hard-coded brand blue (hex
+  // or rgba), or in a value read once in JS, keeps the light-mode blue in
+  // dark mode. The blue must be the theme token, which the browser
+  // resolves live when the OS theme flips.
+  it("paints both pins' blue from the theme token, not a literal colour", () => {
+    for (const icon of Object.values(pinHtml())) {
       expect(icon).toContain("var(--primary)");
-      expect(icon).toContain("var(--primary-foreground)");
-      expect(icon).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|\bwhite\b/i);
+      expect(icon).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     }
+  });
+
+  // FAILURE CAUGHT (SVC-524 review): a "tokenise everything" pass moves the
+  // white halo, border or dot to a theme token (--primary-foreground,
+  // --card), which goes dark in dark mode. The OSM tiles stay light in both
+  // themes, so the pin turns into a dark blot on a light map.
+  it("keeps the white that separates each pin from the light tiles", () => {
+    const { customer, provider } = pinHtml();
+    // The customer pin's halo is its outer disc: the first background.
+    expect(customer.match(/background:\s*([^;]+);/)?.[1]).toBe("white");
+    expect(provider).toContain("border: 3px solid white;");
+    // The provider pin's inner dot is its last background.
+    expect([...provider.matchAll(/background:\s*([^;]+);/g)].at(-1)?.[1]).toBe("white");
   });
 
   it("hides the ETA chip when distanceKm is nullish (no noise on the map)", () => {

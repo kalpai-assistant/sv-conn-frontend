@@ -50,17 +50,21 @@ import { useT } from "@/i18n/LanguageProvider";
 
 const STRIP_HEIGHT_PX = 160;
 
-// Customer pin: brand-blue dot with a halo. Matches the existing
+// Customer pin: brand-blue dot with a white halo. Matches the existing
 // TrackingMap marker shape so a provider who also tracks their own
-// consumer bookings sees one visual language. Colours are theme tokens
-// written as `var()` in the inline style (SVC-524): divIcon's HTML is
-// real DOM under :root, so the browser resolves them, and re-resolves
-// them when the OS theme flips — no re-render needed.
+// consumer bookings sees one visual language. The blue is the theme
+// token, written as `var()` in the inline style (SVC-524): divIcon's
+// HTML is real DOM under :root, so the browser resolves it, and
+// re-resolves it when the OS theme flips — no re-render needed.
+// The halo stays white in both themes on purpose: the OSM tiles have no
+// dark filter, so the pin always sits on a light map, and the white is
+// what separates it from the tiles. A token here (--primary-foreground,
+// --card) would turn it into a dark blot in dark mode.
 const CUSTOMER_ICON = divIcon({
   className: "sc-marker-customer",
   html: `<div style="
     width: 32px; height: 32px; border-radius: 999px;
-    background: var(--primary-foreground);
+    background: white;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 10px color-mix(in oklch, var(--primary) 35%, transparent);
     border: 3px solid var(--primary);
@@ -72,10 +76,11 @@ const CUSTOMER_ICON = divIcon({
   iconAnchor: [16, 16],
 });
 
-// Provider pin: inverted — filled --primary with a --primary-foreground
-// dot — so the two pins never look identical on a glance. Deliberately NOT the
-// MapPicker/Navigate chevron icon (reserved for the "where I'm going"
-// signal in other surfaces).
+// Provider pin: inverted — filled brand blue with a white dot — so the
+// two pins never look identical on a glance. White border and dot in
+// both themes, for the same light-tiles reason as the customer pin.
+// Deliberately NOT the MapPicker/Navigate chevron icon (reserved for
+// the "where I'm going" signal in other surfaces).
 const PROVIDER_ICON = divIcon({
   className: "sc-marker-provider",
   html: `<div style="
@@ -83,10 +88,10 @@ const PROVIDER_ICON = divIcon({
     background: var(--primary);
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 10px color-mix(in oklch, var(--primary) 50%, transparent);
-    border: 3px solid var(--primary-foreground);
+    border: 3px solid white;
   "><div style="
     width: 10px; height: 10px; border-radius: 999px;
-    background: var(--primary-foreground);
+    background: white;
   "></div></div>`,
   iconSize: [32, 32],
   iconAnchor: [16, 16],
