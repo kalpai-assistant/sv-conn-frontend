@@ -30,19 +30,21 @@ interface TrackingMapProps {
 
 // Leaflet's default marker icon URLs break under Vite bundling (they
 // resolve at module load and can't find the images at runtime). Use
-// a tiny inline SVG divIcon so the marker survives any bundler config
-// and stays on-brand with the app palette.
+// a tiny inline divIcon so the marker survives any bundler config
+// and stays on-brand with the app palette. Colours are theme tokens
+// written as `var()` (SVC-524): the browser resolves them on the real
+// DOM, and re-resolves them when the OS theme flips.
 const CUSTOMER_ICON = divIcon({
   className: "sc-marker-customer",
   html: `<div style="
     width: 36px; height: 36px; border-radius: 999px;
-    background: white;
+    background: var(--primary-foreground);
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 12px rgba(25,87,210,0.35);
-    border: 3px solid #1957D2;
+    box-shadow: 0 4px 12px color-mix(in oklch, var(--primary) 35%, transparent);
+    border: 3px solid var(--primary);
   "><div style="
     width: 12px; height: 12px; border-radius: 999px;
-    background: #1957D2;
+    background: var(--primary);
   "></div></div>`,
   iconSize: [36, 36],
   iconAnchor: [18, 18],

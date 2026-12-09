@@ -28,8 +28,8 @@ import { render, screen } from "@testing-library/react";
 vi.mock("react-leaflet", () => ({
   MapContainer: ({ children }: React.PropsWithChildren) => <div data-testid="map">{children}</div>,
   TileLayer: () => <div data-testid="tiles" />,
-  Marker: ({ position }: { position: [number, number] }) => (
-    <div data-testid="marker" data-position={position.join(",")} />
+  Marker: ({ position, icon }: { position: [number, number]; icon?: { html?: string } }) => (
+    <div data-testid="marker" data-position={position.join(",")} data-icon-html={icon?.html} />
   ),
   useMap: () => ({
     setView: () => undefined,
@@ -38,10 +38,10 @@ vi.mock("react-leaflet", () => ({
   }),
 }));
 
-// divIcon is used at module scope to build the two icon shapes; we
-// need a no-op so the module loads cleanly.
+// divIcon is used at module scope to build the two icon shapes. Hand the
+// options back as the icon, so a Marker exposes the HTML it would paint.
 vi.mock("leaflet", () => ({
-  divIcon: () => ({}),
+  divIcon: (options: { html: string }) => options,
 }));
 
 // Leaflet CSS import is a runtime no-op — map it so vitest doesn't
@@ -89,6 +89,23 @@ describe("JobMapStrip", () => {
     expect(markers.map((m) => m.getAttribute("data-position"))).toEqual(
       expect.arrayContaining(["12.97,77.59", "13,77.6"]),
     );
+  });
+
+  // FAILURE CAUGHT (SVC-524): a pin painted in a hard-coded brand blue (hex
+  // or rgba), or in a value read once in JS, keeps the light-mode blue in
+  // dark mode. Both pins must name the theme tokens, which
+  // the browser resolves live when the OS theme flips.
+  it("paints both pins from the theme tokens, not literal colours", () => {
+    render(
+      <JobMapStrip customerAddress={geocodedAddress} providerLocation={{ lat: 13.0, lng: 77.6 }} />,
+    );
+    const html = screen.getAllByTestId("marker").map((m) => m.getAttribute("data-icon-html") ?? "");
+    expect(html).toHaveLength(2);
+    for (const icon of html) {
+      expect(icon).toContain("var(--primary)");
+      expect(icon).toContain("var(--primary-foreground)");
+      expect(icon).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|\bwhite\b/i);
+    }
   });
 
   it("hides the ETA chip when distanceKm is nullish (no noise on the map)", () => {
