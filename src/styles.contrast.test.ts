@@ -106,3 +106,65 @@ describe("splash: white on --brand-navy", () => {
     expect(appDark.has("brand-navy")).toBe(false);
   });
 });
+
+/**
+ * Status tones (SVC-521): `success` (done, paid, online) and `warning`
+ * (pending, attention). Each is a solid fill under its `-foreground`, a text
+ * colour on the app's surfaces, and text on a 10 % tint of itself
+ * (`bg-success/10 text-success`, as on ServiceSheet and InUseBadge). App only:
+ * eazyserv.com doesn't override these tokens.
+ */
+const TONES = ["success", "warning"] as const;
+const TONE_SURFACES = ["background", "card", "muted"];
+const APP_THEMES = [
+  ["app, light", appLight],
+  ["app, dark (OS)", appDark],
+] as const;
+
+describe.each(APP_THEMES)("%s: status-tone contrast", (_theme, t) => {
+  // FAILURE CAUGHT: a token renamed or dropped (or `--warning` never added),
+  // so every case below reads undefined instead of the shipped value.
+  it("finds every status-tone token it checks", () => {
+    for (const tone of TONES) {
+      for (const name of [tone, `${tone}-foreground`, ...TONE_SURFACES]) {
+        expect(t.has(name), `--${name}`).toBe(true);
+      }
+    }
+  });
+
+  // FAILURE CAUGHT: unreadable labels on a solid status fill, as white on the
+  // old success did (2.88:1 light, 2.59:1 dark).
+  it.each(TONES)("%s: its -foreground on its solid fill clears 4.5:1", (tone) => {
+    const ratio = contrast(t.get(`${tone}-foreground`)!, t.get(tone)!);
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // FAILURE CAUGHT: status text below AA on a page surface. The old light
+  // green was 2.88:1 on cards, and the ticket's first value (L 0.52) still
+  // missed on --muted at 4.33:1.
+  it.each(TONES.flatMap((tone) => TONE_SURFACES.map((s) => [tone, s])))(
+    "text-%s on --%s clears 4.5:1",
+    (tone, surface) => {
+      const ratio = contrast(t.get(tone)!, t.get(surface)!);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // FAILURE CAUGHT: text on its own `bg-x/10` chip over a card falling below
+  // AA while the opaque pairs pass (L 0.52 success: 4.36:1). Tailwind 4 paints
+  // /10 as the tone at 10 % alpha, which the browser composites in sRGB: over().
+  it.each(TONES)("%s: text on its own /10 tint over --card clears 4.5:1", (tone) => {
+    const fg = paint(t.get(tone)!);
+    const ratio = contrastOf(fg, over(fg, 0.1, paint(t.get("card")!)));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// FAILURE CAUGHT: `--warning` defined but never mapped into Tailwind's theme,
+// so bg-warning, text-warning, bg-warning/10 and border-warning/30 generate
+// nothing and a component silently paints no colour.
+it("maps the warning tokens into Tailwind's @theme", () => {
+  const theme = blockAfter(app, app.search(/^@theme inline\s*\{/m));
+  expect(theme).toMatch(/--color-warning:\s*var\(--warning\);/);
+  expect(theme).toMatch(/--color-warning-foreground:\s*var\(--warning-foreground\);/);
+});
