@@ -56,7 +56,7 @@ function ProEarningsPage() {
               {pro.profile_photo_url && <AvatarImage src={pro.profile_photo_url} alt="" />}
               <AvatarFallback>{firstInitial(pro.display_name)}</AvatarFallback>
             </Avatar>
-            <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground">
+            <h1 className="min-w-0 flex-1 truncate text-xl font-semibold text-foreground">
               {name}
             </h1>
             {!pro.is_active && <Badge variant="outline">{t("teamEarnings.removed")}</Badge>}
@@ -64,7 +64,7 @@ function ProEarningsPage() {
         ) : lifetime.isLoading ? (
           <Skeleton className="h-6 w-32" />
         ) : (
-          <h1 className="text-lg font-semibold text-foreground">{t("earnings.title")}</h1>
+          <h1 className="text-xl font-semibold text-foreground">{t("earnings.title")}</h1>
         )}
       </div>
 
@@ -98,7 +98,7 @@ function ProEarningsPage() {
                 <span className="font-medium text-primary">{t("earnings.retry")}</span>
               </button>
             ) : pro.completed_count === 0 ? (
-              <p className="mt-1 text-lg font-medium text-muted-foreground">
+              <p className="mt-1 text-base font-medium text-muted-foreground">
                 {t("breakdown.noJobsYet")}
               </p>
             ) : (

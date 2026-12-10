@@ -143,7 +143,7 @@ export function LiveJobs({
             <div className="min-w-0 flex-1">
               <NextAction job={current} />
             </div>
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+            <span className="tabular-nums shrink-0 text-xs font-medium text-muted-foreground">
               {formatRupees(current.providerPayout, lang)}
             </span>
           </div>

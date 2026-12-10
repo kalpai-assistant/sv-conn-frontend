@@ -93,7 +93,7 @@ function ProviderPayoutsPage() {
         >
           <ChevronLeft className="h-5 w-5" />
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">{t("payouts.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("payouts.title")}</h1>
       </div>
 
       <section className="mt-6" aria-label={t("payouts.allTime")}>

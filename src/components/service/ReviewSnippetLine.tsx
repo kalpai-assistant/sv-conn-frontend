@@ -22,7 +22,7 @@ export function ReviewSnippetLine({ snippet }: { snippet: ReviewSnippet | null |
   const name = snippet.reviewerFirstName || "Customer";
 
   return (
-    <div className="text-[11px] italic leading-snug text-muted-foreground">
+    <div className="text-xs italic leading-snug text-muted-foreground">
       <p className="line-clamp-2">“{snippet.text}”</p>
       <p className="truncate">
         — {name}, {formatDaysAgo(snippet.createdAt)}

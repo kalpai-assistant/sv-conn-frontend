@@ -38,7 +38,7 @@ function AdminProfilePage() {
 
   return (
     <div className="mx-auto max-w-md p-4 sm:p-6">
-      <h1 className="text-lg font-semibold text-foreground">Profile</h1>
+      <h1 className="text-xl font-semibold text-foreground">Profile</h1>
 
       <div className="mt-4 flex items-center gap-4 rounded-lg border border-border p-4">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
@@ -70,7 +70,7 @@ function AdminProfilePage() {
         </button>
       </div>
 
-      <p className="pb-6 pt-4 text-center text-[10px] text-muted-foreground">
+      <p className="pb-6 pt-4 text-center text-xs text-muted-foreground">
         EazyServ · v{displayVersion()}
       </p>
     </div>

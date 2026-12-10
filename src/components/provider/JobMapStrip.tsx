@@ -221,7 +221,7 @@ export function JobMapStrip({
           so it can't eat taps. Icons kept inline SVG so they match the
           Leaflet divIcon palette one-to-one. */}
       <div
-        className="pointer-events-none absolute bottom-3 left-3 z-[500] inline-flex items-center gap-2 rounded-full bg-card/90 px-2.5 py-1 text-[11px] text-foreground shadow-sm"
+        className="pointer-events-none absolute bottom-3 left-3 z-[500] inline-flex items-center gap-2 rounded-full bg-card/90 px-2.5 py-1 text-xs text-foreground shadow-sm"
         aria-hidden="true"
       >
         <span className="inline-flex items-center gap-1">

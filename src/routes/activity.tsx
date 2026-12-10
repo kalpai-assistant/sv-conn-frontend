@@ -40,7 +40,7 @@ function ActivityPage() {
           screen means going back to Home first, which is a regression in
           reach rather than a relocation. */}
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-card px-4">
-        <h1 className="text-lg font-semibold text-foreground">Activity</h1>
+        <h1 className="text-xl font-semibold text-foreground">Activity</h1>
         <AccountAvatar to="/profile" name={user?.name} />
       </div>
 
@@ -73,7 +73,7 @@ function ActivityPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{b.service.name}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="tabular-nums text-xs text-muted-foreground">
                   {new Date(b.createdAt).toLocaleDateString("en-IN", {
                     day: "numeric",
                     month: "short",

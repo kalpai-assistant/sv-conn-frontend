@@ -221,7 +221,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
               <ServiceBanner service={service} categories={categories} />
               <div className="px-4 pt-4">
                 <div className="rounded-xl border border-border bg-card p-4">
-                  <h3 className="text-lg font-semibold text-foreground">{service.name}</h3>
+                  <h3 className="text-xl font-semibold text-foreground">{service.name}</h3>
                   {/* SVC-392 / SVC-402: rating pill, or a "New" badge — never
                       "0.0 ⭐". The backend returns a null average and a 0
                       count below 10 reviews (SVC-400), so the frontend keeps

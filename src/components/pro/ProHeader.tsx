@@ -33,7 +33,7 @@ export function ProHeader({
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{title}</h1>
         {team && (
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <BusinessLogo src={team.business_image_url} alt="" className="h-5 w-5 rounded-md" />

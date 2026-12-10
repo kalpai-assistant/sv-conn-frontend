@@ -59,7 +59,7 @@ function ProKycPage() {
         {t("kyc.back")}
       </Link>
 
-      <h1 className="mt-3 text-lg font-semibold text-foreground">{t("kyc.title")}</h1>
+      <h1 className="mt-3 text-xl font-semibold text-foreground">{t("kyc.title")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("kyc.intro")}</p>
 
       {me?.kyc_status === "rejected" && me.kyc_rejection_reason && (

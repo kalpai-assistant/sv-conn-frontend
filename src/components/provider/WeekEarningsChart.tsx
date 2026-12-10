@@ -94,7 +94,12 @@ export function WeekEarningsChart({ bookings }: { bookings: API_EarningsBookingI
             tickLine={false}
             axisLine={false}
             tickMargin={6}
-            className="text-[10px]"
+            // 12 px, the type scale's floor (SVC-525). recharts reads the
+            // rendered tick's computed size to decide which labels fit.
+            fontSize={12}
+            // When seven labels can't fit, show every other day rather than
+            // shrink the text or let them overlap.
+            interval="equidistantPreserveStart"
           />
           <ChartTooltip cursor={false} content={<WeekTooltip />} />
           {/* minPointSize keeps a genuinely earning day from rendering as a

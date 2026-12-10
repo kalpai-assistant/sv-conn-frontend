@@ -152,7 +152,7 @@ function MyTeamPage() {
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center gap-3">
         <BackButton fallbackTo="/provider/profile" />
-        <h1 className="flex-1 text-lg font-semibold text-foreground">{t("team.title")}</h1>
+        <h1 className="flex-1 text-xl font-semibold text-foreground">{t("team.title")}</h1>
         {!isEmpty && (
           <Button asChild size="sm">
             <Link to="/provider/team/invite">
@@ -464,7 +464,7 @@ function MemberRow({
         </p>
         <Badge
           variant={member.kyc_status === "verified" ? "secondary" : "outline"}
-          className="mt-1 text-[10px] font-medium"
+          className="mt-1 text-xs font-medium"
         >
           {t(KYC_LABEL_KEY[member.kyc_status])}
         </Badge>

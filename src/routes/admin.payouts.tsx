@@ -536,7 +536,7 @@ function PayoutConfirmDialog({
     <AlertDialog open={target !== null} onOpenChange={(open) => !open && !busy && close()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>
+          <AlertDialogTitle className="tabular-nums">
             Pay {target ? formatPaise(target.pending_payout_paise) : ""} to{" "}
             {target ? displayName(target) : ""}?
           </AlertDialogTitle>

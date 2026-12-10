@@ -412,7 +412,7 @@ function ProviderOnboardingPage() {
                   <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.welcomeTitle")}
                   </h1>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
+                  <p className="tabular-nums text-sm leading-relaxed text-muted-foreground">
                     {t("onboarding.welcomeEarnings", {
                       low: formatRupees(earnings.low, lang),
                       high: formatRupees(earnings.high, lang),
@@ -461,7 +461,7 @@ function ProviderOnboardingPage() {
               // SP is only offered jobs once verified.
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.servicesTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -491,7 +491,7 @@ function ProviderOnboardingPage() {
             {step === 2 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.aboutTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.aboutIntro")}</p>
@@ -609,7 +609,7 @@ function ProviderOnboardingPage() {
             {step === 3 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.kycTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.kycIntro")}</p>

@@ -522,12 +522,18 @@ function SummaryBlock({ booking }: { booking: API_AdminBookingResponse }) {
       <Field label="Payment">
         {booking.payment_method ?? "—"} · {booking.payment_status}
       </Field>
-      <Field label="Total charged">{formatRupees(totalCharged(booking))}</Field>
-      <Field label="Service amount">{formatRupees(booking.service_amount)}</Field>
-      <Field label="Discount">
+      <Field className="tabular-nums" label="Total charged">
+        {formatRupees(totalCharged(booking))}
+      </Field>
+      <Field className="tabular-nums" label="Service amount">
+        {formatRupees(booking.service_amount)}
+      </Field>
+      <Field className="tabular-nums" label="Discount">
         {booking.discount_amount > 0 ? `− ${formatRupees(booking.discount_amount)}` : "—"}
       </Field>
-      <Field label="Tip">{booking.tip_amount > 0 ? formatRupees(booking.tip_amount) : "—"}</Field>
+      <Field className="tabular-nums" label="Tip">
+        {booking.tip_amount > 0 ? formatRupees(booking.tip_amount) : "—"}
+      </Field>
       <Field label="Created">
         {new Date(booking.created_at).toLocaleString()} (
         {formatDistanceToNowStrict(new Date(booking.created_at), { addSuffix: true })})
@@ -597,11 +603,20 @@ function StatusHistoryBlock({ booking }: { booking: API_AdminBookingResponse }) 
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** On the value line, e.g. tabular-nums for an amount. */
+  className?: string;
+}) {
   return (
     <div>
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <div className="mt-1 text-sm text-foreground">{children}</div>
+      <div className={`mt-1 text-sm text-foreground ${className}`}>{children}</div>
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function BookingsPage() {
             to Home first, which the Profile tab never required. On the title
             row rather than beside the toggle below, which is content. */}
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h1 className="text-lg font-semibold text-foreground">My Bookings</h1>
+          <h1 className="text-xl font-semibold text-foreground">My Bookings</h1>
           <AccountAvatar to="/profile" name={user?.name} />
         </div>
         {/* The selected tab is filled with the brand blue rather than a white
@@ -179,7 +179,7 @@ export function BookingsPage() {
                       year: "numeric",
                     })}
                   </span>
-                  <span className="font-semibold text-foreground">
+                  <span className="tabular-nums font-semibold text-foreground">
                     {formatRupees(b.totalAmount)}
                   </span>
                 </div>

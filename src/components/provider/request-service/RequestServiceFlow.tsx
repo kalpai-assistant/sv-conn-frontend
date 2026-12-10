@@ -213,7 +213,7 @@ export function RequestServiceFlow({
     return (
       <div className="mt-10 flex flex-col items-center gap-3 text-center">
         <CheckCircle2 className="h-12 w-12 text-success" aria-hidden />
-        <h2 className="text-lg font-semibold text-foreground">
+        <h2 className="text-xl font-semibold text-foreground">
           {t("requestService.submitted.title")}
         </h2>
         <p className="text-sm text-muted-foreground">{t("requestService.submitted.body")}</p>

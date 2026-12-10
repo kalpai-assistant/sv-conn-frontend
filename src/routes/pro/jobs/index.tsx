@@ -40,7 +40,7 @@ function ProJobsPage() {
       {/* No back arrow: this is a tab destination (see the provider Jobs
           screen). The avatar keeps Profile reachable from every tab. */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("jobs.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("jobs.title")}</h1>
         <AccountAvatar to="/profile" name={user?.name} />
       </div>
 

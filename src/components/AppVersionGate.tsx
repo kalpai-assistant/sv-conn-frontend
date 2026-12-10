@@ -431,7 +431,7 @@ function BlockOverlay({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 p-4 backdrop-blur-sm">
       <div className="max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-xl">
-        <h2 className="text-lg font-semibold text-foreground">{t("update.requiredTitle")}</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t("update.requiredTitle")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t("update.requiredBody")}</p>
         <p className="mt-3 text-xs text-muted-foreground">
           {t("update.requiredVersions", { min: minSupported, latest })}

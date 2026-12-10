@@ -75,13 +75,13 @@ export function ProfileHero({ name }: ProfileHeroProps) {
             {profile?.profile_photo_url && (
               <AvatarImage src={profile.profile_photo_url} alt={t("profile.heroAvatarAlt")} />
             )}
-            <AvatarFallback className="bg-secondary text-lg font-semibold text-foreground">
+            <AvatarFallback className="bg-secondary text-xl font-semibold text-foreground">
               {initials ?? <UserIcon className="h-6 w-6 text-muted-foreground" />}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
             <p
-              className="truncate text-lg font-semibold text-foreground"
+              className="truncate text-xl font-semibold text-foreground"
               data-testid="profile-hero-name"
             >
               {displayName}

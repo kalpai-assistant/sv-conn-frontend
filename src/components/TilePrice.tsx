@@ -75,7 +75,7 @@ export function TilePrice({
   return (
     <span className={className} data-tile-price="price">
       <span className={labelClassName}>from</span>{" "}
-      <span className={priceClassName}>{formatRupees(state.amount)}</span>
+      <span className={`tabular-nums ${priceClassName ?? ""}`}>{formatRupees(state.amount)}</span>
     </span>
   );
 }

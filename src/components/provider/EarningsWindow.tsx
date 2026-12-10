@@ -49,9 +49,12 @@ export function RangeTabs<R extends ByProRange>({
           // provider operates, and a near-white pill on a near-white ground
           // does not read as "pressed" at arm's length in daylight — which is
           // where a provider actually uses it.
-          className={`flex-1 whitespace-nowrap rounded-lg py-2 font-medium transition-colors ${
+          className={`flex-1 rounded-lg py-2 font-medium transition-colors ${
             // Four tabs (My Team adds "All time") don't fit a phone at text-sm.
-            ranges.length > 3 ? "px-1 text-[13px]" : "px-2 text-sm"
+            // At text-xs and font scale 1.0, "This month" needs 64 px in a
+            // 60 px tab on a 339 px phone, so the four-tab labels may wrap
+            // to two lines instead of overflowing (SVC-525).
+            ranges.length > 3 ? "px-1 text-xs leading-tight" : "whitespace-nowrap px-2 text-sm"
           } ${
             r === value
               ? "bg-primary text-primary-foreground shadow-sm"
@@ -196,7 +199,7 @@ function EarningRow({
                 guessed label on a screen about money. */}
             {state && (
               <span
-                className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${state.className}`}
+                className={`inline-block rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${state.className}`}
               >
                 {state.label}
               </span>
@@ -204,7 +207,7 @@ function EarningRow({
             {/* Who did it (SVC-323), beside where the money is: the two facts
                 a team SP settles a job on. */}
             {showPro && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                 {proLabel(job.professional, t)}
               </span>
             )}

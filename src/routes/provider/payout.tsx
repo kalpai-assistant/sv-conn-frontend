@@ -65,7 +65,7 @@ function ProviderPayoutPage() {
         {t("payout.back")}
       </Link>
 
-      <h1 className="mt-3 text-lg font-semibold text-foreground">{t("payout.title")}</h1>
+      <h1 className="mt-3 text-xl font-semibold text-foreground">{t("payout.title")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("payout.intro")}</p>
 
       {isLoading && (

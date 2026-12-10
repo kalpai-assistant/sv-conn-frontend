@@ -77,7 +77,7 @@ function ProviderProfilePage() {
           the whole point of SVC-278. */}
       <div className="flex items-center gap-3">
         <BackButton fallbackTo="/provider" />
-        <h1 className="text-lg font-semibold text-foreground">{t("profile.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("profile.title")}</h1>
       </div>
 
       {/* SVC-494: profile hero — photo + name + rating + jobs completed. The
@@ -257,7 +257,7 @@ function ProviderProfilePage() {
           bundle — worth having on the provider surface too, since providers
           are the ones we ask "which version are you on?" when a job goes
           missing. */}
-      <p className="pb-6 pt-6 text-center text-[10px] text-muted-foreground">{versionLabel}</p>
+      <p className="pb-6 pt-6 text-center text-xs text-muted-foreground">{versionLabel}</p>
     </div>
   );
 }

@@ -213,7 +213,7 @@ export function CouponsSheet({
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-foreground uppercase">{c.code}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="tabular-nums text-xs text-muted-foreground">
                           {c.discount_type === "percent"
                             ? `${c.discount_value}% off`
                             : `${formatRupees(c.discount_value)} off`}

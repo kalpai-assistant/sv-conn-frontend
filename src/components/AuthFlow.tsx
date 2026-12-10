@@ -337,7 +337,7 @@ export function AuthFlow({
                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 readOnly={inviteOwnerSignIn}
                 placeholder="98765 43210"
-                className="flex-1 bg-transparent text-lg font-medium text-foreground outline-none placeholder:text-muted-foreground/50"
+                className="min-w-0 flex-1 bg-transparent text-xl font-medium text-foreground outline-none placeholder:text-muted-foreground/50"
                 autoFocus
               />
             </div>

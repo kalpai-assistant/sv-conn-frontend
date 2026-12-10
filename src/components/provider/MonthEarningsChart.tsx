@@ -115,13 +115,13 @@ export function MonthEarningsChart({ bookings }: { bookings: API_EarningsBooking
       </ChartContainer>
 
       {/* Endpoints only. Three dates anchor the span; the rest come from tapping. */}
-      <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-muted-foreground">
+      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground">
         <span>{firstLabel}</span>
         <span>{midDay}</span>
         <span>{lastDay}</span>
       </div>
 
-      <p className="mt-2 text-[11px] text-muted-foreground">{t("chart.tapHint")}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{t("chart.tapHint")}</p>
     </div>
   );
 }

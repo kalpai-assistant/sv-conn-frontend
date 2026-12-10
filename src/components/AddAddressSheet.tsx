@@ -84,7 +84,7 @@ function FormField({
   return (
     <div className="relative">
       {filled && (
-        <span className="absolute -top-2 left-3 bg-card px-1 text-[10px] text-muted-foreground">
+        <span className="absolute -top-2 left-3 bg-card px-1 text-xs text-muted-foreground">
           {label}
           {required && <span className="text-destructive"> *</span>}
         </span>
@@ -303,7 +303,7 @@ export function AddAddressSheet({
         className="fixed bottom-0 left-0 right-0 z-50 flex h-[85vh] flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl safe-bottom"
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
-          <h2 className="text-lg font-semibold text-foreground">
+          <h2 className="text-xl font-semibold text-foreground">
             {step === "map" ? "Pin Location" : editing ? "Edit Address" : "Address Details"}
           </h2>
           <button onClick={onClose} className="rounded-full p-2 hover:bg-secondary">

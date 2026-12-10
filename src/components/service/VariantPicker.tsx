@@ -138,12 +138,12 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
                         {VARIANT_NO_PROS_TEXT}
                       </span>
                     ) : priceState.kind === "price" ? (
-                      <span className="shrink-0 text-right text-sm font-semibold text-foreground">
+                      <span className="tabular-nums shrink-0 text-right text-sm font-semibold text-foreground">
                         <span className="text-xs font-medium text-muted-foreground">from </span>
                         {formatRupees(priceState.amount)}
                       </span>
                     ) : (
-                      <span className="shrink-0 text-sm font-semibold text-foreground">
+                      <span className="tabular-nums shrink-0 text-sm font-semibold text-foreground">
                         {formatRupees(priceState.amount)}
                       </span>
                     )}

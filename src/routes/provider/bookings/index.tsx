@@ -65,7 +65,7 @@ function ProviderBookingsPage() {
           it here Profile would be reachable only from Home — a regression in
           reach rather than a relocation. */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("bookings.title")}</h1>
         {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}
         <div className="flex items-center gap-2">
           <WorkStatusPill />
@@ -171,7 +171,7 @@ function ProviderBookingsPage() {
                     provider the wrong number about their own money. Both tabs
                     show payout for the same reason: split across the two, the
                     figure would appear to drop the moment a job finished. */}
-                <span className="text-xs font-medium text-foreground">
+                <span className="tabular-nums text-xs font-medium text-foreground">
                   {t("bookings.youEarn", { amount: formatRupees(job.providerPayout, lang) })}
                 </span>
                 {tab === "past" && (
