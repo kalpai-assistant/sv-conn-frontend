@@ -57,7 +57,7 @@ export function RangeTabs<R extends ByProRange>({
             ranges.length > 3 ? "px-1 text-xs leading-tight" : "whitespace-nowrap px-2 text-sm"
           } ${
             r === value
-              ? "bg-primary text-primary-foreground shadow-sm"
+              ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -199,7 +199,7 @@ function EarningRow({
                 guessed label on a screen about money. */}
             {state && (
               <span
-                className={`inline-block rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${state.className}`}
+                className={`inline-block rounded-full px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${state.className}`}
               >
                 {state.label}
               </span>

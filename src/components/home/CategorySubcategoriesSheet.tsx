@@ -79,7 +79,7 @@ export function CategorySubcategoriesSheet({
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
         {...drag}
-        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl safe-bottom"
+        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-2xl border-t border-border bg-card shadow-xl safe-bottom"
       >
         {/* Drag handle — visual affordance for drag-to-dismiss. */}
         <div className="flex shrink-0 justify-center pt-3 pb-1">

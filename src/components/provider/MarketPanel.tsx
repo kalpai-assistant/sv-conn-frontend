@@ -124,7 +124,7 @@ function MarketError({ onRetry }: { onRetry: () => void }) {
       <button
         type="button"
         onClick={onRetry}
-        className="shrink-0 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
+        className="shrink-0 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
       >
         {t("services.tryAgain")}
       </button>

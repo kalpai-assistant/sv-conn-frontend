@@ -98,7 +98,7 @@ function AndroidSection() {
 
   return (
     <section>
-      <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-6 text-center">
         <Download className="mx-auto mb-3 h-10 w-10 text-primary" />
         {hasApk ? (
           <a
@@ -157,7 +157,7 @@ function AndroidSection() {
             Android 12+ scopes &ldquo;install unknown apps&rdquo; per browser. If the toggle doesn't
             appear when you open the APK, go to:
           </p>
-          <p className="rounded bg-background px-3 py-2 font-mono text-xs">
+          <p className="rounded-lg bg-background px-3 py-2 font-mono text-xs">
             Settings → Apps → Special app access → Install unknown apps → your browser → Allow
           </p>
           <p>Then re-open the downloaded APK.</p>
@@ -174,7 +174,7 @@ function AndroidSection() {
 function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalone: boolean }) {
   if (isStandalone) {
     return (
-      <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-6 text-center">
         <Apple className="mx-auto mb-3 h-10 w-10 text-foreground" />
         <h2 className="text-xl font-semibold text-foreground">You're already installed</h2>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -186,7 +186,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
 
   return (
     <section>
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-6">
         <div className="flex items-center gap-3">
           <Apple className="h-10 w-10 text-foreground" />
           <div>
@@ -208,7 +208,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
             <>
               You appear to be on a different iOS browser. Only Safari can add EazyServ to your home
               screen. Copy this URL and open it in Safari:
-              <span className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-xs text-foreground">
+              <span className="mt-1 block break-all rounded-lg bg-background px-2 py-1 font-mono text-xs text-foreground">
                 {DOWNLOAD_URL}
               </span>
             </>
@@ -258,7 +258,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
 function DesktopSection() {
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-6 text-center">
         <Smartphone className="mx-auto mb-3 h-10 w-10 text-primary" />
         <h2 className="text-xl font-semibold text-foreground">Scan on your phone</h2>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -310,7 +310,7 @@ function SmsLinkSection() {
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-6">
       <MessageSquare className="mb-3 h-10 w-10 text-primary" />
       <h2 className="text-xl font-semibold text-foreground">Text me the link</h2>
       <p className="mt-1 text-xs text-muted-foreground">

@@ -85,7 +85,7 @@ function InvitePage() {
           <div className="space-y-2">
             <Label htmlFor="invitee-phone">{t("invite.phoneLabel")}</Label>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <span className="rounded-lg border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
                 {COUNTRY_CODE}
               </span>
               <Input

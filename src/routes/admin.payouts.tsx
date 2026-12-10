@@ -419,7 +419,7 @@ function PayoutHistoryRow({ entry }: { entry: API_ProviderPayoutHistoryEntry }) 
   const isReconciliation = entry.source === "reconciliation";
 
   return (
-    <div className="rounded-md border border-border bg-background p-3">
+    <div className="rounded-xl border border-border bg-background p-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
           <Badge variant={badge.variant}>{badge.label}</Badge>
@@ -486,7 +486,7 @@ function CopyRef({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1 rounded font-mono text-xs text-foreground hover:text-primary"
+      className="inline-flex items-center gap-1 rounded-lg font-mono text-xs text-foreground hover:text-primary"
       aria-label={`Copy payout reference ${value}`}
     >
       <span>{value}</span>
