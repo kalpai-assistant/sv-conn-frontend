@@ -54,7 +54,7 @@ export function CustomerSeenChip({
   return (
     <span
       role="status"
-      className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs text-foreground dark:bg-success/20 dark:text-foreground"
+      className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs text-foreground"
     >
       <Eye className="h-3 w-3 text-success" aria-hidden="true" />
       {diffMinutes < 1

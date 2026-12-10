@@ -164,7 +164,7 @@ export function ReassignDialog({
 
             <div
               data-testid="kyc-outcome"
-              className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+              className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-foreground"
             >
               <p className="font-medium">KYC doesn't move with them.</p>
               <p className="mt-1">

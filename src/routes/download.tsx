@@ -22,7 +22,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
-import { AlertCircle, Apple, Download, MessageSquare, Smartphone } from "lucide-react";
+import {
+  AlertCircle,
+  Apple,
+  CheckCircle2,
+  Download,
+  MessageSquare,
+  Smartphone,
+} from "lucide-react";
+
+import { ToneBanner } from "@/components/ToneBanner";
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { detectPlatform, type Platform } from "@/lib/platform";
@@ -190,19 +199,21 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
       </div>
 
       {!isSafari && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-400/40 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div>
-            <p className="font-medium">Open this page in Safari</p>
-            <p className="mt-1 text-xs">
+        <ToneBanner
+          tone="warning"
+          icon={AlertCircle}
+          className="mt-4"
+          title="Open this page in Safari"
+          detail={
+            <>
               You appear to be on a different iOS browser. Only Safari can add EazyServ to your home
               screen. Copy this URL and open it in Safari:
-              <span className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-xs">
+              <span className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-xs text-foreground">
                 {DOWNLOAD_URL}
               </span>
-            </p>
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
 
       <div className="mt-6">
@@ -307,9 +318,13 @@ function SmsLinkSection() {
       </p>
 
       {state === "sent" ? (
-        <div className="mt-4 rounded-lg bg-green-50 p-4 text-sm text-green-900 dark:bg-green-950/40 dark:text-green-100">
-          Sent — check your messages.
-        </div>
+        <ToneBanner
+          tone="success"
+          icon={CheckCircle2}
+          role="status"
+          className="mt-4"
+          title="Sent — check your messages."
+        />
       ) : state === "unavailable" ? (
         <div className="mt-4 rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
           SMS isn't set up yet. Scan the QR code instead.

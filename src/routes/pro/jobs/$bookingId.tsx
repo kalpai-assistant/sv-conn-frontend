@@ -97,7 +97,7 @@ function JobBody({ booking }: { booking: Booking }) {
         {booking.status === "IN_PROGRESS" && <CompleteStep bookingId={booking.id} actor="pro" />}
         {booking.status === "COMPLETED" && (
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <CheckCircle2 className="h-5 w-5 text-success" />
             {t("jobDetail.completed")}
           </div>
         )}

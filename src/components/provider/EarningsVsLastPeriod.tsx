@@ -125,9 +125,11 @@ export function EarningsVsLastPeriod({ range }: EarningsVsLastPeriodProps) {
       <div
         data-testid="vs-last-period"
         data-direction="up"
-        className={`${common} bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300`}
+        // On the page background, where `text-success` on its own tint is
+        // 4.39:1: the words stay foreground, the arrow carries the tone.
+        className={`${common} bg-success/10 text-foreground`}
       >
-        <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+        <TrendingUp className="h-3.5 w-3.5 text-success" aria-hidden="true" />
         {t("earnings.vsLastUp", { pct: delta.pct, range: rangeLabel })}
       </div>
     );
@@ -137,7 +139,7 @@ export function EarningsVsLastPeriod({ range }: EarningsVsLastPeriodProps) {
       <div
         data-testid="vs-last-period"
         data-direction="down"
-        className={`${common} bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300`}
+        className={`${common} bg-warning/10 text-warning`}
       >
         <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
         {t("earnings.vsLastDown", { pct: delta.pct, range: rangeLabel })}
@@ -149,7 +151,7 @@ export function EarningsVsLastPeriod({ range }: EarningsVsLastPeriodProps) {
       <div
         data-testid="vs-last-period"
         data-direction="new"
-        className={`${common} bg-primary/10 text-primary dark:bg-primary/20`}
+        className={`${common} bg-primary/10 text-primary`}
       >
         <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
         {t("earnings.vsLastNew", { range: rangeLabel })}

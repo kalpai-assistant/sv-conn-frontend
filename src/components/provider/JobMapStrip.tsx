@@ -209,7 +209,7 @@ export function JobMapStrip({
         href={directionsUrl(customerAddress)}
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute bottom-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-accent dark:bg-card dark:text-foreground"
+        className="absolute bottom-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-accent"
       >
         <Navigation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
         <span>{t("jobDetail.mapOpenInMaps")}</span>
@@ -221,7 +221,7 @@ export function JobMapStrip({
           so it can't eat taps. Icons kept inline SVG so they match the
           Leaflet divIcon palette one-to-one. */}
       <div
-        className="pointer-events-none absolute bottom-3 left-3 z-[500] inline-flex items-center gap-2 rounded-full bg-card/90 px-2.5 py-1 text-[11px] text-foreground shadow-sm dark:bg-card/90"
+        className="pointer-events-none absolute bottom-3 left-3 z-[500] inline-flex items-center gap-2 rounded-full bg-card/90 px-2.5 py-1 text-[11px] text-foreground shadow-sm"
         aria-hidden="true"
       >
         <span className="inline-flex items-center gap-1">

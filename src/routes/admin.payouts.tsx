@@ -108,13 +108,13 @@ function AdminPayoutsPage() {
       {/* The list is capped server-side. Without this the admin reads an empty-ish
           list as "everyone is paid" while providers below the cut stay unpaid. */}
       {!isLoading && !isError && data?.truncated && (
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div className="mb-4 flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div className="text-sm">
-            <p className="font-medium text-amber-900">
+            <p className="font-medium text-foreground">
               Showing {providers.length} of {data.total}
             </p>
-            <p className="text-amber-800">
+            <p className="text-muted-foreground">
               {data.total - providers.length} more provider
               {data.total - providers.length === 1 ? " is" : "s are"} owed money and not shown here.
               The list refreshes as you settle these.

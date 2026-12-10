@@ -4,6 +4,7 @@ import { ArrowLeft, Search, CheckCircle2, XCircle, Star } from "lucide-react";
 import { TrackingSkeleton } from "@/components/skeletons/TrackingSkeleton";
 import { StatusStepper } from "@/components/StatusStepper";
 import { ErrorState } from "@/components/ErrorState";
+import { ToneBanner } from "@/components/ToneBanner";
 import { ReviewSheet } from "@/components/ReviewSheet";
 import { TrackingMap } from "@/components/tracking/TrackingMap";
 import { TipSection } from "@/components/tracking/TipSection";
@@ -432,9 +433,11 @@ function TrackingPage() {
             )}
 
           {paymentState === "success" && (
-            <div className="mt-2 flex flex-col items-center gap-2 rounded-xl border border-success bg-success/10 p-4 text-center">
-              <CheckCircle2 className="h-8 w-8 text-success" />
-              <p className="text-sm font-semibold text-success">Payment successful!</p>
+            // SVC-523: the words in text-foreground, the tone on the icon.
+            // `text-success` on this tint over the page read 4.39:1.
+            <div className="mt-2 flex flex-col items-center gap-2 rounded-xl border border-success/30 bg-success/10 p-4 text-center">
+              <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />
+              <p className="text-sm font-semibold text-foreground">Payment successful!</p>
               <button
                 onClick={() => navigate({ to: "/bookings" })}
                 className="mt-1 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
@@ -473,9 +476,13 @@ function TrackingPage() {
 
         {/* Review confirmation (sheet auto-opens once on COMPLETED — see ReviewSheet below) */}
         {booking.status === "COMPLETED" && reviewSubmitted && (
-          <div className="rounded-xl border border-success bg-success/10 p-4 mb-4 text-center text-success text-sm font-medium">
-            Thank you for your feedback!
-          </div>
+          <ToneBanner
+            tone="success"
+            icon={CheckCircle2}
+            role="status"
+            className="mb-4"
+            title="Thank you for your feedback!"
+          />
         )}
 
         {/* SVC-393: one-off "Save for next time" prompt. Shown only on a
