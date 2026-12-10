@@ -56,7 +56,7 @@ export function OnboardingEarningsCard({
               {lines.map((line) => (
                 <li
                   key={line.serviceId}
-                  className="rounded-xl border border-border bg-card p-3 text-sm text-foreground"
+                  className="tabular-nums rounded-xl border border-border bg-card p-3 text-sm text-foreground"
                 >
                   {t("onboarding.earningsLine", {
                     service: nameOf(line.serviceId),
@@ -71,7 +71,7 @@ export function OnboardingEarningsCard({
             </p>
           </>
         ) : (
-          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          <p className="tabular-nums text-center text-sm leading-relaxed text-muted-foreground">
             {t("onboarding.welcomeEarnings", {
               low: formatRupees(earnings.low, lang),
               high: formatRupees(earnings.high, lang),

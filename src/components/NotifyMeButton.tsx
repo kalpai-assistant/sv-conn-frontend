@@ -157,7 +157,7 @@ function NotifyMeControl({ serviceId, point, className }: NotifyMeProps) {
         aria-pressed={enabled}
         data-notify-me={enabled ? "enabled" : "off"}
         className={cn(
-          "inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-left text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+          "inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-left text-xs font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
           enabled
             ? "bg-primary text-primary-foreground"
             : "bg-primary/10 text-primary hover:bg-primary/15",

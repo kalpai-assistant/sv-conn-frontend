@@ -180,7 +180,9 @@ export function PricingBreakdown({ subtotal, discount, couponCode, convenienceFe
               className="mt-2 flex items-center justify-between border-t border-border pt-2 text-base"
             >
               <span className="font-semibold text-foreground">Total</span>
-              <span className="text-lg font-bold text-primary">{formatRupees(total)}</span>
+              <span className="tabular-nums text-2xl font-bold text-primary">
+                {formatRupees(total)}
+              </span>
             </motion.div>
             <motion.button
               key="hide"
@@ -209,7 +211,7 @@ export function PricingBreakdown({ subtotal, discount, couponCode, convenienceFe
               <Receipt className="h-4 w-4 text-primary" aria-hidden />
               See breakdown
             </span>
-            <span className="flex items-center gap-1 text-primary">
+            <span className="tabular-nums flex items-center gap-1 text-primary">
               {formatRupees(total)}
               <ChevronDown className="h-3.5 w-3.5" />
             </span>

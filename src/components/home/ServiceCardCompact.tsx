@@ -119,9 +119,9 @@ export function ServiceCardCompact({
         <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-foreground">
           {service.name}
         </h3>
-        <p className="truncate text-[11px] text-muted-foreground">{service.categoryName}</p>
+        <p className="truncate text-xs text-muted-foreground">{service.categoryName}</p>
         <ReviewSnippetLine snippet={service.reviewSnippet} />
-        <div className="mt-auto flex items-center gap-1 pt-1 text-[11px] text-muted-foreground">
+        <div className="mt-auto flex items-center gap-1 pt-1 text-xs text-muted-foreground">
           <Clock className="h-3 w-3" />
           {service.duration}
         </div>

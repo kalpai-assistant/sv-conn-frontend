@@ -113,8 +113,8 @@ function JobBody({ booking }: { booking: Booking }) {
 
   return (
     <>
-      <h1 className="mt-3 text-lg font-semibold text-foreground">{booking.service.name}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h1 className="mt-3 text-xl font-semibold text-foreground">{booking.service.name}</h1>
+      <p className="tabular-nums mt-1 text-sm text-muted-foreground">
         {formatRupees(booking.totalAmount, lang)} ·{" "}
         {booking.paymentMethod === "cash" ? t("jobDetail.cash") : t("jobDetail.paidOnline")}
       </p>
@@ -210,13 +210,15 @@ function EarningsBreakdown({ booking }: { booking: Booking }) {
       <div className="mt-4 rounded-xl border border-border bg-card p-4">
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">{t("jobDetail.serviceAmount")}</span>
-          <span className="text-foreground">{formatRupees(booking.totalAmount, lang)}</span>
+          <span className="tabular-nums text-foreground">
+            {formatRupees(booking.totalAmount, lang)}
+          </span>
         </div>
 
         {booking.platformCommission !== undefined && (
           <div className="mt-2 flex items-center justify-between text-sm">
             <span className="text-muted-foreground">{t("jobDetail.platformFee")}</span>
-            <span className="text-foreground">
+            <span className="tabular-nums text-foreground">
               −{formatRupees(booking.platformCommission, lang)}
             </span>
           </div>
@@ -227,7 +229,7 @@ function EarningsBreakdown({ booking }: { booking: Booking }) {
             <span className="text-sm font-medium text-foreground">
               {t("jobDetail.yourEarnings")}
             </span>
-            <span className="text-base font-semibold text-foreground">
+            <span className="tabular-nums text-base font-semibold text-foreground">
               {formatRupees(booking.providerPayout, lang)}
             </span>
           </div>

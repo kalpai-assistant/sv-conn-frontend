@@ -55,7 +55,7 @@ function InvitePage() {
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center gap-3">
         <BackButton fallbackTo="/provider/team" />
-        <h1 className="text-lg font-semibold text-foreground">{t("invite.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("invite.title")}</h1>
       </div>
 
       {sent ? (

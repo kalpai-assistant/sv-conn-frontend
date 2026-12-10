@@ -159,7 +159,7 @@ export function CategorySubcategoriesSheet({
                         >
                           <SubIcon className="h-5 w-5" style={{ color: tint }} />
                         </div>
-                        <span className="text-center text-[11px] font-medium leading-tight text-foreground">
+                        <span className="text-center text-xs font-medium leading-tight text-foreground">
                           {sub.name}
                         </span>
                       </div>
@@ -167,7 +167,7 @@ export function CategorySubcategoriesSheet({
                     {image && (
                       <>
                         <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                        <span className="absolute inset-x-2 bottom-2 text-center text-[11px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                        <span className="absolute inset-x-2 bottom-2 text-center text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                           {sub.name}
                         </span>
                       </>

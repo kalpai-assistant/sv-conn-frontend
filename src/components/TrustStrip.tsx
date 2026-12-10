@@ -91,8 +91,8 @@ export function TrustStrip({
           <div
             key={claim.id}
             className={cn(
-              "flex min-w-0 flex-none items-center justify-center gap-1.5 whitespace-nowrap text-[10px] font-medium leading-none tracking-[-0.01em] text-muted-foreground",
-              variant === "full" && "gap-1 text-[9px] tracking-[-0.01em]",
+              "flex min-w-0 flex-none items-center justify-center gap-1.5 whitespace-nowrap text-xs font-medium leading-none tracking-[-0.01em] text-muted-foreground",
+              variant === "full" && "gap-1",
               index > 0 && variant === "compact" && "border-l border-border/70",
             )}
           >

@@ -246,7 +246,7 @@ export function IncomingRequestCard({
               </h2>
               {/* `service_amount` is plain rupees (not paise); formatRupees
                   applies Indian digit grouping — ₹10,00,000, not ₹1,000,000. */}
-              <p className="mt-1 text-2xl font-bold text-primary">
+              <p className="tabular-nums mt-1 text-2xl font-bold text-primary">
                 {formatRupees(offer.service_amount, lang)}
               </p>
 

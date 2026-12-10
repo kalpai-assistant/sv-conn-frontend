@@ -131,7 +131,7 @@ export function TipSection({ bookingId, currentTip }: TipSectionProps) {
       {/* Current-state line. Reads live from the booking so a page
           refresh (or an update from another surface) reflects here. */}
       {currentTip > 0 && (
-        <p className="mt-3 text-center text-xs text-success">
+        <p className="tabular-nums mt-3 text-center text-xs text-success">
           Thank you! Tipped {formatRupees(currentTip)}
         </p>
       )}

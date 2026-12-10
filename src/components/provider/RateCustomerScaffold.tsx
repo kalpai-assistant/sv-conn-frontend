@@ -106,9 +106,7 @@ export function RateCustomerScaffold({ bookingId }: { bookingId: string }) {
       >
         {t("jobDetail.rateCustomerSubmit")}
       </Button>
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        {t("jobDetail.rateCustomerComingSoon")}
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">{t("jobDetail.rateCustomerComingSoon")}</p>
     </div>
   );
 }

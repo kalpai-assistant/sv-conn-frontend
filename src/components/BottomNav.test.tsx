@@ -19,7 +19,8 @@ const keyboardOpen = vi.fn(() => false);
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => useAuth() }));
 vi.mock("@/hooks/useSoftKeyboardOpen", () => ({ useSoftKeyboardOpen: () => keyboardOpen() }));
-vi.mock("@/lib/cart-context", () => ({ useCart: () => ({ totalQuantity: 0 }) }));
+const cartQuantity = vi.fn(() => 0);
+vi.mock("@/lib/cart-context", () => ({ useCart: () => ({ totalQuantity: cartQuantity() }) }));
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => useLocation(),
   // Passes className through: the active-tab assertion below reads it, and a
@@ -53,6 +54,7 @@ function labels() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  cartQuantity.mockReturnValue(0);
 });
 
 describe("a provider", () => {
@@ -210,5 +212,35 @@ describe("with the soft keyboard open", () => {
     keyboardOpen.mockReturnValue(false);
     rerender(<BottomNav />);
     expect(screen.getByRole("navigation")).toBeInTheDocument();
+  });
+});
+
+// SVC-525: the type scale. Labels move up to 12 px and icons to 24 px, but the
+// bar keeps its 64 px height, so the screens' bottom padding stays right. The
+// cart badge is the one text size allowed off the scale (11 px).
+// FAILURE CAUGHT: labels shrinking back below 12 px, icons back to 20 px, the
+// bar growing past h-16 and covering content, or the badge text dropping to
+// 9 px again.
+describe("sizes (SVC-525)", () => {
+  it("keeps the bar at 64 px with 12 px labels and 24 px icons", () => {
+    at("/", "consumer");
+    const { container } = render(<BottomNav />);
+
+    const bar = screen.getByRole("navigation").firstElementChild;
+    expect(bar?.className).toMatch(/\bh-16\b/);
+    expect(screen.getByText("Home").className).toMatch(/\btext-xs\b/);
+    for (const icon of container.querySelectorAll("svg")) {
+      expect(icon.getAttribute("class")).toMatch(/\bh-6 w-6\b/);
+    }
+  });
+
+  it("shows the cart badge at 11 px in an 18 px circle", () => {
+    at("/", "consumer");
+    cartQuantity.mockReturnValue(3);
+    render(<BottomNav />);
+
+    const badge = screen.getByText("3");
+    expect(badge.className).toMatch(/\btext-\[11px\]/);
+    expect(badge.className).toMatch(/\bh-\[18px\] min-w-\[18px\]/);
   });
 });

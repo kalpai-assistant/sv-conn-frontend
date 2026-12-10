@@ -94,7 +94,7 @@ export function PayoutSummary() {
             <p className="text-sm font-semibold text-foreground">{t("payoutSummary.owesTitle")}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               {t("payoutSummary.owesBefore")}
-              <span className="font-medium text-foreground">
+              <span className="tabular-nums font-medium text-foreground">
                 {formatRupees(data.balance_owed, lang)}
               </span>
               {t("payoutSummary.owesAfter")}
@@ -105,7 +105,7 @@ export function PayoutSummary() {
           // reason the provider can fix in a minute. Replaces the figure, since
           // a bare amount here would look like money on its way.
           <>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="tabular-nums text-sm font-semibold text-foreground">
               {t("payoutSummary.waiting", { amount: formatRupees(data.pending_amount, lang) })}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">{t("payoutSummary.waitingDetail")}</p>
@@ -145,7 +145,7 @@ export function PayoutSummary() {
                     &minus; {formatRupees(data.gross_amount - data.pending_amount, lang)}
                   </span>
                 </div>
-                <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
                   {t("payoutSummary.heldBackDetail")}
                 </p>
               </div>

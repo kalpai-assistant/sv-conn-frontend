@@ -73,7 +73,7 @@ function ProviderEarningsPage() {
   return (
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("earnings.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("earnings.title")}</h1>
         {/* Present even here: Profile left the tab bar, so an absent avatar
             would strand a provider who landed on this tab. */}
         {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}

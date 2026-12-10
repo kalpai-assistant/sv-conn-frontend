@@ -21,12 +21,12 @@ const mdComponents: Components = {
   h1: (props) => <h1 className="mt-0 mb-6 text-2xl font-semibold text-foreground" {...props} />,
   h2: (props) => <h2 className="mt-8 mb-3 text-xl font-semibold text-foreground" {...props} />,
   h3: (props) => <h3 className="mt-6 mb-2 text-base font-semibold text-foreground" {...props} />,
-  p: (props) => <p className="my-3 text-[15px] leading-relaxed text-foreground" {...props} />,
+  p: (props) => <p className="my-3 text-sm leading-relaxed text-foreground" {...props} />,
   ul: (props) => (
-    <ul className="my-3 list-disc space-y-1 pl-6 text-[15px] text-foreground" {...props} />
+    <ul className="my-3 list-disc space-y-1 pl-6 text-sm text-foreground" {...props} />
   ),
   ol: (props) => (
-    <ol className="my-3 list-decimal space-y-1 pl-6 text-[15px] text-foreground" {...props} />
+    <ol className="my-3 list-decimal space-y-1 pl-6 text-sm text-foreground" {...props} />
   ),
   li: (props) => <li className="leading-relaxed" {...props} />,
   a: (props) => (

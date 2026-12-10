@@ -38,7 +38,7 @@ function AboutPage() {
         Profile
       </Link>
 
-      <h1 className="mt-4 text-lg font-semibold text-foreground">About</h1>
+      <h1 className="mt-4 text-xl font-semibold text-foreground">About</h1>
 
       <div className="mt-4 rounded-xl border border-border p-4">
         <p className="text-sm font-medium text-foreground">EazyServ</p>

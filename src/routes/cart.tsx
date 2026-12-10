@@ -550,7 +550,9 @@ export function CartPage() {
                 <p className="text-sm font-semibold text-foreground uppercase">
                   {coupon.code} applied
                 </p>
-                <p className="text-xs text-success">You save {formatRupees(coupon.discount)}</p>
+                <p className="tabular-nums text-xs text-success">
+                  You save {formatRupees(coupon.discount)}
+                </p>
               </>
             ) : (
               <>
@@ -637,7 +639,7 @@ export function CartPage() {
         <button
           onClick={handleBookAndPay}
           disabled={!canBook}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
+          className="tabular-nums flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
         >
           {isBusy ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -726,7 +728,7 @@ export function CartPage() {
                   className="flex items-baseline justify-between gap-3 text-sm"
                 >
                   <span className="min-w-0 text-foreground">{changedLineName(items, c)}</span>
-                  <span className="shrink-0 font-semibold text-foreground">
+                  <span className="tabular-nums shrink-0 font-semibold text-foreground">
                     <span className="text-muted-foreground line-through">
                       {formatRupees(c.quotedPrice)}
                     </span>
@@ -849,7 +851,7 @@ function CartLine({
           {gone ? (
             <p className="mt-1 text-sm font-semibold text-destructive">No longer available</p>
           ) : hasPro ? (
-            <p className="mt-1 text-sm font-bold text-primary">
+            <p className="tabular-nums mt-1 text-sm font-bold text-primary">
               {formatRupees(item.unitPrice * item.quantity)}
             </p>
           ) : (

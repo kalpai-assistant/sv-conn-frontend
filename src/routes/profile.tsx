@@ -155,7 +155,7 @@ function ProfilePage() {
               something they cannot actually skip: they would land on Home and
               be redirected straight back. */}
           {!isSetupMode && <BackButton fallbackTo="/" />}
-          <h1 className="truncate text-lg font-semibold text-foreground">
+          <h1 className="truncate text-xl font-semibold text-foreground">
             {isSetupMode ? "Setup Profile" : "Profile"}
           </h1>
         </div>
@@ -411,7 +411,7 @@ function ProfilePage() {
           {/* Small footer with the running JS bundle version. Doubles as a
               live check that the auto-publish release pipeline (SVC-227.2)
               landed the intended bundle on the device. */}
-          <p className="pb-6 text-center text-[10px] text-muted-foreground">
+          <p className="pb-6 text-center text-xs text-muted-foreground">
             EazyServ · v{displayVersion()}
           </p>
         </>

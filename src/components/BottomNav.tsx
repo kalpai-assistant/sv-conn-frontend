@@ -103,7 +103,7 @@ export function BottomNav() {
                 />
               )}
               <span className="relative">
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 2} />
+                <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} />
                 {cartCount > 0 && (
                   // Count, not a bare dot: "how many" is the question a user
                   // actually has, and the badge is the only cart signal on the
@@ -112,13 +112,16 @@ export function BottomNav() {
                   // its neighbours out of line.
                   <span
                     aria-hidden="true"
-                    className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold leading-none text-destructive-foreground"
+                    // The one text size off the scale (SVC-525): the badge stays a step
+                    // under the 12 px label it sits on. SVC-527 adds the lint disable.
+                    // design-rule: badge
+                    className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground"
                   >
                     {cartCount > 9 ? "9+" : cartCount}
                   </span>
                 )}
               </span>
-              <span className="text-[10px] font-medium">{label}</span>
+              <span className="text-xs font-medium">{label}</span>
             </Link>
           );
         })}

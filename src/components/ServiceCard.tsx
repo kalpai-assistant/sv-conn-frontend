@@ -93,7 +93,7 @@ export function ServiceCard({ service }: { service: Service }) {
             service={service}
             show="price"
             className="flex max-w-[6.5rem] flex-col items-end text-right"
-            labelClassName="text-[10px] text-muted-foreground"
+            labelClassName="text-xs text-muted-foreground"
             priceClassName="text-sm font-bold text-primary"
           />
           {/* mt-auto: with no price ADD is the only child and still sits on

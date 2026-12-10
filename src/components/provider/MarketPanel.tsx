@@ -89,7 +89,7 @@ function MarketBody({ variant, saving }: { variant: API_SpVariantPricing; saving
       <p className="text-xs font-medium text-foreground">
         {t("services.pricing.market.count", { count: stats.sp_count })}
       </p>
-      <p className="text-xs text-muted-foreground">
+      <p className="tabular-nums text-xs text-muted-foreground">
         {t("services.pricing.market.figures", {
           min: formatRupees(stats.min_price, lang),
           median: formatRupees(stats.median_price, lang),
@@ -111,7 +111,7 @@ function MarketBody({ variant, saving }: { variant: API_SpVariantPricing; saving
         )
       )}
 
-      <p className="text-[11px] text-muted-foreground">{t("services.pricing.market.footnote")}</p>
+      <p className="text-xs text-muted-foreground">{t("services.pricing.market.footnote")}</p>
     </div>
   );
 }
@@ -161,7 +161,7 @@ function MarketBar({ median, you, t }: { median: number; you: number | null; t: 
           />
         </div>
       </div>
-      <div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
+      <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
         {you !== null && (
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-primary" />

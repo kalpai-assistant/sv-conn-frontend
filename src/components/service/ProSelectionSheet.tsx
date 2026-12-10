@@ -563,7 +563,7 @@ function ProRow({
         </span>
 
         <span className="mt-1 flex items-baseline justify-between gap-2">
-          <span className="text-base font-bold text-foreground">
+          <span className="tabular-nums text-base font-bold text-foreground">
             {formatRupees(provider.price_amount)}
             {unit && <span className="ml-1 text-xs font-medium text-muted-foreground">{unit}</span>}
           </span>
@@ -578,7 +578,7 @@ function ProRow({
               <span
                 key={chip}
                 data-testid="why-chip"
-                className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"
+                className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
               >
                 {chip}
               </span>

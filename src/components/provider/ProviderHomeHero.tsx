@@ -109,7 +109,7 @@ function StatCard({ label, value }: { label: string; value: string | null }) {
       {value === null ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
-        <p className="mt-1 truncate text-lg font-bold tabular-nums text-foreground">{value}</p>
+        <p className="mt-1 truncate text-xl font-bold tabular-nums text-foreground">{value}</p>
       )}
     </div>
   );

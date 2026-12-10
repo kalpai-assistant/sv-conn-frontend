@@ -85,7 +85,7 @@ function BookAgainCard({ service: s }: { service: Service }) {
     >
       <div>
         <p className="line-clamp-2 text-sm font-semibold text-foreground">{s.name}</p>
-        {s.duration && <p className="mt-1 text-[11px] text-muted-foreground">{s.duration}</p>}
+        {s.duration && <p className="mt-1 text-xs text-muted-foreground">{s.duration}</p>}
       </div>
       {/* SVC-415: `s` is the catalogue service (mapBooking's
           catalogueSrv), so this is today's price, not the past booking's. */}

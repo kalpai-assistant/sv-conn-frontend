@@ -58,7 +58,7 @@ function DownloadPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 md:py-16">
       <header className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-foreground md:text-4xl">Get EazyServ</h1>
+        <h1 className="text-2xl font-bold text-foreground">Get EazyServ</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           On-demand home services in Pune. Beta preview.
         </p>
@@ -167,7 +167,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
     return (
       <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
         <Apple className="mx-auto mb-3 h-10 w-10 text-foreground" />
-        <h2 className="text-lg font-semibold text-foreground">You're already installed</h2>
+        <h2 className="text-xl font-semibold text-foreground">You're already installed</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           EazyServ is on your home screen. Open it from there for the full app experience.
         </p>
@@ -181,7 +181,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
         <div className="flex items-center gap-3">
           <Apple className="h-10 w-10 text-foreground" />
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Install on iPhone</h2>
+            <h2 className="text-xl font-semibold text-foreground">Install on iPhone</h2>
             <p className="text-xs text-muted-foreground">
               EazyServ runs on iOS through Safari — no App Store needed.
             </p>
@@ -249,7 +249,7 @@ function DesktopSection() {
     <div className="grid gap-6 md:grid-cols-2">
       <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
         <Smartphone className="mx-auto mb-3 h-10 w-10 text-primary" />
-        <h2 className="text-lg font-semibold text-foreground">Scan on your phone</h2>
+        <h2 className="text-xl font-semibold text-foreground">Scan on your phone</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Point your phone camera at the code below.
         </p>
@@ -301,7 +301,7 @@ function SmsLinkSection() {
   return (
     <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
       <MessageSquare className="mb-3 h-10 w-10 text-primary" />
-      <h2 className="text-lg font-semibold text-foreground">Text me the link</h2>
+      <h2 className="text-xl font-semibold text-foreground">Text me the link</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         We'll SMS this page to your phone. Standard rates apply.
       </p>

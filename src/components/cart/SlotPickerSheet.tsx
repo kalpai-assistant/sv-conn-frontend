@@ -181,7 +181,7 @@ export function SlotPickerSheet({
                   }`}
                 >
                   <span className="text-sm font-bold leading-tight">{top}</span>
-                  <span className="text-[10px] font-medium leading-tight">{bottom}</span>
+                  <span className="text-xs font-medium leading-tight">{bottom}</span>
                 </button>
               );
             })}

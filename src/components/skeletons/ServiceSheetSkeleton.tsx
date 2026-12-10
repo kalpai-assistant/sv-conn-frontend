@@ -17,7 +17,7 @@ export function ServiceSheetSkeleton() {
         <Skeleton className="w-full rounded-none" style={{ aspectRatio: "40 / 17" }} />
         <div className="px-4 pt-4">
           <div className="rounded-xl border border-border bg-card p-4">
-            {/* text-lg title: 28px line */}
+            {/* text-xl title: 28px line */}
             <Skeleton className="my-1 h-5 w-2/3" />
             <div className="mt-2 flex flex-col gap-2">
               <Skeleton className="h-3.5 w-full" />
