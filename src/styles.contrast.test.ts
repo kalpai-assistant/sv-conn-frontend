@@ -109,12 +109,16 @@ describe("splash: white on --brand-navy", () => {
 
 /**
  * Status tones (SVC-521): `success` (done, paid, online) and `warning`
- * (pending, attention). Each is a solid fill under its `-foreground`, a text
+ * (pending, attention); `destructive` since SVC-522. Each is a solid fill under its `-foreground`, a text
  * colour on the app's surfaces, and text on a 10 % tint of itself
  * (`bg-success/10 text-success`, as on ServiceSheet and InUseBadge). App only:
  * eazyserv.com doesn't override these tokens.
  */
-const TONES = ["success", "warning"] as const;
+// SVC-522: `destructive` joins them. It is the CANCELLED status pill
+// (`bg-destructive/10 text-destructive`) and every destructive button. Its
+// previous values read 3.99:1 (light) and 3.67:1 (dark) on that pill, and
+// dark buttons 4.40:1.
+const TONES = ["success", "warning", "destructive"] as const;
 const TONE_SURFACES = ["background", "card", "muted"];
 const APP_THEMES = [
   ["app, light", appLight],
@@ -157,6 +161,28 @@ describe.each(APP_THEMES)("%s: status-tone contrast", (_theme, t) => {
     const fg = paint(t.get(tone)!);
     const ratio = contrastOf(fg, over(fg, 0.1, paint(t.get("card")!)));
     expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/**
+ * The status pill's other two tones (SVC-522). Warning, success and
+ * destructive on their /10 tints are asserted above. Every pill sits on a
+ * card: the customer Bookings list, the SP list and Live Jobs, Pro home and
+ * Pro jobs.
+ */
+describe.each(APP_THEMES)("%s: status pill contrast", (_theme, t) => {
+  // FAILURE CAUGHT: ACCEPTED / EN_ROUTE / IN_PROGRESS pill text below AA on
+  // its tint, after a --primary or --card change that the opaque
+  // text-primary-on-card check above still passes.
+  it("primary: text on its own /10 tint over --card clears 4.5:1", () => {
+    const fg = paint(t.get("primary")!);
+    expect(contrastOf(fg, over(fg, 0.1, paint(t.get("card")!)))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // FAILURE CAUGHT: the EXPIRED / unknown pill (`bg-muted
+  // text-muted-foreground`) going grey-on-grey below AA.
+  it("muted: --muted-foreground on --muted clears 4.5:1", () => {
+    expect(contrast(t.get("muted-foreground")!, t.get("muted")!)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

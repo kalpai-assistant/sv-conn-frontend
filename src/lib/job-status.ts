@@ -6,8 +6,9 @@
  * address sheets disagreed about a tick versus a badge, and one screen drew a
  * pin where the other drew a house.
  *
- * The palette mirrors the consumer list (`src/routes/bookings.tsx`) so a status
- * means the same colour on both sides of the app.
+ * One tone map serves customer, SP and Pro (SVC-522), so a status wears the
+ * same colour on both sides of the app. `<StatusPill>` is the only place that
+ * draws it.
  */
 import type { Booking, BookingStatus } from "@/lib/mock-data";
 import { englishT, type Translate } from "@/i18n";
@@ -23,14 +24,44 @@ import type { AppLanguage } from "@/i18n/languages";
  */
 export const activeStatuses: BookingStatus[] = ["ACCEPTED", "EN_ROUTE", "IN_PROGRESS"];
 
-export const statusStyle: Partial<Record<BookingStatus, string>> = {
-  ACCEPTED: "bg-blue-100 text-blue-700",
-  EN_ROUTE: "bg-purple-100 text-purple-700",
-  IN_PROGRESS: "bg-orange-100 text-orange-700",
-  COMPLETED: "bg-green-100 text-green-700",
-  CANCELLED: "bg-red-100 text-red-700",
-  EXPIRED: "bg-gray-100 text-gray-700",
+/**
+ * What colour a status wears (SVC-522): five token tones, each readable in
+ * light and dark (styles.contrast.test). These replaced two separate pastel
+ * maps (`bg-blue-100 …`) that had no dark twin.
+ */
+export type StatusTone = "warning" | "primary" | "success" | "destructive" | "muted";
+
+export const statusTone: Record<BookingStatus, StatusTone> = {
+  REQUESTED: "warning",
+  ACCEPTED: "primary",
+  EN_ROUTE: "primary",
+  IN_PROGRESS: "primary",
+  COMPLETED: "success",
+  CANCELLED: "destructive",
+  EXPIRED: "muted",
 };
+
+const toneClass: Record<StatusTone, string> = {
+  warning: "bg-warning/10 text-warning",
+  primary: "bg-primary/10 text-primary",
+  success: "bg-success/10 text-success",
+  destructive: "bg-destructive/10 text-destructive",
+  muted: "bg-muted text-muted-foreground",
+};
+
+/**
+ * Whether `status` is one of `map`'s own keys. An own-property check, not
+ * `in` or a bare lookup, so "constructor" or "toString" doesn't find
+ * Object.prototype's function.
+ */
+export function hasStatus(map: object, status: string): boolean {
+  return Object.prototype.hasOwnProperty.call(map, status);
+}
+
+/** A status the app doesn't know yet wears muted. */
+export function statusPillClass(status: string): string {
+  return toneClass[hasStatus(statusTone, status) ? statusTone[status as BookingStatus] : "muted"];
+}
 
 export const statusLabel: Partial<Record<BookingStatus, string>> = {
   ACCEPTED: "Accepted",
