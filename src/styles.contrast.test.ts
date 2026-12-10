@@ -109,12 +109,16 @@ describe("splash: white on --brand-navy", () => {
 
 /**
  * Status tones (SVC-521): `success` (done, paid, online) and `warning`
- * (pending, attention). Each is a solid fill under its `-foreground`, a text
+ * (pending, attention); `destructive` since SVC-522. Each is a solid fill under its `-foreground`, a text
  * colour on the app's surfaces, and text on a 10 % tint of itself
  * (`bg-success/10 text-success`, as on ServiceSheet and InUseBadge). App only:
  * eazyserv.com doesn't override these tokens.
  */
-const TONES = ["success", "warning"] as const;
+// SVC-522: `destructive` joins them. It is the CANCELLED status pill
+// (`bg-destructive/10 text-destructive`) and every destructive button. Its
+// previous values read 3.99:1 (light) and 3.67:1 (dark) on that pill, and
+// dark buttons 4.40:1.
+const TONES = ["success", "warning", "destructive"] as const;
 const TONE_SURFACES = ["background", "card", "muted"];
 const APP_THEMES = [
   ["app, light", appLight],
