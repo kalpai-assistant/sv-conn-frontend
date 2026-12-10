@@ -36,7 +36,7 @@ export function OnboardingEarningsCard({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-center rounded-3xl bg-primary/10 py-8" aria-hidden>
+      <div className="flex items-center justify-center rounded-xl bg-primary/10 py-8" aria-hidden>
         <TrendingUp className="h-14 w-14 text-primary" strokeWidth={1.5} />
       </div>
 

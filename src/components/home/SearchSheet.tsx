@@ -326,7 +326,7 @@ function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => 
         tabIndex={0}
         onClick={handleOpen}
         onKeyDown={handleKeyDown}
-        className="flex w-full cursor-pointer items-start gap-3 rounded-md py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full cursor-pointer items-start gap-3 rounded-lg py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent">
           <Search className="h-4 w-4 text-primary" />
@@ -339,9 +339,9 @@ function ResultRow({ service: s, onTap }: { service: SearchResult; onTap: () => 
         </div>
         {/* SVC-415: max-w so a wrapped status can't squeeze the name. */}
         {unavailable ? (
-          // SVC-508 F2: rounded-md + centred, so the label wrapping to two
+          // SVC-508 F2: rounded-lg (SVC-526) + centred, so the label wrapping to two
           // lines at phone width stays a tidy tag.
-          <span className="max-w-[7rem] shrink-0 rounded-md bg-secondary px-2 py-0.5 text-center text-xs font-medium text-muted-foreground">
+          <span className="max-w-[7rem] shrink-0 rounded-lg bg-secondary px-2 py-0.5 text-center text-xs font-medium text-muted-foreground">
             {TILE_UNAVAILABLE_IN_AREA_TEXT}
           </span>
         ) : (

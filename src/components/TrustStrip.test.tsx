@@ -65,10 +65,10 @@ describe("variants carry their layout contract", () => {
     expect(container.firstChild).toHaveClass("min-h-8");
   });
 
-  it("full variant uses rounded pill styling for detail + tracking surfaces", () => {
+  it("full variant uses rounded-xl banner styling for detail + tracking surfaces (SVC-526)", () => {
     const { container } = render(<TrustStrip variant="full" />);
 
-    expect(container.firstChild).toHaveClass("rounded-md");
+    expect(container.firstChild).toHaveClass("rounded-xl");
     expect(container.firstChild).toHaveClass("min-h-10");
   });
 });

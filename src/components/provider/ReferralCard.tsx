@@ -105,7 +105,7 @@ export function ReferralCard({ userId }: ReferralCardProps) {
             {t("profile.referralBody")}
           </p>
           <p
-            className="mt-3 inline-flex items-center rounded-md bg-background/70 px-2.5 py-1 font-mono text-xs tracking-wider text-foreground"
+            className="mt-3 inline-flex items-center rounded-lg bg-background/70 px-2.5 py-1 font-mono text-xs tracking-wider text-foreground"
             data-testid="referral-code"
           >
             {t("profile.referralCode", { code })}

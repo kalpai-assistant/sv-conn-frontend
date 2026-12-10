@@ -37,9 +37,9 @@ export function PayoutMethodFields({
             onClick={() => setMethod(m)}
             disabled={disabled}
             className={cn(
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50",
+              "rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50",
               method === m
-                ? "bg-background text-foreground shadow"
+                ? "bg-background text-foreground ring-1 ring-border"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

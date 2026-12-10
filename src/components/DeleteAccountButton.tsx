@@ -231,7 +231,7 @@ export function DeleteAccountButton({
                   type="button"
                   onClick={() => void confirm()}
                   disabled={!isDeleteConfirmed(typed) || isBusy}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-destructive px-4 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-destructive px-4 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                 >
                   {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
                   {t("deleteAccount.confirm")}

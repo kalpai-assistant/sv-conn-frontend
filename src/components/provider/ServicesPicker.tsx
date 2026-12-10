@@ -349,7 +349,7 @@ export function ServicesPicker({
               if (subsError) refetchSubs();
               if (catsError) refetchCats();
             }}
-            className="rounded-md bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
+            className="rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
           >
             {t("services.tryAgain")}
           </button>
@@ -377,7 +377,7 @@ export function ServicesPicker({
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label={t("services.clear")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -575,7 +575,7 @@ function PricingRows({
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
+          className="shrink-0 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
         >
           {t("services.tryAgain")}
         </button>

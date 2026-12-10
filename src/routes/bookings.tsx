@@ -117,9 +117,9 @@ export function BookingsPage() {
               key={t}
               onClick={() => setTab(t)}
               aria-pressed={tab === t}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
                 tab === t
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >

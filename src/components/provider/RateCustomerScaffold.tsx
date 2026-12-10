@@ -70,7 +70,7 @@ export function RateCustomerScaffold({ bookingId }: { bookingId: string }) {
               aria-checked={stars === n}
               aria-label={t("jobDetail.rateCustomerStarLabel", { stars: n })}
               onClick={() => setStars(n)}
-              className="rounded-md p-1 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-primary"
+              className="rounded-lg p-1 outline-none transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Star
                 className={

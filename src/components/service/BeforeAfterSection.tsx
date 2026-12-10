@@ -62,7 +62,7 @@ function PhotoWithLabel({ url, label }: { url: string; label: string }) {
         loading="lazy"
         className="aspect-square w-full object-cover"
       />
-      <figcaption className="absolute left-2 top-2 rounded-md bg-background/85 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-foreground backdrop-blur-sm">
+      <figcaption className="absolute left-2 top-2 rounded-full bg-background/85 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-foreground backdrop-blur-sm">
         {label}
       </figcaption>
     </figure>

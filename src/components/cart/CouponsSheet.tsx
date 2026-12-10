@@ -111,7 +111,7 @@ export function CouponsSheet({
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
         {...drag}
-        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[80vh] max-w-md flex-col rounded-t-3xl bg-card shadow-2xl safe-bottom"
+        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[80vh] max-w-md flex-col rounded-t-2xl bg-card shadow-xl safe-bottom"
       >
         {/* Drag affordance — matches ServiceSheet / CategorySubcategoriesSheet
             so the "I can pull this down" cue is consistent across sheets. */}

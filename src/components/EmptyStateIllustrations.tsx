@@ -29,7 +29,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div
       aria-hidden="true"
-      className="mb-7 flex size-29 items-center justify-center rounded-3xl bg-primary/10 text-primary"
+      className="mb-7 flex size-29 items-center justify-center rounded-xl bg-primary/10 text-primary"
     >
       {children}
     </div>
