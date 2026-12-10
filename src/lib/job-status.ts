@@ -27,7 +27,7 @@ export const activeStatuses: BookingStatus[] = ["ACCEPTED", "EN_ROUTE", "IN_PROG
 /**
  * What colour a status wears (SVC-522): five token tones, each readable in
  * light and dark (styles.contrast.test). These replaced two separate pastel
- * maps (`bg-blue-100 …`) that had no dark twin.
+ * palette maps that had no dark twin.
  */
 export type StatusTone = "warning" | "primary" | "success" | "destructive" | "muted";
 
