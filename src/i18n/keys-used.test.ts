@@ -49,6 +49,8 @@ const files = globSync(
     // SVC-508 item 10: the SP/Pro online card and its hook.
     "components/WorkStatusCard.tsx",
     "hooks/useWorkStatus.ts",
+    // SVC-522: the status pill on customer, SP and Pro lists.
+    "components/StatusPill.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

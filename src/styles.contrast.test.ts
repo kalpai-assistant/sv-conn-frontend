@@ -164,6 +164,28 @@ describe.each(APP_THEMES)("%s: status-tone contrast", (_theme, t) => {
   });
 });
 
+/**
+ * The status pill's other two tones (SVC-522). Warning, success and
+ * destructive on their /10 tints are asserted above. Every pill sits on a
+ * card: the customer Bookings list, the SP list and Live Jobs, Pro home and
+ * Pro jobs.
+ */
+describe.each(APP_THEMES)("%s: status pill contrast", (_theme, t) => {
+  // FAILURE CAUGHT: ACCEPTED / EN_ROUTE / IN_PROGRESS pill text below AA on
+  // its tint, after a --primary or --card change that the opaque
+  // text-primary-on-card check above still passes.
+  it("primary: text on its own /10 tint over --card clears 4.5:1", () => {
+    const fg = paint(t.get("primary")!);
+    expect(contrastOf(fg, over(fg, 0.1, paint(t.get("card")!)))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // FAILURE CAUGHT: the EXPIRED / unknown pill (`bg-muted
+  // text-muted-foreground`) going grey-on-grey below AA.
+  it("muted: --muted-foreground on --muted clears 4.5:1", () => {
+    expect(contrast(t.get("muted-foreground")!, t.get("muted")!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 // FAILURE CAUGHT: `--warning` defined but never mapped into Tailwind's theme,
 // so bg-warning, text-warning, bg-warning/10 and border-warning/30 generate
 // nothing and a component silently paints no colour.
