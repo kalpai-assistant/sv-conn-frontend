@@ -17,10 +17,11 @@
  *
  * ## Icon collapse at narrow widths
  *
- * On the compact variant below 400px, icons hide so the labels can stay
- * single-line. Truncation with ellipsis would turn the trust surface into
- * a riddle ("Background-veri..." is not credible), and dropping to two
- * claims to make room would be worse than just dropping the icons.
+ * On the compact variant below 400px, icons hide to give the labels room;
+ * a label that still does not fit wraps to a second line (SVC-525).
+ * Truncation with ellipsis would turn the trust surface into a riddle
+ * ("Background-veri..." is not credible), and dropping to two claims to
+ * make room would be worse than just dropping the icons.
  */
 import { ArrowLeftRight, FileCheck2, Headphones, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -91,7 +92,10 @@ export function TrustStrip({
           <div
             key={claim.id}
             className={cn(
-              "flex min-w-0 flex-none items-center justify-center gap-1.5 whitespace-nowrap text-xs font-medium leading-none tracking-[-0.01em] text-muted-foreground",
+              // Claims share the row and wrap to a second line rather than run past
+              // the screen edge: at text-xs (SVC-525) three single-line claims
+              // measured 413 px wide in a 305 px strip on a 339 px phone.
+              "flex min-w-0 flex-1 items-center justify-center gap-1.5 text-center text-xs font-medium leading-tight tracking-[-0.01em] text-muted-foreground",
               variant === "full" && "gap-1",
               index > 0 && variant === "compact" && "border-l border-border/70",
             )}

@@ -86,3 +86,24 @@ describe("caller-supplied claims", () => {
     expect(screen.queryByText("Support 10am–10pm")).not.toBeInTheDocument();
   });
 });
+
+describe("claims fit the strip at the type scale (SVC-525)", () => {
+  it.each(["compact", "full"] as const)(
+    "%s: each claim may shrink and wrap instead of running off-screen",
+    (variant) => {
+      // FAILURE CAUGHT: whitespace-nowrap / flex-none coming back on a claim.
+      // On a 339 px phone at text-xs the three single-line claims measured
+      // 413 px in a 305 px strip and the third ran past the screen edge.
+      // jsdom has no layout, so the real proof is the device re-check; this
+      // only stops the classes that caused it from returning.
+      render(<TrustStrip variant={variant} />);
+
+      for (const label of ["Background-verified pros", "Full refund guarantee"]) {
+        const claim = screen.getByText(label).parentElement!;
+        expect(claim).toHaveClass("min-w-0", "flex-1", "text-center");
+        expect(claim).not.toHaveClass("whitespace-nowrap");
+        expect(claim).not.toHaveClass("flex-none");
+      }
+    },
+  );
+});
