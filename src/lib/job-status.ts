@@ -49,9 +49,18 @@ const toneClass: Record<StatusTone, string> = {
   muted: "bg-muted text-muted-foreground",
 };
 
+/**
+ * Whether `status` is one of `map`'s own keys. An own-property check, not
+ * `in` or a bare lookup, so "constructor" or "toString" doesn't find
+ * Object.prototype's function.
+ */
+export function hasStatus(map: object, status: string): boolean {
+  return Object.prototype.hasOwnProperty.call(map, status);
+}
+
 /** A status the app doesn't know yet wears muted. */
 export function statusPillClass(status: string): string {
-  return toneClass[statusTone[status as BookingStatus] ?? "muted"];
+  return toneClass[hasStatus(statusTone, status) ? statusTone[status as BookingStatus] : "muted"];
 }
 
 export const statusLabel: Partial<Record<BookingStatus, string>> = {

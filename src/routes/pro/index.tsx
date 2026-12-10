@@ -232,7 +232,7 @@ function CurrentJob({
     <section className="mt-6" aria-label={t("home.yourJob")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc, { pro: true })}
           </span>
           {dueIn(current, undefined, tc, lang) && (

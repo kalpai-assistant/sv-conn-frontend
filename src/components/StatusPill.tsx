@@ -12,11 +12,15 @@
  * shows "Updating…" here instead, for every audience.
  */
 import { useT } from "@/i18n/LanguageProvider";
-import { statusLabel, statusPillClass, statusText, statusTone } from "@/lib/job-status";
+import {
+  hasStatus as known,
+  statusLabel,
+  statusPillClass,
+  statusText,
+  statusTone,
+} from "@/lib/job-status";
 
 type Audience = "customer" | "sp" | "pro";
-
-const known = (map: object, status: string) => Object.prototype.hasOwnProperty.call(map, status);
 
 export function StatusPill({ status, audience }: { status: string; audience: Audience }) {
   const { t } = useT("common");

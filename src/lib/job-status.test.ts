@@ -216,6 +216,13 @@ describe("status pill tone (SVC-522)", () => {
   it("an unknown status wears muted", () => {
     expect(statusPillClass("SOMETHING_NEW")).toBe("bg-muted text-muted-foreground");
   });
+
+  // FAILURE CAUGHT: a status string that names an Object.prototype member
+  // ("constructor", "toString") finding the inherited function in the tone
+  // map and rendering class "undefined" instead of falling back to muted.
+  it.each(["constructor", "toString", "__proto__"])("%s wears muted", (status) => {
+    expect(statusPillClass(status)).toBe("bg-muted text-muted-foreground");
+  });
 });
 
 describe("customer status labels (SVC-522)", () => {
