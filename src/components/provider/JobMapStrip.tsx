@@ -52,37 +52,42 @@ const STRIP_HEIGHT_PX = 160;
 
 // Customer pin: brand-blue dot with a white halo. Matches the existing
 // TrackingMap marker shape so a provider who also tracks their own
-// consumer bookings sees one visual language. Hex literal is tolerated
-// here because Leaflet's divIcon HTML renders before Tailwind utility
-// classes resolve — the CSS variable approach doesn't survive the
-// handoff. See CLAUDE.md on tokens-vs-leaflet.
+// consumer bookings sees one visual language. The blue is the theme
+// token, written as `var()` in the inline style (SVC-524): divIcon's
+// HTML is real DOM under :root, so the browser resolves it, and
+// re-resolves it when the OS theme flips — no re-render needed.
+// The halo stays white in both themes on purpose: the OSM tiles have no
+// dark filter, so the pin always sits on a light map, and the white is
+// what separates it from the tiles. A token here (--primary-foreground,
+// --card) would turn it into a dark blot in dark mode.
 const CUSTOMER_ICON = divIcon({
   className: "sc-marker-customer",
   html: `<div style="
     width: 32px; height: 32px; border-radius: 999px;
     background: white;
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 10px rgba(25,87,210,0.35);
-    border: 3px solid #1957D2;
+    box-shadow: 0 4px 10px color-mix(in oklch, var(--primary) 35%, transparent);
+    border: 3px solid var(--primary);
   "><div style="
     width: 10px; height: 10px; border-radius: 999px;
-    background: #1957D2;
+    background: var(--primary);
   "></div></div>`,
   iconSize: [32, 32],
   iconAnchor: [16, 16],
 });
 
 // Provider pin: inverted — filled brand blue with a white dot — so the
-// two pins never look identical on a glance. Deliberately NOT the
-// MapPicker/Navigate chevron icon (reserved for the "where I'm going"
-// signal in other surfaces).
+// two pins never look identical on a glance. White border and dot in
+// both themes, for the same light-tiles reason as the customer pin.
+// Deliberately NOT the MapPicker/Navigate chevron icon (reserved for
+// the "where I'm going" signal in other surfaces).
 const PROVIDER_ICON = divIcon({
   className: "sc-marker-provider",
   html: `<div style="
     width: 32px; height: 32px; border-radius: 999px;
-    background: #1957D2;
+    background: var(--primary);
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 4px 10px rgba(25,87,210,0.5);
+    box-shadow: 0 4px 10px color-mix(in oklch, var(--primary) 50%, transparent);
     border: 3px solid white;
   "><div style="
     width: 10px; height: 10px; border-radius: 999px;

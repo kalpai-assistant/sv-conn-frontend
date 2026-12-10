@@ -75,6 +75,38 @@ describe.each(THEMES)("%s: primary contrast", (_theme, t, own) => {
   });
 });
 
+// SVC-524: the splash paints white text on --brand-navy in both themes.
+describe("splash: white on --brand-navy", () => {
+  const white = paint([1, 0, 0]);
+  const navy = () => {
+    const value = appLight.get("brand-navy");
+    expect(value, "--brand-navy in light :root").toBeDefined();
+    return paint(value!);
+  };
+
+  // FAILURE CAUGHT: --brand-navy missing from :root, or its --color-* entry
+  // missing from @theme inline. Either way `bg-brand-navy` paints nothing and
+  // the app shows through the splash.
+  it("the token exists and Tailwind maps it to bg-brand-navy", () => {
+    navy();
+    const themeInline = blockAfter(app, app.search(/^@theme inline\s*\{/m));
+    expect(themeInline).toMatch(/--color-brand-navy:\s*var\(--brand-navy\);/);
+  });
+
+  // FAILURE CAUGHT: a lighter navy that drops the wordmark, or the 14 px
+  // tagline painted at 75 % opacity, below AA.
+  it("the wordmark and the 75 % tagline clear 4.5:1", () => {
+    expect(contrastOf(white, navy())).toBeGreaterThanOrEqual(4.5);
+    expect(contrastOf(over(white, 0.75, navy()), navy())).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // FAILURE CAUGHT: a dark value for --brand-navy. The splash is the brand
+  // moment and stays the same navy in both themes (SVC-524).
+  it("the dark block leaves --brand-navy alone", () => {
+    expect(appDark.has("brand-navy")).toBe(false);
+  });
+});
+
 /**
  * Status tones (SVC-521): `success` (done, paid, online) and `warning`
  * (pending, attention). Each is a solid fill under its `-foreground`, a text
