@@ -382,7 +382,7 @@ function BookingRow({
       <td className="px-3 py-2 font-mono text-xs">
         <div className="flex items-center gap-2">
           {row.disputed && (
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Disputed" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-label="Disputed" />
           )}
           {row.shortId}
         </div>
@@ -421,7 +421,7 @@ function BookingCard({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
           {row.disputed && (
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Disputed" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-label="Disputed" />
           )}
           <span className="font-mono text-xs">{row.shortId}</span>
           <Badge variant={row.badge.variant}>{row.badge.label}</Badge>

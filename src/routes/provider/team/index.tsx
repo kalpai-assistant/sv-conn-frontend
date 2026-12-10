@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ChevronRight, UserPlus, Users } from "lucide-react";
 
 import { BackButton } from "@/components/BackButton";
+import { ToneBanner } from "@/components/ToneBanner";
 import { RangeTabs } from "@/components/provider/EarningsWindow";
 import { InviteCode, InviteCodeActions } from "@/components/provider/InviteCodeActions";
 import { ProFigure } from "@/components/provider/ProEarningsBreakdown";
@@ -179,16 +180,13 @@ function MyTeamPage() {
       )}
 
       {nobodyAvailable && (
-        <div
+        <ToneBanner
+          tone="warning"
+          icon={AlertTriangle}
           role="status"
-          className="mt-4 flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-foreground dark:border-amber-800 dark:bg-amber-950/40"
-        >
-          <AlertTriangle
-            className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-            aria-hidden
-          />
-          <span>{t("team.nobodyAvailable")}</span>
-        </div>
+          className="mt-4"
+          title={t("team.nobodyAvailable")}
+        />
       )}
 
       {isLoading && (
@@ -453,7 +451,7 @@ function MemberRow({
         <span
           className={cn(
             "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-background",
-            member.is_online ? "bg-emerald-500" : "bg-muted-foreground/40",
+            member.is_online ? "bg-success" : "bg-muted-foreground/40",
           )}
           aria-label={member.is_online ? t("team.online") : t("team.offline")}
           role="img"

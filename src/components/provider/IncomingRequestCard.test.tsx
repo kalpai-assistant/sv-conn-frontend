@@ -213,10 +213,14 @@ describe("countdown urgency escalation (SVC-492)", () => {
 
   // Catches: "amber tier never fires — a provider with 20s left sees the
   // same calm chip and doesn't realise they're close."
+  // SVC-523: the amber tier is the warning token, and its label is
+  // warning-foreground — never text-white, which is unreadable on the light
+  // dark-mode warning (L 0.8).
   it("renders the amber palette when time is tight (≤ 30s)", () => {
     offer.mockReturnValue({ ...OFFER, seconds_remaining: 25 });
     render(<IncomingRequestCard bookingId="b1" onDismiss={vi.fn()} />);
-    expect(timerText().className).toContain("bg-amber-500");
+    expect(timerText()).toHaveClass("bg-warning", "text-warning-foreground");
+    expect(timerText()).not.toHaveClass("text-white");
   });
 
   // Catches: "urgent tier collapses to amber — the final ten-second

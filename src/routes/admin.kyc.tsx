@@ -217,7 +217,7 @@ function AgeBadge({ iso, showDot }: { iso: string | null; showDot: boolean }) {
   // Traffic-light thresholds are wall-clock, not business hours — the ticket
   // treats a Sunday-submitted KYC the same as a Tuesday one.
   const hours = (Date.now() - submittedAt.getTime()) / (1000 * 60 * 60);
-  const dotColour = hours <= 24 ? "bg-green-500" : hours <= 72 ? "bg-yellow-500" : "bg-red-500";
+  const dotColour = hours <= 24 ? "bg-success" : hours <= 72 ? "bg-warning" : "bg-destructive";
 
   return (
     <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
@@ -260,7 +260,7 @@ interface VerdictBadgeSpec {
   // green/amber/red/grey pills that don't correspond to `default | secondary
   // | destructive | outline`. Rendering as a plain span with these classes
   // keeps the design consistent with the traffic-light dots elsewhere in the
-  // route (bg-green-500/bg-yellow-500/bg-red-500).
+  // route (success / warning / destructive tokens).
   className: string;
 }
 
@@ -281,17 +281,17 @@ export function verdictBadge(verdict: API_KYCVerdict | null): VerdictBadgeSpec {
     case "auto_approve":
       return {
         label: "AI: Auto-approved",
-        className: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-100",
+        className: "bg-success/10 text-foreground",
       };
     case "needs_review":
       return {
         label: topFlag ? `AI: Needs review — ${humanFlag(topFlag)}` : "AI: Needs review",
-        className: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+        className: "bg-warning/10 text-foreground",
       };
     case "reject":
       return {
         label: topFlag ? `AI: Rejected — ${humanFlag(topFlag)}` : "AI: Rejected",
-        className: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100",
+        className: "bg-destructive/10 text-foreground",
       };
   }
 }
@@ -473,7 +473,7 @@ function ComparisonRow({
 }) {
   // The ticket calls for amber-100 on mismatched cells — highlight the
   // *stated* and *extracted* cells only, not the field-name column.
-  const cellCls = mismatch ? "bg-amber-100 dark:bg-amber-950/40" : "";
+  const cellCls = mismatch ? "bg-warning/10" : "";
   return (
     <tr className="border-t border-border">
       <td className="px-2 py-2 sm:px-3 font-medium text-foreground">{field}</td>
@@ -632,10 +632,8 @@ function ReviewSheet({
               // Not a rejection banner — flip the tone. The AI approved this
               // provider without a human touching it; the reviewer is here to
               // sanity-check that decision.
-              <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-900 dark:bg-green-950/40">
-                <p className="text-sm font-medium text-green-900 dark:text-green-100">
-                  Auto-approved by AI
-                </p>
+              <div className="rounded-lg border border-success/30 bg-success/10 p-4">
+                <p className="text-sm font-medium text-foreground">Auto-approved by AI</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {formatDistanceToNowStrict(new Date(review.kyc_reviewed_at), {
                     addSuffix: true,

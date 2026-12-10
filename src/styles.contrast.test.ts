@@ -194,3 +194,61 @@ it("maps the warning tokens into Tailwind's @theme", () => {
   expect(theme).toMatch(/--color-warning:\s*var\(--warning\);/);
   expect(theme).toMatch(/--color-warning-foreground:\s*var\(--warning-foreground\);/);
 });
+
+/**
+ * SVC-523: what the palette sweep paints on a tone's 10 % tint.
+ *
+ * Banners (ToneBanner) put their title in `text-foreground` and their second
+ * line in `text-muted-foreground`, with only the icon in the tone. That is the
+ * ticket's layout, and the reason is measured: `text-success` on its own tint
+ * over the page background reads 4.39:1 (the tracking review and payment boxes
+ * shipped exactly that). Chips that do keep tone-coloured text on a tint are
+ * warning, destructive and primary, so those pairs are locked over both
+ * surfaces a chip can sit on. Success chips use `text-foreground` instead.
+ */
+const BANNER_TONES = ["success", "warning", "destructive", "primary"] as const;
+const TINT_SURFACES = ["background", "card"] as const;
+const TONE_TEXT_CHIPS = ["warning", "destructive", "primary"] as const;
+
+describe.each(APP_THEMES)("%s: text on a tone's /10 tint", (_theme, t) => {
+  const tint = (tone: string, surface: string) =>
+    over(paint(t.get(tone)!), 0.1, paint(t.get(surface)!));
+
+  // FAILURE CAUGHT: a token edit that sinks a banner's second line. The
+  // muted-foreground pair has the least margin (4.68:1 on light
+  // destructive/10 over the background when this was written).
+  it.each(
+    BANNER_TONES.flatMap((tone) =>
+      TINT_SURFACES.flatMap((s) => [
+        [tone, s, "foreground"],
+        [tone, s, "muted-foreground"],
+      ]),
+    ),
+  )("%s/10 over --%s: banner text-%s clears 4.5:1", (tone, surface, text) => {
+    const ratio = contrastOf(paint(t.get(text)!), tint(tone, surface));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // FAILURE CAUGHT: a chip that keeps its tone-coloured text (the payout
+  // "Awaiting" pill, the CANCELLED pill, a primary chip) dropping below AA
+  // on the page background, where a tint is darker than over a card.
+  // Destructive failed here at 3.72:1 (light) before SVC-522's token change.
+  it.each(TONE_TEXT_CHIPS.flatMap((tone) => TINT_SURFACES.map((s) => [tone, s])))(
+    "text-%s on its own /10 tint over --%s clears 4.5:1",
+    (tone, surface) => {
+      const ratio = contrastOf(paint(t.get(tone)!), tint(tone, surface));
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // FAILURE CAUGHT: a banner's right-hand text button ("Turn on location",
+  // "Verify now") in text-primary becoming unreadable on a warning or
+  // destructive tint after a --primary or tone token change.
+  it.each(BANNER_TONES.flatMap((tone) => TINT_SURFACES.map((s) => [tone, s])))(
+    "text-primary action on %s/10 over --%s clears 4.5:1",
+    (tone, surface) => {
+      const ratio = contrastOf(paint(t.get("primary")!), tint(tone, surface));
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});

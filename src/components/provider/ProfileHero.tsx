@@ -33,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/i18n/LanguageProvider";
 import { useProviderProfile } from "@/hooks/useApi";
 import { initialsFrom } from "@/lib/initials";
+import { STAR_STYLE } from "@/lib/star-fill";
 
 interface ProfileHeroProps {
   name?: string | null;
@@ -87,17 +88,13 @@ export function ProfileHero({ name }: ProfileHeroProps) {
             </p>
             {hasRating ? (
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                {/* Amber star in light, lighter amber in dark so the icon
-                    stays recognisable on both grounds. Pattern established
-                    in `IncomingRequestCard` and `PayoutSummary`. */}
+                {/* The rating-star gold, one value for both themes (SVC-523:
+                    decorative art, not a status tone). */}
                 <span
                   className="inline-flex items-center gap-1 text-foreground"
                   data-testid="profile-hero-rating"
                 >
-                  <Star
-                    className="h-4 w-4 fill-amber-400 text-amber-500 dark:fill-amber-300 dark:text-amber-300"
-                    aria-hidden="true"
-                  />
+                  <Star className="h-4 w-4" style={STAR_STYLE} aria-hidden="true" />
                   <span className="font-semibold tabular-nums">{rating.toFixed(1)}</span>
                 </span>
                 <span className="text-muted-foreground" data-testid="profile-hero-jobs">
