@@ -113,8 +113,8 @@ export function BottomNav() {
                   <span
                     aria-hidden="true"
                     // The one text size off the scale (SVC-525): the badge stays a step
-                    // under the 12 px label it sits on. SVC-527 adds the lint disable.
-                    // design-rule: badge
+                    // under the 12 px label it sits on.
+                    // eslint-disable-next-line no-restricted-syntax -- design-rule: badge
                     className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground"
                   >
                     {cartCount > 9 ? "9+" : cartCount}

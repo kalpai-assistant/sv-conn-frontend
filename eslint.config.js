@@ -6,6 +6,29 @@ import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
+// SVC-527: the SVC-517 design rules, so palette colours, `dark:` classes,
+// arbitrary text sizes, hex colours and the banned radii can't creep back.
+// Each pattern is checked in every string literal and template chunk, which
+// covers className, cn()/clsx() arguments, ternaries and class maps alike.
+// The only exceptions, each on the line before:
+//   // eslint-disable-next-line no-restricted-syntax -- design-rule: badge
+//   // eslint-disable-next-line no-restricted-syntax -- design-rule: decorative tint
+// No other reason (src/test/design-lint.test.ts checks). `.ts` and `.css`
+// stay covered by src/test/palette-sweep.test.ts and radius-sweep.test.ts.
+const DESIGN_MESSAGE = "Use a theme token / type step / radius from the UI/UX spec (SVC-517).";
+const DESIGN_BANNED = [
+  // Palette colour classes.
+  String.raw`\b(bg|text|border|ring|from|to|via|fill|stroke)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b`,
+  // dark: variants (the tokens switch on their own).
+  String.raw`\bdark:`,
+  // Arbitrary text sizes (the five-step type scale, SVC-525).
+  String.raw`\btext-\[\d`,
+  // Hex colours.
+  String.raw`#[0-9a-fA-F]{6}\b`,
+  // Radii outside xl / lg / full / 2xl (SVC-526).
+  String.raw`\brounded(-[trbl]{1,2})?-(sm|md|3xl)\b`,
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -125,6 +148,19 @@ export default tseslint.config(
           mode: "jsx-only",
           "jsx-attributes": { include: ["aria-label", "label", "title", "placeholder", "alt"] },
         },
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.tsx"],
+    ignores: ["src/components/ui/**", "src/marketing/**", "**/*.test.*", "**/*.stories.*"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...DESIGN_BANNED.flatMap((pattern) => [
+          { selector: `Literal[value=/${pattern}/]`, message: DESIGN_MESSAGE },
+          { selector: `TemplateElement[value.raw=/${pattern}/]`, message: DESIGN_MESSAGE },
+        ]),
       ],
     },
   },
