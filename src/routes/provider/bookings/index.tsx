@@ -11,7 +11,8 @@ import { useAuth } from "@/lib/auth-context";
 import { useBookings, useBookingsTotal } from "@/hooks/useApi";
 // Shared with Provider Home (SVC-274). One definition, so a status cannot mean
 // one thing on the Jobs page and another on Home.
-import { activeStatuses, endedAt, statusStyle, statusText } from "@/lib/job-status";
+import { activeStatuses, endedAt } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import type { Booking, BookingStatus } from "@/lib/mock-data";
 import { formatRupees } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
@@ -38,7 +39,6 @@ const TABS = ["active", "past"] as const;
 // is where settings live (payout, service area), not a work record.
 function ProviderBookingsPage() {
   const { t, lang } = useT("provider");
-  const { t: tc } = useT();
   const [tab, setTab] = useState<"active" | "past">("active");
   const { data, isLoading, isError, error } = useBookings();
   const { total, truncated } = useBookingsTotal();
@@ -164,13 +164,7 @@ function ProviderBookingsPage() {
                 </p>
               )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    statusStyle[job.status] ?? "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {statusText(job.status, tc)}
-                </span>
+                <StatusPill status={job.status} audience="sp" />
                 {/* The provider's own take, not the customer's price (SVC-296).
                     This row used to render `totalAmount` — ₹499 on a job that
                     pays ₹349 after commission — which is the app telling a

@@ -18,7 +18,8 @@ import { ProHeader } from "@/components/pro/ProHeader";
 import { useAuth } from "@/lib/auth-context";
 import { useProJobs, useProMe, type ProMe } from "@/hooks/usePro";
 import { useProWorkStatus } from "@/hooks/useWorkStatus";
-import { currentJob, dueIn, statusStyle, statusText } from "@/lib/job-status";
+import { currentJob, dueIn, statusText } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import { CompleteStep, DoorstepOtpStep, EnRouteStep } from "@/components/provider/JobActions";
 import { recheckProLocation, useProLocationStatus } from "@/hooks/useProHeartbeat";
 import { askForProLocation, locationNeedsAttention, locationWarning } from "@/lib/pro-location";
@@ -228,7 +229,7 @@ function CurrentJob({
     <section className="mt-6" aria-label={t("home.yourJob")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc, { pro: true })}
           </span>
           {dueIn(current, undefined, tc, lang) && (
@@ -279,13 +280,7 @@ function CurrentJob({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                        statusStyle[job.status] ?? "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {statusText(job.status, tc, { pro: true })}
-                    </span>
+                    <StatusPill status={job.status} audience="pro" />
                     {dueIn(job, undefined, tc, lang) && (
                       <span className="truncate">{dueIn(job, undefined, tc, lang)}</span>
                     )}

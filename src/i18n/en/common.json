@@ -13,7 +13,17 @@
     "IN_PROGRESS": "In progress",
     "COMPLETED": "Completed",
     "CANCELLED": "Cancelled",
-    "EXPIRED": "Expired"
+    "EXPIRED": "Expired",
+    "customer": {
+      "REQUESTED": "Finding a professional",
+      "ACCEPTED": "Confirmed",
+      "EN_ROUTE": "Professional on the way",
+      "IN_PROGRESS": "Service in progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Not booked",
+      "UNKNOWN": "Updating…"
+    }
   },
   "due": {
     "now": "now",

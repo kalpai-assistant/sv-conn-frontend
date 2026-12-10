@@ -32,7 +32,8 @@ import { ChevronRight, History, MapPin } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { CompleteStep, DoorstepOtpStep, EnRouteStep } from "@/components/provider/JobActions";
-import { currentJob, dueIn, isActive, statusStyle, statusText } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
+import { currentJob, dueIn, isActive, statusText } from "@/lib/job-status";
 import { formatRupees } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
 import type { Booking } from "@/lib/mock-data";
@@ -111,7 +112,7 @@ export function LiveJobs({
     <section className="mt-6" aria-label={t("liveJobs.sectionLabel")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc)}
           </span>
           {due(current) && (
@@ -167,13 +168,7 @@ export function LiveJobs({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                        statusStyle[job.status] ?? "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {statusText(job.status, tc)}
-                    </span>
+                    <StatusPill status={job.status} audience="sp" />
                     {due(job) && <span className="truncate">{due(job)}</span>}
                   </p>
                 </div>

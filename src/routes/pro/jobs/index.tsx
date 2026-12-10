@@ -7,7 +7,8 @@ import { JobRowSkeleton } from "@/components/skeletons/JobRowSkeleton";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { useAuth } from "@/lib/auth-context";
 import { PRO_JOBS_PER_PAGE, useProJobs } from "@/hooks/usePro";
-import { dueIn, endedAt, statusStyle, statusText } from "@/lib/job-status";
+import { dueIn, endedAt } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import { useT } from "@/i18n/LanguageProvider";
 import { errorText } from "@/i18n/errors";
 import { formatNumber } from "@/i18n/format";
@@ -110,13 +111,7 @@ function ProJobsPage() {
                 </p>
               )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    statusStyle[job.status] ?? "bg-gray-100 text-gray-700"
-                  }`}
-                >
-                  {statusText(job.status, tc, { pro: true })}
-                </span>
+                <StatusPill status={job.status} audience="pro" />
                 <span className="text-xs text-muted-foreground">
                   {tab === "past" ? endedAt(job, lang) : dueIn(job, undefined, tc, lang)}
                 </span>

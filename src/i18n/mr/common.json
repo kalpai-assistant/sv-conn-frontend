@@ -13,7 +13,17 @@
     "IN_PROGRESS": "काम सुरू आहे",
     "COMPLETED": "पूर्ण झाले",
     "CANCELLED": "रद्द",
-    "EXPIRED": "एक्सपायर"
+    "EXPIRED": "एक्सपायर",
+    "customer": {
+      "REQUESTED": "प्रोफेशनल शोधत आहोत",
+      "ACCEPTED": "कन्फर्म झाले",
+      "EN_ROUTE": "प्रोफेशनल मार्गावर आहेत",
+      "IN_PROGRESS": "सेवा सुरू आहे",
+      "COMPLETED": "पूर्ण झाले",
+      "CANCELLED": "रद्द झाले",
+      "EXPIRED": "बुक झाले नाही",
+      "UNKNOWN": "अपडेट होत आहे…"
+    }
   },
   "due": {
     "now": "आता",

@@ -8,6 +8,7 @@ import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
 import { EmptyState } from "@/components/EmptyState";
 import { BookingsEmptyIllustration } from "@/components/EmptyStateIllustrations";
 import { ErrorState } from "@/components/ErrorState";
+import { StatusPill } from "@/components/StatusPill";
 import { BookingCardSkeleton } from "@/components/skeletons/BookingCardSkeleton";
 import { useBookings, useServices } from "@/hooks/useApi";
 import { AccountAvatar } from "@/components/AccountAvatar";
@@ -30,25 +31,6 @@ export const Route = createFileRoute("/bookings")({
 });
 
 const activeStatuses: BookingStatus[] = ["REQUESTED", "ACCEPTED", "EN_ROUTE", "IN_PROGRESS"];
-
-function statusColor(status: string) {
-  switch (status) {
-    case "REQUESTED":
-      return "bg-yellow-100 text-yellow-700";
-    case "ACCEPTED":
-      return "bg-blue-100 text-blue-700";
-    case "EN_ROUTE":
-      return "bg-purple-100 text-purple-700";
-    case "IN_PROGRESS":
-      return "bg-orange-100 text-orange-700";
-    case "COMPLETED":
-      return "bg-green-100 text-green-700";
-    case "CANCELLED":
-      return "bg-red-100 text-red-700";
-    default:
-      return "bg-gray-100 text-gray-700";
-  }
-}
 
 export function BookingsPage() {
   const [tab, setTab] = useState<"active" | "past">("active");
@@ -187,11 +169,7 @@ export function BookingsPage() {
                     </p>
                     <WhoIsComingLine booking={b} />
                   </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusColor(b.status)}`}
-                  >
-                    {b.status.replace("_", " ")}
-                  </span>
+                  <StatusPill status={b.status} audience="customer" />
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                   <span>
