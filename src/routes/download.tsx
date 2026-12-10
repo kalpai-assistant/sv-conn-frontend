@@ -157,7 +157,7 @@ function AndroidSection() {
             Android 12+ scopes &ldquo;install unknown apps&rdquo; per browser. If the toggle doesn't
             appear when you open the APK, go to:
           </p>
-          <p className="rounded-lg bg-background px-3 py-2 font-mono text-xs">
+          <p className="rounded-lg bg-amber-50 px-3 py-2 font-mono text-xs">
             Settings → Apps → Special app access → Install unknown apps → your browser → Allow
           </p>
           <p>Then re-open the downloaded APK.</p>
