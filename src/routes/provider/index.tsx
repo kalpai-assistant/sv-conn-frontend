@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { InstallSheet } from "@/components/InstallSheet";
+import { ToneBanner } from "@/components/ToneBanner";
 import { enablePushNotifications, getPushPermission, type PushPermission } from "@/lib/fcm";
 import { useInstallState } from "@/lib/install";
 import { ProviderHomeHero } from "@/components/provider/ProviderHomeHero";
@@ -199,18 +200,17 @@ function ProviderHomePage() {
       />
 
       {canFixPush && (
-        <button
+        <ToneBanner
+          tone="warning"
+          icon={BellOff}
+          className="mt-6"
           onClick={() => setShowInstall(true)}
-          className="mt-6 flex w-full items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-left transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:hover:bg-amber-900/40"
-        >
-          <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="text-sm">
-            <p className="font-medium text-amber-900 dark:text-amber-100">{t("home.pushTitle")}</p>
-            <p className="text-amber-800 dark:text-amber-200">
-              {installState === "ios-wrong-browser" ? t("home.pushSafari") : t("home.pushInstall")}
-            </p>
-          </div>
-        </button>
+          title={t("home.pushTitle")}
+          detail={
+            installState === "ios-wrong-browser" ? t("home.pushSafari") : t("home.pushInstall")
+          }
+          trailing={<ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden />}
+        />
       )}
 
       <InstallSheet
@@ -262,39 +262,12 @@ function ProviderHomePage() {
       ) : (
         !(eligible && liveJobs.length > 0) && (
           <div className="mt-6">
-            <div
-              className={`flex items-start gap-3 rounded-lg border p-3 ${
-                eligible
-                  ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40"
-                  : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40"
-              }`}
-            >
-              {eligible ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-              )}
-              <div className="text-sm">
-                <p
-                  className={`font-medium ${
-                    eligible
-                      ? "text-emerald-900 dark:text-emerald-100"
-                      : "text-amber-900 dark:text-amber-100"
-                  }`}
-                >
-                  {eligible ? t("home.eligibleTitle") : t("home.ineligibleTitle")}
-                </p>
-                <p
-                  className={
-                    eligible
-                      ? "text-emerald-800 dark:text-emerald-200"
-                      : "text-amber-800 dark:text-amber-200"
-                  }
-                >
-                  {eligible ? t("home.eligibleDetail") : t("home.ineligibleDetail")}
-                </p>
-              </div>
-            </div>
+            <ToneBanner
+              tone={eligible ? "success" : "warning"}
+              icon={eligible ? CheckCircle2 : AlertCircle}
+              title={eligible ? t("home.eligibleTitle") : t("home.ineligibleTitle")}
+              detail={eligible ? t("home.eligibleDetail") : t("home.ineligibleDetail")}
+            />
 
             <ul className="mt-3 space-y-3">
               {checklist.map((item) => (
@@ -348,25 +321,21 @@ function AccountHealthCollapsible({
 
   return (
     <div className="mt-6">
-      <button
-        type="button"
+      <ToneBanner
+        tone="success"
+        icon={CheckCircle2}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-left transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/40"
-      >
-        <span className="flex items-center gap-3">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
-            {t("home.accountHealthOk")}
-          </span>
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-emerald-700 transition-transform dark:text-emerald-300 ${
-            open ? "rotate-180" : ""
-          }`}
-          aria-hidden
-        />
-      </button>
+        title={t("home.accountHealthOk")}
+        trailing={
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+            aria-hidden
+          />
+        }
+      />
 
       {open && (
         <ul className="mt-3 space-y-3">
@@ -396,12 +365,9 @@ function StatusIcon({
   status: KycStatus | undefined;
   id: Readiness["id"];
 }) {
-  if (done)
-    return (
-      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-    );
+  if (done) return <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />;
   if (id === "kyc" && status === "submitted") {
-    return <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />;
+    return <Clock className="mt-0.5 h-5 w-5 shrink-0 text-warning" />;
   }
   if (id === "kyc" && status === "rejected") {
     return <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />;

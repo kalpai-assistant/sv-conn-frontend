@@ -112,21 +112,13 @@
 /**
  * OS dark-mode guardrail (SVC-383).
  *
- * The intent here is minimal: ensure the app does not render white-on-white
- * or black-on-black if the user's OS is set to dark. This is NOT a full dark
- * design — the ticket brief for SVC-383 explicitly scopes it out, and most
- * of the app's status/badge classes (``bg-amber-50 text-amber-900``) have
- * ``dark:`` counterparts authored piecemeal that have never been exercised
- * end-to-end. Flipping all of them on would be a visual regression surface
- * larger than this ticket can own.
- *
- * Deliberately redefines the OKLCH tokens on ``:root`` instead of toggling
- * ``.dark`` on ``<html>``. Tailwind's dark variant is wired to the ``.dark``
- * class (``@custom-variant dark`` above), so this block activates the token
- * swap for shadcn primitives + any ``bg-background`` / ``text-foreground``
- * surface, while leaving the many unverified ``dark:…`` utility classes
- * inert. When someone owns a full dark pass, they add ``.dark`` to html at
- * boot and the Tailwind variants light up all at once.
+ * The dark design is this token block. It redefines the OKLCH tokens on
+ * ``:root`` under the OS media query, so every token utility
+ * (``bg-background``, ``text-foreground``, ``bg-warning/10`` …) switches on
+ * its own. SVC-489 later added the ``.dark`` class on ``<html>``, and
+ * SVC-523 replaced the app's palette classes and per-element dark-variant
+ * classes with these tokens, so there is one colour system and no second,
+ * hand-authored dark one.
  *
  * Primary: one token is both the button fill and the ``text-primary``
  * colour, and in dark those pull opposite ways. White labels need

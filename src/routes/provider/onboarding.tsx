@@ -401,7 +401,7 @@ function ProviderOnboardingPage() {
               // copy reads as an estimate, not a promise.
               <div className="space-y-6 py-4">
                 <div
-                  className="flex items-center justify-center rounded-3xl bg-linear-to-br from-primary/15 to-primary/5 py-10 dark:from-primary/20 dark:to-primary/10"
+                  className="flex items-center justify-center rounded-3xl bg-linear-to-br from-primary/15 to-primary/5 py-10"
                   data-asset="pending-svc-401"
                   aria-hidden
                 >

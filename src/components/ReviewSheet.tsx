@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { STAR_STYLE } from "@/lib/star-fill";
 import {
   Sheet,
   SheetContent,
@@ -48,9 +49,8 @@ export function ReviewSheet({
                 aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
               >
                 <svg
-                  className={`h-9 w-9 transition-colors ${
-                    rating >= star ? "text-yellow-400 fill-yellow-400" : "text-border"
-                  }`}
+                  className={`h-9 w-9 transition-colors ${rating >= star ? "" : "text-border"}`}
+                  style={rating >= star ? STAR_STYLE : undefined}
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"

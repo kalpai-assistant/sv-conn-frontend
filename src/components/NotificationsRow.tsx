@@ -192,11 +192,7 @@ export function NotificationsRow() {
   // simply hasn't chosen yet, and colouring it would cry wolf.
   // "Off" stays neutral for the same reason "Enable" does — the user chose it,
   // nothing failed, and red would report a problem that does not exist.
-  const statusColor = isOn
-    ? "text-emerald-600 dark:text-emerald-400"
-    : isBad
-      ? "text-destructive"
-      : "text-muted-foreground";
+  const statusColor = isOn ? "text-success" : isBad ? "text-destructive" : "text-muted-foreground";
 
   return (
     <>

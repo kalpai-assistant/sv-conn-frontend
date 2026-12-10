@@ -43,13 +43,13 @@ const STATES: Record<PayoutStateKey, PayoutState> = {
     key: "cash",
     label: "Collected in cash",
     severity: "quiet",
-    className: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300",
+    className: "bg-muted text-muted-foreground",
   },
   awaiting: {
     key: "awaiting",
     label: "Awaiting payout",
     severity: "quiet",
-    className: "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
+    className: "bg-warning/10 text-warning",
   },
   // Sent to the bank, not yet confirmed. Distinct from awaiting, which has not
   // been sent at all — the difference matters to someone watching for money.
@@ -57,7 +57,7 @@ const STATES: Record<PayoutStateKey, PayoutState> = {
     key: "processing",
     label: "Payout in progress",
     severity: "quiet",
-    className: "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
+    className: "bg-primary/10 text-primary",
   },
   // No date. A per-job paid date would need a join through
   // `settlement_payout_id` onto `payout_audits`, which is unindexed and
@@ -68,7 +68,7 @@ const STATES: Record<PayoutStateKey, PayoutState> = {
     key: "paid",
     label: "Paid",
     severity: "quiet",
-    className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
+    className: "bg-success/10 text-success",
   },
   failed: {
     key: "failed",

@@ -46,9 +46,8 @@ interface ServiceMixDonutProps {
 /**
  * A brand-anchored palette. `--primary` is blue (hue 262); the other
  * slices pick colour-family siblings so the donut reads as one chart
- * rather than a rainbow. Dark-mode variants share the same lightness
- * step since Tailwind's `dark:` mode flips the background, not the
- * palette.
+ * rather than a rainbow. Dark mode keeps the same lightness steps: it
+ * flips the background, not the palette.
  */
 const SLICE_COLORS = [
   "var(--primary)",

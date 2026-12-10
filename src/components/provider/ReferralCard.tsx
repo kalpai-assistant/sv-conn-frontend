@@ -93,10 +93,10 @@ export function ReferralCard({ userId }: ReferralCardProps) {
   return (
     <div
       data-testid="referral-card"
-      className="mt-4 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-primary/5 p-5 dark:from-primary/15 dark:to-primary/5"
+      className="mt-4 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 to-primary/5 p-5"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 dark:bg-primary/20">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15">
           <Gift className="h-5 w-5 text-primary" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export function ReferralCard({ userId }: ReferralCardProps) {
             {t("profile.referralBody")}
           </p>
           <p
-            className="mt-3 inline-flex items-center rounded-md bg-background/70 px-2.5 py-1 font-mono text-xs tracking-wider text-foreground dark:bg-background/40"
+            className="mt-3 inline-flex items-center rounded-md bg-background/70 px-2.5 py-1 font-mono text-xs tracking-wider text-foreground"
             data-testid="referral-code"
           >
             {t("profile.referralCode", { code })}
