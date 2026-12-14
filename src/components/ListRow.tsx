@@ -34,7 +34,8 @@ type ListRowProps = ListRowBase &
  * `to` renders a router Link, `onClick` a `type="button"` button, neither a
  * static row. Tappable rows get `pressable` (press feedback, none under
  * reduced motion), a hover fill and the chevron; a static row gets none of
- * them, so nothing read-only looks tappable. `p-4` around a 20 px icon makes
+ * them, so nothing read-only looks tappable. Tappable rows also draw an
+ * inset focus ring for keyboards. `p-4` around a 20 px icon makes
  * a 52 px row, above the 44 px minimum.
  */
 export function ListRow(props: ListRowProps) {
@@ -68,6 +69,10 @@ export function ListRow(props: ListRowProps) {
   const classes = cn(
     "flex w-full items-center gap-3 p-4 text-left",
     tappable && "pressable hover:bg-secondary/50 disabled:opacity-50",
+    // Inset ring: ListGroup's overflow-hidden would clip the browser's own
+    // outline, which is drawn outside the row, so keyboard focus vanished.
+    tappable &&
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     className,
   );
 
