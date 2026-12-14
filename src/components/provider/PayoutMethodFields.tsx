@@ -39,7 +39,9 @@ export function PayoutMethodFields({
             className={cn(
               "rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50",
               method === m
-                ? "bg-background text-foreground ring-1 ring-border"
+                ? // The bookings Active/Past pattern. A ring-1 ring-border on this
+                  // track measured 1.1–1.2:1 on device (SVC-526 C3), far under 3:1.
+                  "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
