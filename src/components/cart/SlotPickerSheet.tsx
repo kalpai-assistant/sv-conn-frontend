@@ -12,8 +12,9 @@
  * chosen day (or ``null`` for "Now (instant)"), matching what the API
  * expects on ``bookings.scheduled_at``.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { motion } from "framer-motion";
 import { X, Sun, CloudSun, Sunset, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -93,6 +94,23 @@ export function SlotPickerSheet({
   // Sheets are mounted only while open, so locking on mount is the same as
   // locking on open. Without this the page scrolls behind the backdrop.
   useLockBodyScroll(true);
+
+  // SVC-550: Android back closes the picker, as the X does, instead of
+  // leaving the cart. It never picks a slot. Registered once for the sheet's
+  // life, with a ref for the latest onClose (SearchSheet's pattern, SVC-508).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
+
   // Pre-compute the calendar. Runs once on mount; deliberately not
   // recomputed on interval — a user open for hours crossing midnight is
   // an edge case that doesn't justify the timer.

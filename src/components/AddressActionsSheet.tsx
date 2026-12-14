@@ -19,9 +19,11 @@
  * wrong address. Restating which one this is costs two lines and removes that
  * whole class of mistake.
  */
+import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Pencil, Trash2 } from "lucide-react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 
 export interface AddressActionsTarget {
   id: string;
@@ -43,6 +45,23 @@ export function AddressActionsSheet({
 }) {
   // Sheets mount only while open, so locking on mount is locking on open.
   useLockBodyScroll(true);
+
+  // SVC-550: Android back closes this sheet, as the backdrop does, instead of
+  // popping the route under it. Registered once for the sheet's life, with a
+  // ref for the latest onClose (SearchSheet's pattern, SVC-508), so a parent
+  // re-render never re-registers it out of stack order.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
 
   return (
     <>
