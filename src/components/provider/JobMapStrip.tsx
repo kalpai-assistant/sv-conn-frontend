@@ -209,7 +209,7 @@ export function JobMapStrip({
         href={directionsUrl(customerAddress)}
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute bottom-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md hover:bg-accent"
+        className="absolute bottom-3 right-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-lg hover:bg-accent"
       >
         <Navigation className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
         <span>{t("jobDetail.mapOpenInMaps")}</span>

@@ -2,7 +2,8 @@
  * SVC-527: the design rule in eslint.config.js. `no-restricted-syntax`, at
  * error, on `src/**\/*.tsx` minus shadcn, marketing, tests and stories, bans
  * palette classes, `dark:`, arbitrary text sizes, hex colours, the
- * sm/md/3xl radii, `uppercase` and `tracking-wide*` (SVC-527 F2) in any
+ * sm/md/3xl radii, `uppercase`, `tracking-wide*` (SVC-527 F2) and any
+ * `shadow*` class outside sm/lg/xl/none (SVC-549) in any
  * string or template literal. The only way past it is
  * `// eslint-disable-next-line no-restricted-syntax -- design-rule: <reason>`
  * with reason `badge` or `decorative tint`.
@@ -125,6 +126,52 @@ describe("SVC-527: design lint rule", () => {
   ])("lints %s with %i design errors", async (path, count) => {
     // A plain string, not JSX: the .ts path must still parse.
     expect(await designErrors(`export const a = "p-2 bg-amber-50";\n`, path)).toHaveLength(count);
+  });
+});
+
+describe("SVC-549: elevation rule", () => {
+  // FAILURE CAUGHT: an off-scale shadow comes back. Two levels only: surface
+  // (flat, or shadow-sm on a tappable card) and raised (shadow-lg pill/FAB/
+  // floating control, shadow-xl sheet/dialog). Each row is a hole a narrower
+  // pattern would leave: the variant prefix (ServiceCard's hover lift), the
+  // bare default shadow, sizes outside the set, arbitrary values, and a
+  // shadow colour that makes a third look.
+  it.each([
+    ["mid shadow", "shadow-md"],
+    ["hover variant", "hover:shadow-md"],
+    ["bare default shadow", "shadow"],
+    ["2xl shadow", "shadow-2xl"],
+    ["xs shadow", "shadow-xs"],
+    ["inner shadow", "shadow-inner"],
+    ["arbitrary shadow", "shadow-[0_2px_4px_rgba(0,0,0,0.1)]"],
+    ["shadow colour", "shadow-primary/20"],
+    ["important prefix", "!shadow-md"],
+  ])("fails a %s (%s)", async (_, cls) => {
+    expect(await designErrors(jsx(`p-2 ${cls}`))).toHaveLength(1);
+  });
+
+  // FAILURE CAUGHT: an over-broad pattern. The allowed levels and shadow-none
+  // must pass, or every sheet goes red; drop-shadow (text and pins over
+  // images and maps), transition-shadow (ServiceRequestRow animates its ring)
+  // and CSS box-shadow in Leaflet marker HTML are not elevation classes.
+  it("passes the two levels, shadow-none and the non-elevation shadows", async () => {
+    const allowed = [
+      "shadow-sm shadow-lg shadow-xl shadow-none hover:shadow-lg",
+      "drop-shadow-lg drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-shadow",
+    ].join(" ");
+    expect(await designErrors(jsx(allowed))).toEqual([]);
+    const marker =
+      "export const html = (c: string) => `<div style='box-shadow: 0 1px 2px ${c}'></div>`;\n";
+    expect(await designErrors(marker)).toEqual([]);
+  });
+
+  // KNOWN LIMIT (accepted, SVC-549): the rule matches any string token
+  // "shadow", so a user-visible sentence with the plain word is flagged too.
+  // No tsx string has one today. If one is ever needed, put it through t()
+  // (locale JSON isn't linted) rather than loosening the pattern.
+  it("flags the plain word shadow in a sentence (known limit)", async () => {
+    const code = `export const a = "Park in the shadow of the gate";\n`;
+    expect(await designErrors(code)).toHaveLength(1);
   });
 });
 
