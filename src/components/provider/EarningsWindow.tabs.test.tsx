@@ -1,5 +1,6 @@
 /**
- * The period picker's four-tab form (SVC-525).
+ * The period picker's four-tab form (SVC-525), now the shared Segmented's
+ * dense label (SVC-526 F1).
  *
  * FAILURE CAUGHT: whitespace-nowrap coming back on the four-tab segment. At
  * text-xs and Android font scale 1.0, "This month" needs 64 px inside a 60 px
@@ -16,7 +17,7 @@ describe("RangeTabs label fit", () => {
     render(
       <RangeTabs ranges={["today", "week", "month", "all"]} value="week" onChange={() => {}} />,
     );
-    const tabs = screen.getAllByRole("tab");
+    const tabs = screen.getAllByRole("radio");
     expect(tabs).toHaveLength(4);
     for (const tab of tabs) {
       expect(tab).toHaveClass("text-xs", "leading-tight");
@@ -26,7 +27,7 @@ describe("RangeTabs label fit", () => {
 
   it("three tabs keep text-sm on one line", () => {
     render(<RangeTabs ranges={["today", "week", "month"]} value="week" onChange={() => {}} />);
-    for (const tab of screen.getAllByRole("tab")) {
+    for (const tab of screen.getAllByRole("radio")) {
       expect(tab).toHaveClass("text-sm", "whitespace-nowrap");
     }
   });

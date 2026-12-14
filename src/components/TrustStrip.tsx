@@ -82,7 +82,7 @@ export function TrustStrip({
         "flex w-full items-center justify-around gap-1 bg-accent text-accent-foreground",
         variant === "compact"
           ? "min-h-8 border-y border-border/60 px-2 py-1"
-          : "min-h-10 rounded-md border border-border/70 px-3 py-2",
+          : "min-h-10 rounded-xl border border-border/70 px-3 py-2",
         className,
       )}
     >

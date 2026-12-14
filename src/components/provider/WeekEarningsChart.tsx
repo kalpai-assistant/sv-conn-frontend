@@ -73,9 +73,7 @@ export function WeekEarningsChart({ bookings }: { bookings: API_EarningsBookingI
 
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {t("chart.byDay")}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{t("chart.byDay")}</p>
 
       {/* A plain-language summary for anyone who cannot see the bars. The chart
           itself is decorative once this is present — the amounts are all in the

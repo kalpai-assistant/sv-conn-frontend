@@ -324,7 +324,7 @@ function AdminBookingsPage() {
       {visibleRows.length > 0 && (
         <div className="hidden overflow-x-auto rounded-lg border border-border sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">Booking</th>
                 <th className="px-3 py-2 font-medium">Service</th>
@@ -565,9 +565,7 @@ function ItemsBlock({ booking }: { booking: API_AdminBookingResponse }) {
   if (!booking.items || booking.items.length === 0) return null;
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Items
-      </p>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Items</p>
       <ul className="space-y-2 text-sm">
         {booking.items.map((it) => (
           <li key={it.id} className="flex items-center justify-between">
@@ -586,9 +584,7 @@ function StatusHistoryBlock({ booking }: { booking: API_AdminBookingResponse }) 
   if (!booking.status_history || booking.status_history.length === 0) return null;
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Status history
-      </p>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Status history</p>
       <ol className="space-y-1 text-sm">
         {booking.status_history.map((e, idx) => (
           <li key={idx} className="flex items-center justify-between">
@@ -615,7 +611,7 @@ function Field({
 }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <div className={`mt-1 text-sm text-foreground ${className}`}>{children}</div>
     </div>
   );

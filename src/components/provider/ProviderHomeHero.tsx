@@ -59,9 +59,7 @@ export function ProviderHomeHero({ name, photoUrl }: ProviderHomeHeroProps) {
     <section className="mt-2" aria-label={t("hero.sectionLabel")}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("hero.greeting")}
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">{t("hero.greeting")}</p>
           <h1 className="mt-1 truncate text-2xl font-semibold text-foreground">
             {name || t("hero.fallbackName")}
           </h1>

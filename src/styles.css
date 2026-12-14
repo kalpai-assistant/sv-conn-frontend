@@ -53,8 +53,7 @@
   /* Noto before the generic families: Android's `sans-serif` falls back to the
      system's own Devanagari, so after it the bundled face would never be
      reached. Its unicode-range keeps it off Latin text (see devanagari.css). */
-  --font-sans:
-    "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 :root {
@@ -267,5 +266,33 @@
     background-color: var(--color-primary);
     pointer-events: none;
     z-index: 50;
+  }
+}
+
+/**
+ * Press feedback for tappable cards, rows and tiles (SVC-526 F3): a 0.98 scale
+ * while the finger is down, eased over 150 ms, so a tap on a card that has no
+ * button chrome still visibly lands.
+ *
+ * `scale` rather than `transform`, so it composes with translate utilities on
+ * the same element. The transition list carries the colour properties too:
+ * `pressable` replaces `transition-colors` on the elements it is put on, since
+ * two utilities each setting transition-property would overwrite each other.
+ *
+ * Reduced motion: no scale and no transition, the colour change on hover is
+ * the only feedback left.
+ */
+@utility pressable {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  &:active {
+    scale: 0.98;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: none;
+    &:active {
+      scale: none;
+    }
   }
 }

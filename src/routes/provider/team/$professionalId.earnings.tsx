@@ -80,9 +80,7 @@ function ProEarningsPage() {
       ) : (
         <>
           <section className="mt-6" aria-label={t("earnings.totalEarned")}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("earnings.totalEarned")}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{t("earnings.totalEarned")}</p>
             {lifetime.isLoading ? (
               <>
                 <Skeleton className="mt-2 h-10 w-44" />

@@ -291,7 +291,7 @@ function ProfilePage() {
             <div className="px-4 pt-4">
               <Link
                 to="/invite"
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-secondary/50"
+                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 pressable hover:bg-secondary/50"
               >
                 <Users className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
@@ -320,7 +320,7 @@ function ProfilePage() {
           <div className="px-4 pt-4">
             <Link
               to="/addresses"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-secondary/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 pressable hover:bg-secondary/50"
             >
               <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">

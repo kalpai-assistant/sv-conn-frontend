@@ -159,7 +159,7 @@ export function ServiceRequestTracker({ focus }: { focus?: string }) {
         <section aria-labelledby="service-requests-archived">
           <h2
             id="service-requests-archived"
-            className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+            className="text-sm font-semibold text-muted-foreground"
           >
             {t("serviceRequests.archived")}
           </h2>

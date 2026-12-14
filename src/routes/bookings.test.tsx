@@ -132,7 +132,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([completedBooking()]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     expect(screen.getByRole("button", { name: /book deep clean again/i })).toBeInTheDocument();
   });
 
@@ -142,7 +142,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([completedBooking({ id: "bk-cancel", status: "CANCELLED" })]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     expect(screen.queryByRole("button", { name: /book .* again/i })).not.toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([completedBooking()]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     await userEvent.click(screen.getByRole("button", { name: /book .* again/i }));
 
     expect(addMany).toHaveBeenCalledWith([
@@ -166,7 +166,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([active, completedBooking()]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     await userEvent.click(screen.getByRole("button", { name: /book .* again/i }));
 
     expect(toastSpies.toast.info).toHaveBeenCalledWith(
@@ -185,7 +185,7 @@ describe("Book again CTA", () => {
     ]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     await userEvent.click(screen.getByRole("button", { name: /book .* again/i }));
 
     expect(getRebookAddressConfirm("u-1")).toBe("home");
@@ -198,7 +198,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([completedBooking()]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     await userEvent.click(screen.getByRole("button", { name: /book .* again/i }));
 
     expect(addMany).toHaveBeenCalledOnce();
@@ -216,7 +216,7 @@ describe("Book again CTA", () => {
     bookings.mockReturnValue([completedBooking()]);
     render(<BookingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: /^past$/i }));
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
     await userEvent.click(screen.getByRole("button", { name: /book .* again/i }));
 
     // The service is gone AND we have no cached category — categoryId is

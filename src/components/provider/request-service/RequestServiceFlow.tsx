@@ -290,9 +290,7 @@ export function RequestServiceFlow({
             <div className="mt-3 space-y-4">
               {groups.map((group) => (
                 <div key={group.tile.id}>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {group.tile.name}
-                  </h3>
+                  <h3 className="text-xs font-medium text-muted-foreground">{group.tile.name}</h3>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {group.leaves.map((leaf) => (
                       <button

@@ -22,7 +22,7 @@ import { useT } from "@/i18n/LanguageProvider";
 type Row = API_SpServiceRequestListItem;
 
 const ACTION =
-  "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50";
+  "inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50";
 
 export interface ServiceRequestRowProps {
   row: Row;

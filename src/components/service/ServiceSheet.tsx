@@ -177,7 +177,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
         {...drag}
-        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl safe-bottom"
+        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex h-[85vh] max-w-md flex-col rounded-t-2xl border-t border-border bg-card shadow-xl safe-bottom"
       >
         {/* Drag handle. Visual affordance for the drag-to-dismiss gesture —
             iOS/Android users read this as "I can pull this down". */}

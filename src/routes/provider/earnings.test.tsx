@@ -126,6 +126,11 @@ beforeEach(() => {
   useEarningsByPro.mockReturnValue(byProLoaded("week", [SELF_PRO]));
 });
 
+// The window's heading reads the same as its tab ("This week"), since the
+// headings are sentence case (SVC-527 F2), so pick the heading paragraph.
+const windowHeading = (text: string) =>
+  screen.getAllByText(text).find((el) => el.tagName === "P") ?? null;
+
 describe("the lifetime hero", () => {
   it("leads with the total and the job count behind it", () => {
     render(<Page />);
@@ -149,7 +154,7 @@ describe("the lifetime hero", () => {
     // Both figures carry a label. An unlabelled ₹3,480 beside a labelled
     // ₹48,250 invites a comparison between a week and a lifetime.
     expect(screen.getByText("Total earned")).toBeInTheDocument();
-    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(windowHeading("This week")).toBeInTheDocument();
   });
 });
 
@@ -234,21 +239,24 @@ describe("the window picker", () => {
     render(<Page />);
 
     expect(useEarnings).toHaveBeenCalledWith("week");
-    expect(screen.getByRole("tab", { name: "This week" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "This week" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("refetches for the range the provider picked", () => {
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Today" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Today" }));
     expect(useEarnings).toHaveBeenCalledWith("today");
   });
 
   it("changes the window's label with it, since the periods are calendar-bounded", () => {
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
-    expect(screen.getByText("THIS MONTH")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
+    expect(windowHeading("This month")).toBeInTheDocument();
   });
 });
 
@@ -262,7 +270,7 @@ describe("the week chart", () => {
   it("is absent on today — one day is one bar", () => {
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Today" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Today" }));
     expect(screen.queryByTestId("week-chart")).not.toBeInTheDocument();
   });
 
@@ -271,7 +279,7 @@ describe("the week chart", () => {
     // which would be clutter on a week whose axis already reads M T W T F S S.
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
     expect(screen.queryByTestId("week-chart")).not.toBeInTheDocument();
     expect(screen.getByTestId("month-chart")).toBeInTheDocument();
   });
@@ -279,7 +287,7 @@ describe("the week chart", () => {
   it("shows no chart at all on today", () => {
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Today" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Today" }));
     expect(screen.queryByTestId("week-chart")).not.toBeInTheDocument();
     expect(screen.queryByTestId("month-chart")).not.toBeInTheDocument();
   });
@@ -408,7 +416,7 @@ describe("per-Pro earnings", () => {
     render(<Page />);
     expect(useEarningsByPro).toHaveBeenLastCalledWith("week");
 
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
     expect(useEarningsByPro).toHaveBeenLastCalledWith("month");
   });
 
@@ -419,7 +427,7 @@ describe("per-Pro earnings", () => {
     useEarningsByPro.mockReturnValue(byProLoaded("week", TEAM));
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
     expect(screen.queryByRole("button", { name: /by team member/i })).not.toBeInTheDocument();
   });
 

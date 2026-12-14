@@ -46,9 +46,7 @@ export const Route = createFileRoute("/provider/profile")({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6" aria-label={title}>
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
+      <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">{title}</p>
       <div className="space-y-3">{children}</div>
     </section>
   );

@@ -401,7 +401,7 @@ function ProviderOnboardingPage() {
               // copy reads as an estimate, not a promise.
               <div className="space-y-6 py-4">
                 <div
-                  className="flex items-center justify-center rounded-3xl bg-linear-to-br from-primary/15 to-primary/5 py-10"
+                  className="flex items-center justify-center rounded-xl bg-linear-to-br from-primary/15 to-primary/5 py-10"
                   data-asset="pending-svc-401"
                   aria-hidden
                 >
@@ -554,7 +554,7 @@ function ProviderOnboardingPage() {
 
                 {/* SVC-337: the business the provider trades as. */}
                 <div className="flex items-center gap-3 pt-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {t("onboarding.yourBusiness")}
                   </span>
                   <div className="h-px flex-1 bg-border" />

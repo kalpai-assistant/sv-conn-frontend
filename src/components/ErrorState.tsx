@@ -48,7 +48,7 @@ export function ErrorState({
       {onRetry && (
         <button
           onClick={() => onRetry()}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
         >
           {retryLabel}
         </button>

@@ -12,6 +12,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { BookingCardSkeleton } from "@/components/skeletons/BookingCardSkeleton";
 import { useBookings, useServices } from "@/hooks/useApi";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { Segmented } from "@/components/Segmented";
 import { WhoIsComingLine } from "@/components/booking/WhoIsComing";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
@@ -107,26 +108,18 @@ export function BookingsPage() {
           <h1 className="text-xl font-semibold text-foreground">My Bookings</h1>
           <AccountAvatar to="/profile" name={user?.name} />
         </div>
-        {/* The selected tab is filled with the brand blue rather than a white
-            card on grey: the old treatment distinguished the two only by a
-            shadow, which on a phone in daylight is close to no signal at all.
-            Matches the provider list, which uses the same control. */}
-        <div className="flex gap-1 bg-secondary rounded-lg p-1">
-          {(["active", "past"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              aria-pressed={tab === t}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
-                tab === t
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t === "active" ? "Active" : "Past"}
-            </button>
-          ))}
-        </div>
+        {/* The shared view switch (SVC-526 F1), the same control as the
+            provider and Pro lists, so the gesture means the same on every side
+            of the app. */}
+        <Segmented
+          value={tab}
+          onValueChange={setTab}
+          label="My Bookings"
+          options={[
+            { value: "active", label: "Active" },
+            { value: "past", label: "Past" },
+          ]}
+        />
       </div>
 
       <div className="px-4 pt-4 flex flex-col gap-3">

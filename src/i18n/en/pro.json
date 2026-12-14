@@ -41,8 +41,8 @@
   },
   "jobs": {
     "title": "Your jobs",
-    "tabActive": "active",
-    "tabPast": "past",
+    "tabActive": "Active",
+    "tabPast": "Past",
     "activeHint": "Jobs your team has given you that aren’t finished yet.",
     "pastHint": "Jobs you’ve finished, and ones that were cancelled.",
     "loadFailed": "Couldn’t load your jobs.",
