@@ -21,6 +21,7 @@ import { useAvailableCoupons, useValidateCoupon } from "@/hooks/useCoupons";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { CouponCardSkeleton } from "@/components/skeletons/ListRowSkeletons";
 import { formatRupees } from "@/lib/currency";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 
 interface CouponsSheetProps {
   cartSubtotal: number;
@@ -79,6 +80,23 @@ export function CouponsSheet({
   // down loses no state the user cared about keeping, so the sheet matches
   // the iOS-style "pull down to dismiss" users have everywhere else.
   const drag = useDragDismiss(onClose);
+
+  // SVC-550: Android back closes the sheet, as the X does, instead of leaving
+  // the cart — also while a code is validating, when the X still closes it.
+  // It never applies or removes a code. Registered once for the sheet's life,
+  // with a ref for the latest onClose (SearchSheet's pattern, SVC-508).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
 
   // Auto-apply the pre-filled code once per mount. StrictMode double-invokes
   // effects, so guard with a ref — a second validate call would either

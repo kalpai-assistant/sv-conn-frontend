@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { X, Loader2, MapPin, Home, Building2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { MapPicker } from "./MapPicker";
@@ -125,6 +126,23 @@ export function AddAddressSheet({
   // Sheets are mounted only while open, so locking on mount is the same as
   // locking on open. Without this the page scrolls behind the backdrop.
   useLockBodyScroll(true);
+
+  // SVC-550: Android back closes the sheet from either step, as the X does,
+  // instead of popping the route under it — also mid-save, when the X still
+  // closes it. It never saves. Registered once for the sheet's life, with a
+  // ref for the latest onClose (SearchSheet's pattern, SVC-508).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(
+    () =>
+      pushBackInterceptor(() => {
+        onCloseRef.current();
+        return true;
+      }),
+    [],
+  );
 
   // Editing opens straight on the form. The map step exists to pick a point
   // for a brand-new address; someone correcting a flat number should not have
