@@ -322,7 +322,10 @@
     "accountEmpty": "Enter your account number.",
     "accountInvalid": "Account number must be 5–34 digits.",
     "ifscEmpty": "Enter the IFSC code.",
-    "ifscInvalid": "Enter a valid IFSC, e.g. HDFC0001234."
+    "ifscInvalid": "Enter a valid IFSC, e.g. HDFC0001234.",
+    "methodLabel": "Payout method",
+    "upiCaption": "Paid to your UPI ID",
+    "bankCaption": "Paid to your bank account"
   },
   "payoutStep": {
     "title": "How should we pay you?",

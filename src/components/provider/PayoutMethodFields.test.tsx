@@ -1,12 +1,17 @@
 /**
- * The UPI / bank toggle's selected state (SVC-526 C3).
+ * The UPI / bank choice (SVC-526 C3, then F1 ChoiceCards).
  *
- * FAILURE CAUGHT: the selected option goes back to a low-contrast marker. On
- * device, the old `bg-background ring-1 ring-border` measured 1.14:1 (light)
- * and 1.23:1 (dark) against the `bg-secondary/50` track, under the 3:1 a
- * state indicator needs. The fix uses the bookings segment's pattern, a
- * `bg-primary` fill, so this pins that the selected option, and only that
- * option, carries it, and that it moves when the provider switches.
+ * FAILURE CAUGHT:
+ * - the selection stops following the provider's pick, so the form submits
+ *   one method while showing the other as chosen;
+ * - the fields stop following the method: bank details asked for under UPI,
+ *   or a UPI ID under bank, which the backend refuses (one method per request,
+ *   both is a 422);
+ * - the choice loses its radio semantics, so a screen reader hears two plain
+ *   buttons and no "selected".
+ *
+ * The look (2 px primary border, primary dot, contrast in both themes) is
+ * pinned once in ChoiceCards.test.tsx; this pins the payout form's use of it.
  */
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -19,23 +24,40 @@ function Harness() {
   return <PayoutMethodFields form={form} />;
 }
 
-const option = (name: string) => screen.getByRole("button", { name });
+const upi = () => screen.getByRole("radio", { name: /^UPI ID/ });
+const bank = () => screen.getByRole("radio", { name: /^Bank account/ });
 
-describe("PayoutMethodFields method toggle", () => {
-  it("fills only the selected option with the primary colour, and the fill follows a switch", () => {
+describe("PayoutMethodFields method choice", () => {
+  it("is one radio group, UPI chosen to begin with, and the choice follows a switch", () => {
     render(<Harness />);
 
-    expect(option("UPI ID")).toHaveClass("bg-primary", "text-primary-foreground");
-    expect(option("Bank account")).not.toHaveClass("bg-primary");
+    expect(screen.getByRole("radiogroup", { name: "Payout method" })).toBeInTheDocument();
+    expect(upi()).toHaveAttribute("aria-checked", "true");
+    expect(bank()).toHaveAttribute("aria-checked", "false");
 
-    fireEvent.click(option("Bank account"));
+    fireEvent.click(bank());
 
-    expect(option("Bank account")).toHaveClass("bg-primary", "text-primary-foreground");
-    expect(option("UPI ID")).not.toHaveClass("bg-primary");
+    expect(bank()).toHaveAttribute("aria-checked", "true");
+    expect(upi()).toHaveAttribute("aria-checked", "false");
   });
 
-  it("no longer marks the selection with the hairline ring", () => {
+  it("says what each choice means", () => {
     render(<Harness />);
-    expect(option("UPI ID")).not.toHaveClass("ring-1");
+    expect(upi()).toHaveTextContent("Paid to your UPI ID");
+    expect(bank()).toHaveTextContent("Paid to your bank account");
+  });
+
+  it("asks only for the chosen method's details", () => {
+    render(<Harness />);
+
+    expect(screen.getByLabelText("UPI ID")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Account number")).toBeNull();
+    expect(screen.queryByLabelText("IFSC code")).toBeNull();
+
+    fireEvent.click(bank());
+
+    expect(screen.queryByLabelText("UPI ID")).toBeNull();
+    expect(screen.getByLabelText("Account number")).toBeInTheDocument();
+    expect(screen.getByLabelText("IFSC code")).toBeInTheDocument();
   });
 });

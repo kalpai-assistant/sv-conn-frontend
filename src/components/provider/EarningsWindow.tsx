@@ -19,6 +19,7 @@ import { payoutState } from "@/lib/payout-status";
 import type { API_EarningsResponse, EarningsRange } from "@/hooks/useApi";
 import { proLabel, type ByProRange, type EarningsBookingItemWithPro } from "@/hooks/useProEarnings";
 import { rangeMeta } from "@/lib/earnings-ranges";
+import { Segmented } from "@/components/Segmented";
 
 export function RangeTabs<R extends ByProRange>({
   ranges,
@@ -32,39 +33,16 @@ export function RangeTabs<R extends ByProRange>({
   label?: string;
 }) {
   const { t } = useT("provider");
+  // The shared view switch (SVC-526 F1). Four ranges (My Team adds "All time")
+  // get its dense, wrapping label, the SVC-525 fit on a 339 px phone.
   return (
-    <div
-      role="tablist"
-      aria-label={label ?? t("earnings.periodLabel")}
-      className="mt-6 flex gap-1 rounded-xl bg-secondary p-1"
-    >
-      {ranges.map((r) => (
-        <button
-          key={r}
-          role="tab"
-          aria-selected={r === value}
-          onClick={() => onChange(r)}
-          // Selected is the brand purple, not the shadcn default of a white
-          // card on grey. On this screen the segment is the one control the
-          // provider operates, and a near-white pill on a near-white ground
-          // does not read as "pressed" at arm's length in daylight — which is
-          // where a provider actually uses it.
-          className={`flex-1 rounded-lg py-2 font-medium transition-colors ${
-            // Four tabs (My Team adds "All time") don't fit a phone at text-sm.
-            // At text-xs and font scale 1.0, "This month" needs 64 px in a
-            // 60 px tab on a 339 px phone, so the four-tab labels may wrap
-            // to two lines instead of overflowing (SVC-525).
-            ranges.length > 3 ? "px-1 text-xs leading-tight" : "whitespace-nowrap px-2 text-sm"
-          } ${
-            r === value
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {rangeMeta(r, t).tab}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="mt-6"
+      value={value}
+      onValueChange={onChange}
+      label={label ?? t("earnings.periodLabel")}
+      options={ranges.map((r) => ({ value: r, label: rangeMeta(r, t).tab }))}
+    />
   );
 }
 

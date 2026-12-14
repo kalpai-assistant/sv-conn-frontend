@@ -234,5 +234,12 @@
     "stayOnline": "Stay online",
     "pillOnline": "Online",
     "pillOffline": "Offline"
+  },
+  "cartPayment": {
+    "title": "Payment method",
+    "online": "Pay online",
+    "onlineCaption": "Pay now in the app",
+    "cash": "Cash after service",
+    "cashCaption": "Pay the professional when the job is done"
   }
 }

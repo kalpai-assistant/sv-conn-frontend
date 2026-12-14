@@ -322,7 +322,10 @@
     "accountEmpty": "तुमचा अकाउंट नंबर टाका.",
     "accountInvalid": "अकाउंट नंबर 5–34 अंकी असावा.",
     "ifscEmpty": "IFSC कोड टाका.",
-    "ifscInvalid": "योग्य IFSC टाका, उदा. HDFC0001234."
+    "ifscInvalid": "योग्य IFSC टाका, उदा. HDFC0001234.",
+    "methodLabel": "पेआउट पद्धत",
+    "upiCaption": "तुमच्या UPI ID वर पाठवले जाते",
+    "bankCaption": "तुमच्या बँक अकाउंटमध्ये पाठवले जाते"
   },
   "payoutStep": {
     "title": "आम्ही तुम्हाला पैसे कसे द्यावे?",

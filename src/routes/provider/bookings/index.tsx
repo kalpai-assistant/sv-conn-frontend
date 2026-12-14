@@ -17,6 +17,7 @@ import type { Booking, BookingStatus } from "@/lib/mock-data";
 import { formatRupees } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
+import { Segmented } from "@/components/Segmented";
 
 export const Route = createFileRoute("/provider/bookings/")({
   component: ProviderBookingsPage,
@@ -78,28 +79,18 @@ function ProviderBookingsPage() {
         </div>
       </div>
 
-      {/* Same control as the consumer list, so the gesture means the same thing
-          on both sides of the app.
-
-          The selected tab is filled with the brand blue rather than a white
-          card on grey: the old treatment distinguished the two only by a
-          shadow, which on a phone in daylight is close to no signal at all. */}
-      <div className="mt-4 flex gap-1 rounded-lg bg-secondary p-1">
-        {TABS.map((key) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-              tab === key
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {key === "active" ? t("bookings.tabActive") : t("bookings.tabPast")}
-          </button>
-        ))}
-      </div>
+      {/* The shared view switch (SVC-526 F1), the same control as the
+          consumer list, so the gesture means the same on both sides of the app. */}
+      <Segmented
+        className="mt-4"
+        value={tab}
+        onValueChange={setTab}
+        label={t("bookings.title")}
+        options={TABS.map((key) => ({
+          value: key,
+          label: key === "active" ? t("bookings.tabActive") : t("bookings.tabPast"),
+        }))}
+      />
 
       <p className="mt-3 text-sm text-muted-foreground">
         {tab === "active" ? t("bookings.activeHint") : t("bookings.pastHint")}
