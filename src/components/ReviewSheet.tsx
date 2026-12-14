@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import {
   Sheet,
   SheetContent,
@@ -27,6 +28,23 @@ export function ReviewSheet({
 }: ReviewSheetProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+
+  // SVC-550: Android back dismisses the sheet, exactly as the X or an overlay
+  // tap does (the tracking page counts that as skipped), instead of leaving
+  // the page. It never submits, and it is not held while submitting, because
+  // the X is not either. Registered only while open, with a ref for the
+  // latest onOpenChange (SearchSheet's pattern, SVC-508).
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
+  useEffect(() => {
+    if (!open) return;
+    return pushBackInterceptor(() => {
+      onOpenChangeRef.current(false);
+      return true;
+    });
+  }, [open]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
