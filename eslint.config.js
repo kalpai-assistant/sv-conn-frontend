@@ -32,6 +32,12 @@ const DESIGN_BANNED = [
   // capitals uppercases its value in JS instead.
   String.raw`\buppercase\b`,
   String.raw`\btracking-wide(r|st)?\b`,
+  // Elevation outside the two levels (SVC-549): surface = flat, or shadow-sm
+  // on a tappable card; raised = shadow-lg (cart pill, FAB, floating control)
+  // or shadow-xl (sheet, dialog). shadow-none removes one. The token must
+  // start the string or follow a space, a `:` variant or a `!`, so
+  // drop-shadow-*, transition-shadow and CSS box-shadow never match.
+  String.raw`(^|[\s:!])shadow(?!-(sm|lg|xl|none)(\s|$))`,
 ];
 
 export default tseslint.config(

@@ -152,7 +152,7 @@ export function PlacesSearchBar({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 rounded-xl bg-card border border-border shadow-md px-3 py-2">
+      <div className="flex items-center gap-2 rounded-xl bg-card border border-border shadow-lg px-3 py-2">
         <Search className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden />
         <input
           type="text"

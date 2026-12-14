@@ -76,7 +76,7 @@ function ActionButton({
   // Shared pill class so the Link + button paths render identically — the
   // same `rounded-xl bg-primary` surface the brand uses on every primary CTA.
   const className =
-    "mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+    "mt-7 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
   if (to) {
     return (
       <Link to={to} className={className}>

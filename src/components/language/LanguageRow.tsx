@@ -10,7 +10,8 @@
  * screen is exactly what it was.
  */
 import { useState } from "react";
-import { ChevronRight, Languages } from "lucide-react";
+import { Languages } from "lucide-react";
+import { ListRow } from "@/components/ListRow";
 import { useT } from "@/i18n/LanguageProvider";
 import { useStoredLanguage } from "@/i18n/language";
 import { LANGUAGE_NAMES } from "@/i18n/languages";
@@ -27,20 +28,17 @@ export function LanguageRow() {
   const chosen = stored ?? user.preferred_language ?? "en";
   return (
     <>
-      <button
-        type="button"
+      {/* SVC-549: a ListRow, so it sits in the profile screens' row groups. */}
+      <ListRow
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:bg-secondary/50"
-      >
-        <Languages className="h-5 w-5 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          {t("language.row")}
-        </span>
-        <span lang={chosen} className="text-sm text-muted-foreground">
-          {LANGUAGE_NAMES[chosen].native}
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-      </button>
+        icon={Languages}
+        label={t("language.row")}
+        trailing={
+          <span lang={chosen} className="text-sm text-muted-foreground">
+            {LANGUAGE_NAMES[chosen].native}
+          </span>
+        }
+      />
       {open && <LanguageSheet open={open} onOpenChange={setOpen} />}
     </>
   );

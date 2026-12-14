@@ -65,7 +65,7 @@ export function ServiceCard({ service }: { service: Service }) {
       tabIndex={0}
       onClick={handleOpen}
       onKeyDown={handleKeyDown}
-      className="flex cursor-pointer flex-col gap-2 rounded-xl border border-border/50 bg-card p-3 shadow-sm transition-shadow hover:shadow-md"
+      className="flex cursor-pointer flex-col gap-2 rounded-xl border border-border/50 bg-card p-3 shadow-sm"
     >
       <div className="flex gap-3">
         <motion.div

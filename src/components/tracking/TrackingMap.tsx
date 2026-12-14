@@ -123,7 +123,7 @@ export function TrackingMap({
           Placed inside the map container so it hugs the corner even
           on tall screens where the map is offset from viewport top. */}
       {enRoute && (
-        <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-md">
+        <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm">
           <Navigation className="h-3.5 w-3.5 text-primary" />
           <span className="text-xs font-semibold text-foreground">
             Provider on the way{etaMinutes != null && ` · ETA ~${etaMinutes} min`}
