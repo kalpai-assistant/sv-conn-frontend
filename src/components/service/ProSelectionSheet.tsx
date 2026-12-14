@@ -537,7 +537,7 @@ function ProRow({
       onClick={onTap}
       aria-expanded={expanded}
       data-testid="pro-row"
-      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-secondary/50"
+      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left pressable hover:bg-secondary/50"
     >
       <span
         aria-hidden

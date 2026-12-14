@@ -73,7 +73,7 @@ export function CategoryRail() {
             // 38% viewport width so ~2.5-3 tiles are visible at once — the
             // half-tile peek is the visual cue that more exists to the right,
             // without needing an indicator row underneath.
-            className="relative shrink-0 snap-start overflow-hidden rounded-2xl"
+            className="pressable relative shrink-0 snap-start overflow-hidden rounded-2xl"
             style={{ width: "38%", aspectRatio: "1 / 1" }}
           >
             {image ? (

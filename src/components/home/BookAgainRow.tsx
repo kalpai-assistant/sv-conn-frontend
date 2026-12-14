@@ -81,7 +81,7 @@ function BookAgainCard({ service: s }: { service: Service }) {
       tabIndex={0}
       onClick={handleOpen}
       onKeyDown={handleKeyDown}
-      className="flex w-40 shrink-0 cursor-pointer snap-start flex-col justify-between rounded-2xl border border-border bg-card p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="pressable flex w-40 shrink-0 cursor-pointer snap-start flex-col justify-between rounded-2xl border border-border bg-card p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div>
         <p className="line-clamp-2 text-sm font-semibold text-foreground">{s.name}</p>

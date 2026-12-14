@@ -157,7 +157,7 @@ export function PromoBannerCard({ banner }: PromoBannerCardProps) {
   const frameClass = `shrink-0 snap-start rounded-2xl bg-gradient-to-br ${banner.gradient} p-5 text-primary-foreground shadow-sm`;
   // Matches the press feedback the hero banner's interactive branches use
   // — same affordance for the same promise ("this is tappable").
-  const interactiveClass = "transition-transform active:scale-[0.98]";
+  const interactiveClass = "pressable";
 
   const inner = (
     <>

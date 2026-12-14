@@ -67,7 +67,7 @@ function ProHomePage() {
           so "/" stays the consumer app for as long as they are in it. */}
       <Link
         to="/"
-        className="mt-8 flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent"
+        className="mt-8 flex items-center gap-3 rounded-xl border border-border bg-card p-3 pressable hover:bg-accent"
       >
         <ShoppingBag className="h-5 w-5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
@@ -196,7 +196,7 @@ function CurrentJob({
     return (
       <Link
         to="/pro/jobs"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+        className="pressable mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
       >
         <span className="text-sm text-muted-foreground">{t("home.loadFailed")}</span>
         <span className="flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary">
@@ -211,7 +211,7 @@ function CurrentJob({
     return (
       <Link
         to="/pro/jobs"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
       >
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="h-4 w-4 shrink-0" />

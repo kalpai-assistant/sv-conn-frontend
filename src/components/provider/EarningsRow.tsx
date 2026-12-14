@@ -52,7 +52,7 @@ export function EarningsRow() {
   return (
     <Link
       to="/provider/earnings"
-      className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+      className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent">
         <Wallet className="h-4 w-4 text-primary" />

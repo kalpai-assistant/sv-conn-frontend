@@ -172,7 +172,7 @@ export function SlotPickerSheet({
                 <button
                   key={d.toISOString()}
                   onClick={() => setSelectedDayIdx(idx)}
-                  className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border transition-colors ${
+                  className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border pressable ${
                     active
                       ? "border-primary bg-accent text-foreground"
                       : "border-border text-muted-foreground"
@@ -194,7 +194,7 @@ export function SlotPickerSheet({
                   key={b.key}
                   onClick={() => available && commit(b)}
                   disabled={!available}
-                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl border p-4 text-left pressable ${
                     available
                       ? "border-border hover:border-primary hover:bg-accent"
                       : "border-border/60 opacity-40"

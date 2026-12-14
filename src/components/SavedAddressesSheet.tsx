@@ -170,7 +170,7 @@ export function SavedAddressesSheet({
                         means. */}
                     <button
                       onClick={() => onPick(addr.id)}
-                      className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                      className="pressable flex min-w-0 flex-1 items-start gap-3 text-left"
                     >
                       {addr.label === "home" ? (
                         <Home className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />

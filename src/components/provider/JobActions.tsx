@@ -64,6 +64,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { ApiError } from "@/lib/api";
+import { hapticImpactLight } from "@/lib/haptics";
 import {
   useCancelBooking,
   useMarkEnRoute,
@@ -121,6 +122,9 @@ export function EnRouteStep({
           markEnRoute.mutate(
             { bookingId },
             {
+              // SVC-526 F3: a light tick once the server has the trip, the same
+              // "that landed" moment as Book & pay's (useBookAndPay).
+              onSuccess: () => hapticImpactLight(),
               onError: (err) => toast.error(transitionMessage(err, t("job.updateFailed"), t, lang)),
             },
           )
@@ -367,6 +371,10 @@ export function CompleteStep({
     );
 
   const start = () => {
+    // SVC-526 F3: tick on the tap, not on the server's answer. The call waits
+    // out the undo window, and the provider's CompletionOverlay adds its
+    // Success pattern when the job lands: tap, then success, as on Book & pay.
+    hapticImpactLight();
     setHeld(true);
     pending.schedule(bookingId, complete);
     // Present tense on purpose: it has not happened yet, and saying "Completed"

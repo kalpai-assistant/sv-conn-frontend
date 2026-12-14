@@ -122,10 +122,10 @@ export function HeroBannerView({ banner }: { banner: HeroBannerConfig }) {
   // which reads as "important content" rather than "small notice".
   const frameStyle = { aspectRatio: "2 / 1" } as const;
   const frameClass = "relative block overflow-hidden rounded-2xl";
-  // Press-feedback only when there is somewhere to go. Matches the
-  // button scale on CategoryRail tiles — grep active:scale to see the
-  // existing convention — so the affordance reads as a tap target.
-  const interactiveClass = "transition-transform active:scale-[0.98]";
+  // Press-feedback only when there is somewhere to go: the shared `pressable`
+  // utility (styles.css, SVC-526 F3), as on CategoryRail tiles, so the
+  // affordance reads as a tap target.
+  const interactiveClass = "pressable";
 
   const inner = (
     <>

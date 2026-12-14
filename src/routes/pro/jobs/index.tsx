@@ -100,7 +100,7 @@ function ProJobsPage() {
             key={job.id}
             to="/pro/jobs/$bookingId"
             params={{ bookingId: job.id }}
-            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
           >
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
