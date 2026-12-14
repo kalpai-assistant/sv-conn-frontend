@@ -194,6 +194,15 @@ describe("which tab is selected", () => {
       "false",
     );
   });
+
+  it("labels the tabs Active and Past in sentence case", () => {
+    // FAILURE CAUGHT: the en strings are lowercase again, or a CSS case
+    // transform comes back to hide them; SVC-526 R2-1 found "active"/"past"
+    // on the phone after the Segmented switch dropped `capitalize`.
+    render(<Page />);
+    expect(screen.getByRole("radio", { name: "Active" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Past" })).toBeInTheDocument();
+  });
 });
 
 describe("empty states", () => {

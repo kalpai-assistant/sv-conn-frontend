@@ -54,8 +54,8 @@
   },
   "bookings": {
     "title": "Your jobs",
-    "tabActive": "active",
-    "tabPast": "past",
+    "tabActive": "Active",
+    "tabPast": "Past",
     "activeHint": "Jobs you’ve accepted and haven’t finished yet.",
     "pastHint": "Jobs you’ve finished, and ones that were cancelled.",
     "loadFailed": "Couldn’t load your jobs.",
