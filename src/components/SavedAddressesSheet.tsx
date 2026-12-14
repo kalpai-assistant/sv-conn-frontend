@@ -24,7 +24,7 @@
  * and the same confirmation the Addresses screen uses — the components, not
  * copies of them.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Home, MapPin, MoreVertical, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useDeleteAddress } from "@/hooks/useApi";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { useSelectedAddress } from "@/hooks/useSelectedAddress";
 
 export function SavedAddressesSheet({
@@ -79,6 +80,33 @@ export function SavedAddressesSheet({
   const [editing, setEditing] = useState<EditingAddress | null>(null);
   const [actionsFor, setActionsFor] = useState<AddressActionsTarget | null>(null);
   const [deleting, setDeleting] = useState<AddressActionsTarget | null>(null);
+
+  // SVC-550: Android back closes the picker, as its back arrow does, instead
+  // of popping the screen under it. A ref keeps the latest onClose (callers
+  // pass an inline one) without re-registering on every render
+  // (SearchSheet's pattern, SVC-508).
+  //
+  // Claimed only while the picker is the top layer: the add / edit form, the
+  // ⋮ sheet and the delete dialog each claim back for themselves, and with the
+  // picker off the stack meanwhile, back closes them one layer at a time
+  // whatever order the effects run in.
+  //
+  // Not over the location gate (`dismissible` false): there the picker offers
+  // no way out, so back passes on to the router exactly as it does on the gate
+  // itself (popping the route under it, or exit on Home) rather than being
+  // swallowed.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  const onTop = dismissible && !adding && !editing && !actionsFor && !deleting;
+  useEffect(() => {
+    if (!onTop) return;
+    return pushBackInterceptor(() => {
+      onCloseRef.current();
+      return true;
+    });
+  }, [onTop]);
 
   // Drag-to-dismiss (SVC-391) — only when `dismissible`, mirroring the back
   // arrow and the backdrop tap. Over the location gate there is nowhere to
