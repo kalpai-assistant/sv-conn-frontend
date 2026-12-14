@@ -126,7 +126,7 @@ function OwnerHeader({
 
 function SectionTitle({ icon: Icon, children }: { icon: typeof Users; children: string }) {
   return (
-    <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+    <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
       <Icon className="h-4 w-4" aria-hidden="true" />
       {children}
     </h2>
@@ -178,7 +178,7 @@ function TeamSection({
       {query.data && query.data.length > 0 && (
         <div className="hidden overflow-x-auto rounded-lg border border-border sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">Member</th>
                 <th className="px-3 py-2 font-medium">Phone</th>

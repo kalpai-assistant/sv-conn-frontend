@@ -169,25 +169,25 @@
   "ranges": {
     "today": {
       "tab": "Today",
-      "heading": "TODAY",
+      "heading": "Today",
       "empty": "Nothing yet today",
       "inline": "today"
     },
     "week": {
       "tab": "This week",
-      "heading": "THIS WEEK",
+      "heading": "This week",
       "empty": "Nothing yet this week",
       "inline": "this week"
     },
     "month": {
       "tab": "This month",
-      "heading": "THIS MONTH",
+      "heading": "This month",
       "empty": "Nothing yet this month",
       "inline": "this month"
     },
     "all": {
       "tab": "All time",
-      "heading": "ALL TIME",
+      "heading": "All time",
       "empty": "Nothing yet",
       "inline": "all time"
     }

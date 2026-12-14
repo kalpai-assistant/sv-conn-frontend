@@ -423,7 +423,7 @@ function ComparisonTable({
     // ~86px: just enough for the widest header word, EXTRACTED (67px + 16px).
     <div className="mt-4 overflow-hidden rounded-lg border border-border">
       <table className="w-full table-fixed text-xs [&_td]:break-words [&_th]:break-words">
-        <thead className="bg-secondary/40 text-left uppercase tracking-wide text-muted-foreground">
+        <thead className="bg-secondary/40 text-left text-muted-foreground">
           <tr>
             <th className="w-16 px-2 py-2 font-medium sm:w-24 sm:px-3">Field</th>
             <th className="px-2 py-2 sm:px-3 font-medium">Provider stated</th>

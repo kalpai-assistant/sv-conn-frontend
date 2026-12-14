@@ -126,6 +126,11 @@ beforeEach(() => {
   useEarningsByPro.mockReturnValue(byProLoaded("week", [SELF_PRO]));
 });
 
+// The window's heading reads the same as its tab ("This week"), since the
+// headings are sentence case (SVC-527 F2), so pick the heading paragraph.
+const windowHeading = (text: string) =>
+  screen.getAllByText(text).find((el) => el.tagName === "P") ?? null;
+
 describe("the lifetime hero", () => {
   it("leads with the total and the job count behind it", () => {
     render(<Page />);
@@ -149,7 +154,7 @@ describe("the lifetime hero", () => {
     // Both figures carry a label. An unlabelled ₹3,480 beside a labelled
     // ₹48,250 invites a comparison between a week and a lifetime.
     expect(screen.getByText("Total earned")).toBeInTheDocument();
-    expect(screen.getByText("THIS WEEK")).toBeInTheDocument();
+    expect(windowHeading("This week")).toBeInTheDocument();
   });
 });
 
@@ -248,7 +253,7 @@ describe("the window picker", () => {
     render(<Page />);
 
     fireEvent.click(screen.getByRole("tab", { name: "This month" }));
-    expect(screen.getByText("THIS MONTH")).toBeInTheDocument();
+    expect(windowHeading("This month")).toBeInTheDocument();
   });
 });
 

@@ -109,7 +109,7 @@ function AdminTeamsPage() {
       {rows.length > 0 && (
         <div className="hidden overflow-x-auto rounded-lg border border-border sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">Owner</th>
                 <th className="px-3 py-2 font-medium">Phone</th>

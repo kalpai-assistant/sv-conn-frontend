@@ -1,8 +1,9 @@
 /**
  * SVC-527: the design rule in eslint.config.js. `no-restricted-syntax`, at
  * error, on `src/**\/*.tsx` minus shadcn, marketing, tests and stories, bans
- * palette classes, `dark:`, arbitrary text sizes, hex colours and the
- * sm/md/3xl radii in any string or template literal. The only way past it is
+ * palette classes, `dark:`, arbitrary text sizes, hex colours, the
+ * sm/md/3xl radii, `uppercase` and `tracking-wide*` (SVC-527 F2) in any
+ * string or template literal. The only way past it is
  * `// eslint-disable-next-line no-restricted-syntax -- design-rule: <reason>`
  * with reason `badge` or `decorative tint`.
  *
@@ -45,7 +46,7 @@ describe("SVC-527: design lint rule", () => {
     expect(errors[0].message).toBe(MESSAGE);
   }, 60_000);
 
-  // FAILURE CAUGHT: one of the five patterns typo'd or dropped from the
+  // FAILURE CAUGHT: one of the seven patterns typo'd or dropped from the
   // config, which reopens that class of violation without any test noticing.
   it.each([
     ["palette class", "bg-amber-50"],
@@ -54,6 +55,10 @@ describe("SVC-527: design lint rule", () => {
     ["hex colour", "#1957D2"],
     ["banned radius", "rounded-md"],
     ["banned directional radius", "rounded-t-3xl"],
+    ["all-caps label", "uppercase"],
+    ["wide letter-spacing", "tracking-wide"],
+    ["wider letter-spacing", "tracking-wider"],
+    ["widest letter-spacing", "tracking-widest"],
   ])("fails a %s (%s)", async (_, cls) => {
     expect(await designErrors(jsx(`p-2 ${cls}`))).toHaveLength(1);
   });
@@ -83,6 +88,8 @@ describe("SVC-527: design lint rule", () => {
       "text-2xl text-xl text-base text-sm text-xs tabular-nums",
       "rounded-xl rounded-lg rounded-full rounded-2xl rounded-t-2xl rounded-none",
       "h-[85vh] max-w-[7rem] shadow-sm shadow-xl",
+      // Not the F2 ban: normal letter-spacing and the case resets.
+      "tracking-tight tracking-normal normal-case font-medium",
     ].join(" ");
     expect(await designErrors(jsx(spec))).toEqual([]);
   });

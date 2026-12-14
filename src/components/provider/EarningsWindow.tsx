@@ -97,9 +97,7 @@ export function EarningsWindow({
   return (
     <section className="mt-4" aria-label={t("earnings.windowLabel", { range: active.inline })}>
       <div className="rounded-xl border border-border bg-card p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {active.heading}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{active.heading}</p>
         {period.isLoading ? (
           <Skeleton className="mt-2 h-7 w-28" />
         ) : period.isError ? (
@@ -199,7 +197,7 @@ function EarningRow({
                 guessed label on a screen about money. */}
             {state && (
               <span
-                className={`inline-block rounded-full px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${state.className}`}
+                className={`inline-block rounded-full px-1.5 py-0.5 text-xs font-medium ${state.className}`}
               >
                 {state.label}
               </span>

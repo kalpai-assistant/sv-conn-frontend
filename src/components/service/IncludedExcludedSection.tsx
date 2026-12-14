@@ -47,9 +47,7 @@ export function IncludedExcludedSection({
 function IncludedList({ items }: { items: string[] }) {
   return (
     <div className="rounded-xl border border-success/20 bg-success/5 p-4">
-      <h5 className="mb-3 text-xs font-semibold uppercase tracking-wider text-success">
-        What&apos;s included
-      </h5>
+      <h5 className="mb-3 text-xs font-medium text-success">What&apos;s included</h5>
       <ul className="flex flex-col gap-2.5">
         {items.map((item, i) => (
           <li key={i} className="flex items-start gap-2 text-xs leading-snug text-foreground">
@@ -69,9 +67,7 @@ function IncludedList({ items }: { items: string[] }) {
 function ExcludedList({ items }: { items: string[] }) {
   return (
     <div className="rounded-xl border border-border bg-muted p-4">
-      <h5 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Not included
-      </h5>
+      <h5 className="mb-3 text-xs font-medium text-muted-foreground">Not included</h5>
       <ul className="flex flex-col gap-2.5">
         {items.map((item, i) => (
           <li key={i} className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">

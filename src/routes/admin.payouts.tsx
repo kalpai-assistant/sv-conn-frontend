@@ -391,9 +391,7 @@ function PayoutHistory({
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Past payouts ({total})
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">Past payouts ({total})</p>
       <ul className="space-y-2">
         {entries.map((entry) => (
           <li key={entry.audit_id}>

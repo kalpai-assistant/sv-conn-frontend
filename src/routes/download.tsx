@@ -118,9 +118,7 @@ function AndroidSection() {
       </div>
 
       <div className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          How to install
-        </h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">How to install</h2>
         <ol className="space-y-3 text-sm text-foreground">
           <li>
             <span className="mr-2 font-semibold text-primary">1.</span>
@@ -217,9 +215,7 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
       )}
 
       <div className="mt-6">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Add to Home Screen
-        </h3>
+        <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Add to Home Screen</h3>
         <ol className="space-y-4 text-sm text-foreground">
           <li className="flex gap-3">
             <span className="font-semibold text-primary">1.</span>

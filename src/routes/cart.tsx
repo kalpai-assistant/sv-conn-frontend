@@ -547,8 +547,8 @@ export function CartPage() {
           <div className="min-w-0 flex-1">
             {coupon ? (
               <>
-                <p className="text-sm font-semibold text-foreground uppercase">
-                  {coupon.code} applied
+                <p className="text-sm font-semibold text-foreground">
+                  {coupon.code.toUpperCase()} applied
                 </p>
                 <p className="tabular-nums text-xs text-success">
                   You save {formatRupees(coupon.discount)}
@@ -981,7 +981,7 @@ function PendingCouponStickyRow({ code, onClear }: { code: string; onClear: () =
     >
       <Ticket className="h-4 w-4 shrink-0 text-primary" aria-hidden />
       <p className="flex-1 text-sm text-foreground">
-        <span className="font-semibold uppercase">{code}</span> will apply when you add items.
+        <span className="font-semibold">{code.toUpperCase()}</span> will apply when you add items.
       </p>
       <button
         type="button"

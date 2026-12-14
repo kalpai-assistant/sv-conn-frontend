@@ -65,9 +65,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
         {groups.map((group, groupIndex) => (
           <div key={group.heading ?? `ungrouped-${groupIndex}`}>
             {group.heading && (
-              <p className="pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {group.heading}
-              </p>
+              <p className="pb-2 text-xs font-medium text-muted-foreground">{group.heading}</p>
             )}
 
             <div className="flex flex-col gap-2">

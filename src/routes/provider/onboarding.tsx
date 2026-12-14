@@ -554,7 +554,7 @@ function ProviderOnboardingPage() {
 
                 {/* SVC-337: the business the provider trades as. */}
                 <div className="flex items-center gap-3 pt-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {t("onboarding.yourBusiness")}
                   </span>
                   <div className="h-px flex-1 bg-border" />

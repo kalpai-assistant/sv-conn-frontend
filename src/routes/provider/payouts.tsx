@@ -97,9 +97,7 @@ function ProviderPayoutsPage() {
       </div>
 
       <section className="mt-6" aria-label={t("payouts.allTime")}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("payouts.allTime")}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{t("payouts.allTime")}</p>
         {list.isLoading ? (
           <>
             <Skeleton className="mt-2 h-9 w-40" />

@@ -210,9 +210,7 @@ function SuggestionsList({
       {recent.length > 0 && (
         <section className="mb-6">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Recent
-            </h3>
+            <h3 className="text-xs font-medium text-muted-foreground">Recent</h3>
             <button onClick={onClear} className="text-xs text-primary">
               Clear
             </button>
@@ -233,9 +231,7 @@ function SuggestionsList({
         </section>
       )}
       <section>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Popular
-        </h3>
+        <h3 className="mb-2 text-xs font-medium text-muted-foreground">Popular</h3>
         <ul className="flex flex-col">
           {POPULAR_TERMS.map((term) => (
             <li key={term}>

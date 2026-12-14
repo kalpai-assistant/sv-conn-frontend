@@ -133,9 +133,7 @@ export function CouponsSheet({
           {/* Enter-code row. Placed at the top so the muscle memory
               matches other apps (Swiggy/Zomato both do this). */}
           <div className="mb-6">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Have a code?
-            </p>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">Have a code?</p>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -166,7 +164,7 @@ export function CouponsSheet({
           {currentCode && (
             <div className="mb-6 flex items-center justify-between rounded-xl border border-primary bg-accent p-3">
               <div>
-                <p className="text-sm font-semibold text-foreground uppercase">{currentCode}</p>
+                <p className="text-sm font-semibold text-foreground">{currentCode.toUpperCase()}</p>
                 <p className="text-xs text-muted-foreground">Applied</p>
               </div>
               <button
@@ -181,9 +179,7 @@ export function CouponsSheet({
             </div>
           )}
 
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Available for you
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Available for you</p>
           {isLoading ? (
             <LoadingRegion className="flex flex-col gap-3">
               <CouponCardSkeleton />
@@ -212,7 +208,9 @@ export function CouponsSheet({
                         <Ticket className="h-5 w-5 text-primary" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-foreground uppercase">{c.code}</p>
+                        <p className="text-sm font-semibold text-foreground">
+                          {c.code.toUpperCase()}
+                        </p>
                         <p className="tabular-nums text-xs text-muted-foreground">
                           {c.discount_type === "percent"
                             ? `${c.discount_value}% off`

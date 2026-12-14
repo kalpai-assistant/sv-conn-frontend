@@ -92,9 +92,7 @@ function ProviderEarningsPage() {
           The reason the tab exists. Deliberately the only thing at this size:
           a second figure this large turns a headline into a comparison. */}
       <section className="mt-6" aria-label={t("earnings.totalEarned")}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("earnings.totalEarned")}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{t("earnings.totalEarned")}</p>
         {summary.isLoading ? (
           <>
             <Skeleton className="mt-2 h-10 w-44" />

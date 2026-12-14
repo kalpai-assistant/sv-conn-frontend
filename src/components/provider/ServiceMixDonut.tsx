@@ -139,7 +139,7 @@ export function ServiceMixDonut({ range, bookings }: ServiceMixDonutProps) {
       className="mt-4 rounded-xl border border-border bg-card p-4"
       aria-label={t("earnings.mixTitle", { range: rangeLabel })}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {t("earnings.mixTitle", { range: rangeLabel })}
       </p>
       <div className="mt-3 flex items-center gap-4">

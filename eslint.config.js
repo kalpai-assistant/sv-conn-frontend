@@ -27,6 +27,11 @@ const DESIGN_BANNED = [
   String.raw`#[0-9a-fA-F]{6}\b`,
   // Radii outside xl / lg / full / 2xl (SVC-526).
   String.raw`\brounded(-[trbl]{1,2})?-(sm|md|3xl)\b`,
+  // All-caps labels and the wide letter-spacing that goes with them: captions
+  // are sentence case at the Caption step (SVC-527 F2). A code shown in
+  // capitals uppercases its value in JS instead.
+  String.raw`\buppercase\b`,
+  String.raw`\btracking-wide(r|st)?\b`,
 ];
 
 export default tseslint.config(

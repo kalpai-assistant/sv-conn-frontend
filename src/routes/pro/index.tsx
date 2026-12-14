@@ -264,9 +264,7 @@ function CurrentJob({
 
       {queued.length > 0 && (
         <>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("home.nextUp")}
-          </p>
+          <p className="mt-4 text-xs font-medium text-muted-foreground">{t("home.nextUp")}</p>
           <div className="mt-1.5 overflow-hidden rounded-xl border border-border bg-card">
             {queued.map((job, i) => (
               <Link

@@ -163,9 +163,7 @@ export function SlotPickerSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Day
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Day</p>
           <div className="mb-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
             {days.map((d, idx) => {
               const { top, bottom } = formatPill(d, todayIncluded && idx === 0);
@@ -187,9 +185,7 @@ export function SlotPickerSheet({
             })}
           </div>
 
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Time of day
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Time of day</p>
           <div className="flex flex-col gap-2">
             {BANDS.map((b) => {
               const available = isBandAvailable(b);
