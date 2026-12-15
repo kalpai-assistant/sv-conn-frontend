@@ -33,6 +33,7 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
+import { NATIVE_BRAND_PRIMARY } from "./lib/native-brand";
 
 // --- SVC-316: pre-Sentry error queue ---------------------------------------
 //
@@ -86,7 +87,7 @@ async function initNative(router: ReturnType<typeof getRouter>) {
 
   try {
     await StatusBar.setStyle({ style: Style.Light });
-    await StatusBar.setBackgroundColor({ color: "#1957D2" });
+    await StatusBar.setBackgroundColor({ color: NATIVE_BRAND_PRIMARY });
   } catch {
     // StatusBar API may not be available on all devices
   }
@@ -209,7 +210,8 @@ function BootHeartbeat() {
 
 /**
  * Inline fallback UI rendered when the pre-render phase throws. Uses no
- * imports and no external CSS — the whole point is that this has to work
+ * imports beyond the entry chunk's own brand constant, and no external
+ * CSS — the whole point is that this has to work
  * when Vite's chunks failed to load, or a native plugin import blew up,
  * or the router construction itself threw. System font, inline styles,
  * `location.reload()` on click.
@@ -217,17 +219,18 @@ function BootHeartbeat() {
  * Exported for the unit test in main.mobile.test.tsx.
  */
 export function renderBootFallback(root: HTMLElement) {
-  // #1957D2 = brand primary (OKLCH 0.5 0.2 262 → sRGB). Must be a literal
-  // hex here: this path runs when Vite's chunk JS failed to load, so the
+  // NATIVE_BRAND_PRIMARY = brand primary (OKLCH 0.5 0.2 262 → sRGB). Must be
+  // a hex here: this path runs when Vite's chunk JS failed to load, so the
   // Tailwind token classes and the --primary CSS variable aren't guaranteed
-  // to resolve. Keep it in sync with capacitor.config.ts + the HTML
-  // first-paint skeleton.
+  // to resolve. The constant ships in the entry chunk (static import), and
+  // native-brand.test.ts keeps it, capacitor.config.ts and the HTML
+  // first-paint skeleton on --primary (SVC-527).
   root.innerHTML = `
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#111">
       <div style="max-width:320px;text-align:center">
         <h2 style="margin:0 0 8px;font-size:18px;font-weight:600">Something went wrong</h2>
         <p style="margin:0 0 20px;font-size:14px;color:#666;line-height:1.4">The app failed to start. Reload to try again.</p>
-        <button onclick="location.reload()" style="padding:10px 20px;font-size:14px;font-family:inherit;background:#1957D2;color:#fff;border:none;border-radius:6px;cursor:pointer">Reload</button>
+        <button onclick="location.reload()" style="padding:10px 20px;font-size:14px;font-family:inherit;background:${NATIVE_BRAND_PRIMARY};color:#fff;border:none;border-radius:6px;cursor:pointer">Reload</button>
       </div>
     </div>
   `;

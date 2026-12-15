@@ -167,7 +167,7 @@ export function SlotPickerSheet({
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl bg-card shadow-2xl safe-bottom"
+        className="fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-2xl bg-card shadow-xl safe-bottom"
       >
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
           <h2 className="text-base font-semibold text-foreground">When should we come?</h2>
@@ -181,9 +181,7 @@ export function SlotPickerSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Day
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Day</p>
           <div className="mb-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
             {days.map((d, idx) => {
               const { top, bottom } = formatPill(d, todayIncluded && idx === 0);
@@ -192,22 +190,20 @@ export function SlotPickerSheet({
                 <button
                   key={d.toISOString()}
                   onClick={() => setSelectedDayIdx(idx)}
-                  className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border transition-colors ${
+                  className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border pressable ${
                     active
                       ? "border-primary bg-accent text-foreground"
                       : "border-border text-muted-foreground"
                   }`}
                 >
                   <span className="text-sm font-bold leading-tight">{top}</span>
-                  <span className="text-[10px] font-medium leading-tight">{bottom}</span>
+                  <span className="text-xs font-medium leading-tight">{bottom}</span>
                 </button>
               );
             })}
           </div>
 
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Time of day
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Time of day</p>
           <div className="flex flex-col gap-2">
             {BANDS.map((b) => {
               const available = isBandAvailable(b);
@@ -216,7 +212,7 @@ export function SlotPickerSheet({
                   key={b.key}
                   onClick={() => available && commit(b)}
                   disabled={!available}
-                  className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl border p-4 text-left pressable ${
                     available
                       ? "border-border hover:border-primary hover:bg-accent"
                       : "border-border/60 opacity-40"

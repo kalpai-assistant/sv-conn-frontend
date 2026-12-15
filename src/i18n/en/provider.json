@@ -54,8 +54,8 @@
   },
   "bookings": {
     "title": "Your jobs",
-    "tabActive": "active",
-    "tabPast": "past",
+    "tabActive": "Active",
+    "tabPast": "Past",
     "activeHint": "Jobs you’ve accepted and haven’t finished yet.",
     "pastHint": "Jobs you’ve finished, and ones that were cancelled.",
     "loadFailed": "Couldn’t load your jobs.",
@@ -169,25 +169,25 @@
   "ranges": {
     "today": {
       "tab": "Today",
-      "heading": "TODAY",
+      "heading": "Today",
       "empty": "Nothing yet today",
       "inline": "today"
     },
     "week": {
       "tab": "This week",
-      "heading": "THIS WEEK",
+      "heading": "This week",
       "empty": "Nothing yet this week",
       "inline": "this week"
     },
     "month": {
       "tab": "This month",
-      "heading": "THIS MONTH",
+      "heading": "This month",
       "empty": "Nothing yet this month",
       "inline": "this month"
     },
     "all": {
       "tab": "All time",
-      "heading": "ALL TIME",
+      "heading": "All time",
       "empty": "Nothing yet",
       "inline": "all time"
     }
@@ -322,7 +322,10 @@
     "accountEmpty": "Enter your account number.",
     "accountInvalid": "Account number must be 5–34 digits.",
     "ifscEmpty": "Enter the IFSC code.",
-    "ifscInvalid": "Enter a valid IFSC, e.g. HDFC0001234."
+    "ifscInvalid": "Enter a valid IFSC, e.g. HDFC0001234.",
+    "methodLabel": "Payout method",
+    "upiCaption": "Paid to your UPI ID",
+    "bankCaption": "Paid to your bank account"
   },
   "payoutStep": {
     "title": "How should we pay you?",

@@ -2,12 +2,14 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, History, MapPin } from "lucide-react";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { Segmented } from "@/components/Segmented";
 import { EmptyState } from "@/components/EmptyState";
 import { JobRowSkeleton } from "@/components/skeletons/JobRowSkeleton";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { useAuth } from "@/lib/auth-context";
 import { PRO_JOBS_PER_PAGE, useProJobs } from "@/hooks/usePro";
-import { dueIn, endedAt, statusStyle, statusText } from "@/lib/job-status";
+import { dueIn, endedAt } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import { useT } from "@/i18n/LanguageProvider";
 import { errorText } from "@/i18n/errors";
 import { formatNumber } from "@/i18n/format";
@@ -39,26 +41,20 @@ function ProJobsPage() {
       {/* No back arrow: this is a tab destination (see the provider Jobs
           screen). The avatar keeps Profile reachable from every tab. */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("jobs.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("jobs.title")}</h1>
         <AccountAvatar to="/profile" name={user?.name} />
       </div>
 
-      <div className="mt-4 flex gap-1 rounded-lg bg-secondary p-1">
-        {TABS.map((name) => (
-          <button
-            key={name}
-            onClick={() => setTab(name)}
-            aria-pressed={tab === name}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-              tab === name
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {name === "active" ? t("jobs.tabActive") : t("jobs.tabPast")}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        className="mt-4"
+        value={tab}
+        onValueChange={setTab}
+        label={t("jobs.title")}
+        options={TABS.map((name) => ({
+          value: name,
+          label: name === "active" ? t("jobs.tabActive") : t("jobs.tabPast"),
+        }))}
+      />
 
       <p className="mt-3 text-sm text-muted-foreground">
         {tab === "active" ? t("jobs.activeHint") : t("jobs.pastHint")}
@@ -99,7 +95,7 @@ function ProJobsPage() {
             key={job.id}
             to="/pro/jobs/$bookingId"
             params={{ bookingId: job.id }}
-            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
           >
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
@@ -110,13 +106,7 @@ function ProJobsPage() {
                 </p>
               )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    statusStyle[job.status] ?? "bg-gray-100 text-gray-700"
-                  }`}
-                >
-                  {statusText(job.status, tc, { pro: true })}
-                </span>
+                <StatusPill status={job.status} audience="pro" />
                 <span className="text-xs text-muted-foreground">
                   {tab === "past" ? endedAt(job, lang) : dueIn(job, undefined, tc, lang)}
                 </span>

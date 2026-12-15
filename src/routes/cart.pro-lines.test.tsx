@@ -306,6 +306,28 @@ describe("booking", () => {
   });
 });
 
+describe("payment method", () => {
+  // SVC-526 F1: the choice is a ChoiceCards radio now. FAILURE CAUGHT: the
+  // radio's onValueChange not reaching the cart, so the card shows Cash while
+  // the booking still goes out as an online payment, or the reverse.
+  it.each([
+    [/pay online/i, "online", true],
+    [/cash after service/i, "cash", false],
+  ] as const)("books with the picked method (%s)", async (name, method, isOnline) => {
+    cartItems = [proLine()];
+    render(<CartPage />);
+
+    await userEvent.click(screen.getByRole("radio", { name }));
+    expect(screen.getByRole("radio", { name })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(bookButton());
+
+    expect(bookAndPay).toHaveBeenCalledOnce();
+    const call = bookAndPay.mock.calls[0][0];
+    expect(call.booking.payment_method).toBe(method);
+    expect(call.isOnline).toBe(isOnline);
+  });
+});
+
 describe("409 PRICE_CHANGED", () => {
   const changed = {
     kind: "price-changed" as const,

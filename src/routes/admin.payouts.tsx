@@ -108,13 +108,13 @@ function AdminPayoutsPage() {
       {/* The list is capped server-side. Without this the admin reads an empty-ish
           list as "everyone is paid" while providers below the cut stay unpaid. */}
       {!isLoading && !isError && data?.truncated && (
-        <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div className="mb-4 flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div className="text-sm">
-            <p className="font-medium text-amber-900">
+            <p className="font-medium text-foreground">
               Showing {providers.length} of {data.total}
             </p>
-            <p className="text-amber-800">
+            <p className="text-muted-foreground">
               {data.total - providers.length} more provider
               {data.total - providers.length === 1 ? " is" : "s are"} owed money and not shown here.
               The list refreshes as you settle these.
@@ -391,9 +391,7 @@ function PayoutHistory({
 
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Past payouts ({total})
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">Past payouts ({total})</p>
       <ul className="space-y-2">
         {entries.map((entry) => (
           <li key={entry.audit_id}>
@@ -419,7 +417,7 @@ function PayoutHistoryRow({ entry }: { entry: API_ProviderPayoutHistoryEntry }) 
   const isReconciliation = entry.source === "reconciliation";
 
   return (
-    <div className="rounded-md border border-border bg-background p-3">
+    <div className="rounded-xl border border-border bg-background p-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
           <Badge variant={badge.variant}>{badge.label}</Badge>
@@ -486,7 +484,7 @@ function CopyRef({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1 rounded font-mono text-xs text-foreground hover:text-primary"
+      className="inline-flex items-center gap-1 rounded-lg font-mono text-xs text-foreground hover:text-primary"
       aria-label={`Copy payout reference ${value}`}
     >
       <span>{value}</span>
@@ -536,7 +534,7 @@ function PayoutConfirmDialog({
     <AlertDialog open={target !== null} onOpenChange={(open) => !open && !busy && close()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>
+          <AlertDialogTitle className="tabular-nums">
             Pay {target ? formatPaise(target.pending_payout_paise) : ""} to{" "}
             {target ? displayName(target) : ""}?
           </AlertDialogTitle>

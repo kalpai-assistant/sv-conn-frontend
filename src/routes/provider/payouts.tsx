@@ -59,7 +59,7 @@ function PayoutRow({ entry, divided }: { entry: API_ProviderPayoutEntry; divided
         {/* Reserved whether or not there was a deduction, so the list does not
             go ragged and draw the eye to the deducted ones — the same rule the
             tip column follows on the Earnings tab. */}
-        <p className="mt-0.5 text-xs tabular-nums text-amber-600 dark:text-amber-400">
+        <p className="mt-0.5 text-xs tabular-nums text-warning">
           {entry.cash_commission_deducted > 0
             ? t("payouts.cashCommission", {
                 amount: formatRupees(entry.cash_commission_deducted, lang),
@@ -93,13 +93,11 @@ function ProviderPayoutsPage() {
         >
           <ChevronLeft className="h-5 w-5" />
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">{t("payouts.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("payouts.title")}</h1>
       </div>
 
       <section className="mt-6" aria-label={t("payouts.allTime")}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("payouts.allTime")}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{t("payouts.allTime")}</p>
         {list.isLoading ? (
           <>
             <Skeleton className="mt-2 h-9 w-40" />

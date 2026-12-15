@@ -181,7 +181,7 @@ function InvitePage() {
         >
           <InputOTPGroup>
             {Array.from({ length: INVITE_CODE_LENGTH }, (_, i) => (
-              <InputOTPSlot key={i} index={i} className="h-12 w-11 text-lg" />
+              <InputOTPSlot key={i} index={i} className="h-12 w-11 text-xl" />
             ))}
           </InputOTPGroup>
         </InputOTP>

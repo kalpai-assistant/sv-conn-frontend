@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -9,7 +9,6 @@ import {
   Users,
   HelpCircle,
   Info,
-  ChevronRight,
   Edit,
   Trash2,
   Loader2,
@@ -41,6 +40,8 @@ import {
 import { NotificationsRow } from "@/components/NotificationsRow";
 import { useServiceAlerts } from "@/hooks/useServiceAlerts";
 import { LanguageRow } from "@/components/language/LanguageRow";
+import { ListRow } from "@/components/ListRow";
+import { ListGroup, Section, Sections } from "@/components/Section";
 import { displayVersion } from "@/lib/version";
 
 export const Route = createFileRoute("/profile")({
@@ -155,7 +156,7 @@ function ProfilePage() {
               something they cannot actually skip: they would land on Home and
               be redirected straight back. */}
           {!isSetupMode && <BackButton fallbackTo="/" />}
-          <h1 className="truncate text-lg font-semibold text-foreground">
+          <h1 className="truncate text-xl font-semibold text-foreground">
             {isSetupMode ? "Setup Profile" : "Profile"}
           </h1>
         </div>
@@ -255,78 +256,72 @@ function ProfilePage() {
               they choose; this row is the consumer side's half of that pair,
               opposite "Book a service" on Pro Home. First, because for a Pro
               it is the reason they opened Profile. */}
-          {isTeamPro(proMe) && (
-            <div className="px-4 pt-4">
-              <Link
-                to="/pro"
-                className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3 transition-colors hover:bg-primary/10"
-              >
-                <Briefcase className="h-5 w-5 shrink-0 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">Open Pro app</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    Your jobs with {proMe.service_provider.business_name?.trim() || "your team"}
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            </div>
-          )}
+          {/* SVC-549: grouped rows (Section / ListRow), the settings-screen
+              look E2 and E3 inherit. Untitled sections: Profile has no
+              section headings, and adding some would be a copy change. */}
+          <Sections className="px-4 pt-4 pb-4">
+            {/* The way back into the Pro app (SVC-322). The gate lands a Pro
+                there once per sign-in and then leaves them in whichever app
+                they choose; this row is the consumer side's half of that
+                pair, opposite "Book a service" on Pro Home. First, because for
+                a Pro it is the reason they opened Profile. A group of one,
+                tinted primary so it stands apart from the settings below. */}
+            {isTeamPro(proMe) && (
+              <Section>
+                <ListGroup className="border-primary/40 bg-primary/5">
+                  <ListRow
+                    to="/pro"
+                    icon={Briefcase}
+                    iconClassName="text-primary"
+                    label="Open Pro app"
+                    caption={`Your jobs with ${proMe.service_provider.business_name?.trim() || "your team"}`}
+                    className="hover:bg-primary/10"
+                  />
+                </ListGroup>
+              </Section>
+            )}
 
-          {/* SVC-375: a team Pro's language, here because their avatar opens
-              this screen. Team Pros only, and only while i18n_enabled, so a
-              customer sees no change. The row stays English: /profile is a
-              customer route; the choice applies inside the Pro app. */}
-          {isTeamPro(proMe) && user?.i18n_enabled === true && (
-            <div className="px-4 pt-3">
-              <LanguageRow />
-            </div>
-          )}
+            <Section list>
+              {/* SVC-375: a team Pro's language, here because their avatar
+                  opens this screen. Team Pros only, and only while
+                  i18n_enabled, so a customer sees no change. The row stays
+                  English: /profile is a customer route; the choice applies
+                  inside the Pro app. */}
+              {isTeamPro(proMe) && user?.i18n_enabled === true && <LanguageRow />}
 
-          {/* The way onto a team for someone holding an invite code
-              (SVC-322). The SMS link opens /invite directly where App Links
-              work; this is the way in where they don't, or after the SMS is
-              gone. Not shown to a Pro: they are on a team already. */}
-          {proMe === null && (
-            <div className="px-4 pt-4">
-              <Link
-                to="/invite"
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-secondary/50"
-              >
-                <Users className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">Have an invite code?</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    Join a service provider’s team
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            </div>
-          )}
+              {/* The way onto a team for someone holding an invite code
+                  (SVC-322). The SMS link opens /invite directly where App
+                  Links work; this is the way in where they don't, or after
+                  the SMS is gone. Not shown to a Pro: they are on a team
+                  already. */}
+              {proMe === null && (
+                <ListRow
+                  to="/invite"
+                  icon={Users}
+                  label="Have an invite code?"
+                  caption="Join a service provider’s team"
+                />
+              )}
 
-          {/* Saved addresses (SVC-287).
+              {/* Saved addresses (SVC-287).
 
-              The list used to be inline here, with Edit and Delete as icon
-              buttons inside every row. That shape produced two of Rohan's
-              findings: the label rendered raw (`home`, not `Home`), and a row
-              crowded with two destructive-adjacent controls could never itself
-              become tappable.
+                  The list used to be inline here, with Edit and Delete as
+                  icon buttons inside every row. That shape produced two of
+                  Rohan's findings: the label rendered raw (`home`, not
+                  `Home`), and a row crowded with two destructive-adjacent
+                  controls could never itself become tappable.
 
-              It is a screen of its own now. This row carries the count and
-              which address is in use, so the common question is answered
-              without a tap — and it is the one place on Profile that reports
-              the active address, which is what the ticket asked for. */}
-          <div className="px-4 pt-4">
-            <Link
-              to="/addresses"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-secondary/50"
-            >
-              <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground">Saved Addresses</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {isAddressesLoading
+                  It is a screen of its own now. This row carries the count
+                  and which address is in use, so the common question is
+                  answered without a tap — and it is the one place on Profile
+                  that reports the active address, which is what the ticket
+                  asked for. */}
+              <ListRow
+                to="/addresses"
+                icon={MapPin}
+                label="Saved Addresses"
+                caption={
+                  isAddressesLoading
                     ? "Loading…"
                     : isAddressesError
                       ? "Couldn't load addresses"
@@ -334,84 +329,63 @@ function ProfilePage() {
                         ? "None yet — add one"
                         : selected
                           ? `${addressCount} saved · ${capitalise(selected.label)} in use`
-                          : `${addressCount} saved`}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </Link>
-          </div>
+                          : `${addressCount} saved`
+                }
+              />
+            </Section>
 
-          {/* Menu Items */}
-          <div className="px-4 pt-8 flex flex-col gap-1">
-            {/* SVC-67: the user-gesture entry point for push permission —
-                iOS Safari won't prompt without one. Renders nothing where
-                push isn't supported. */}
-            <NotificationsRow />
-            {/* SVC-484: the open "Notify me" alerts, a screen of their own like
-                Saved Addresses. Under Notifications: they arrive as pushes. */}
-            <Link
-              to="/service-alerts"
-              className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"
-            >
-              <BellRing className="h-5 w-5 text-muted-foreground" />
-              <span className="flex-1 text-left text-sm font-medium text-foreground">
-                Service alerts
-              </span>
-              <span className="text-xs font-medium text-muted-foreground">
-                {serviceAlerts && serviceAlerts.length > 0
-                  ? `${serviceAlerts.length} active`
-                  : serviceAlerts
-                    ? "None"
-                    : ""}
-              </span>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-            </Link>
-            {/* SVC-277: these were <button>s with no handler and no destination —
-                a chevron promising a screen that did not exist. Payment History
-                is deliberately absent rather than left dead: there is no such
-                screen yet, and a row that does nothing is the exact bug this
-                ticket is about. It comes back when it has somewhere to go. */}
-            {[
-              { to: "/support", icon: HelpCircle, label: "Help & Support" },
-              { to: "/about", icon: Info, label: "About" },
-            ].map(({ to, icon: Icon, label }) => (
-              <Link
-                key={to}
-                to={to}
-                className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"
-              >
-                <Icon className="h-5 w-5 text-muted-foreground" />
-                <span className="flex-1 text-left text-sm font-medium text-foreground">
-                  {label}
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
+            <Section list>
+              {/* SVC-67: the user-gesture entry point for push permission —
+                  iOS Safari won't prompt without one. Renders nothing where
+                  push isn't supported. */}
+              <NotificationsRow />
+              {/* SVC-484: the open "Notify me" alerts, a screen of their own
+                  like Saved Addresses. Under Notifications: they arrive as
+                  pushes. */}
+              <ListRow
+                to="/service-alerts"
+                icon={BellRing}
+                label="Service alerts"
+                trailing={
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {serviceAlerts && serviceAlerts.length > 0
+                      ? `${serviceAlerts.length} active`
+                      : serviceAlerts
+                        ? "None"
+                        : ""}
+                  </span>
+                }
+              />
+              {/* SVC-277: these were <button>s with no handler and no
+                  destination — a chevron promising a screen that did not
+                  exist. Payment History is deliberately absent rather than
+                  left dead: there is no such screen yet, and a row that does
+                  nothing is the exact bug this ticket is about. It comes back
+                  when it has somewhere to go. */}
+              <ListRow to="/support" icon={HelpCircle} label="Help & Support" />
+              <ListRow to="/about" icon={Info} label="About" />
+            </Section>
 
-          {/* Logout — shared with the provider profile (SVC-269). Extracted
-              rather than duplicated: this control was consumer-only, and
-              `__root.tsx` bounces providers off this route, so providers had no
-              way to sign out at all. Sharing it means the next change to how
-              signing out works cannot reach one persona and miss the other. */}
-          <div className="px-4 pt-8 pb-4">
-            <LogoutButton disabled={isEditing} />
-          </div>
-
-          {/* SVC-367: below Logout, last thing on the screen — both stores
-              require it, but it should never be where a thumb lands first. */}
-          <div className="px-4 pb-4">
-            <DeleteAccountButton
-              persona="consumer"
-              isTeamPro={isTeamPro(proMe)}
-              disabled={isEditing}
-            />
-          </div>
+            {/* Buttons, not rows, so no group. Logout is shared with the
+                provider profile (SVC-269): this control was consumer-only,
+                and `__root.tsx` bounces providers off this route, so
+                providers had no way to sign out at all. Delete sits below it
+                (SVC-367), last on the screen — both stores require it, but
+                it should never be where a thumb lands first. */}
+            <Section>
+              <LogoutButton disabled={isEditing} />
+              <DeleteAccountButton
+                persona="consumer"
+                isTeamPro={isTeamPro(proMe)}
+                disabled={isEditing}
+              />
+            </Section>
+          </Sections>
 
           {/* Small footer with the running JS bundle version. Doubles as a
               live check that the auto-publish release pipeline (SVC-227.2)
               landed the intended bundle on the device. */}
-          <p className="pb-6 text-center text-[10px] text-muted-foreground">
+          <p className="pb-6 text-center text-xs text-muted-foreground">
             EazyServ · v{displayVersion()}
           </p>
         </>

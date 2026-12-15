@@ -3,9 +3,10 @@
  *
  * The OKLCH tokens in `src/styles.css` already carry a dark variant under
  * `@media (prefers-color-scheme: dark)` (landed in SVC-383). That block
- * swaps the token values on `:root` automatically, but Tailwind's `dark:`
+ * swaps the token values on `:root` automatically, but Tailwind's dark
  * variant is wired to a class (`@custom-variant dark (&:is(.dark *))`) —
- * so hundreds of pre-authored `dark:bg-…` utility classes stayed inert.
+ * so hundreds of pre-authored dark-variant utility classes stayed inert.
+ * (SVC-523 later removed them all: the tokens switch on their own.)
  *
  * This hook flips that switch. On mount we read `prefers-color-scheme`,
  * toggle `.dark` on `<html>`, and subscribe to OS changes so the class
@@ -32,8 +33,8 @@ export function useSyncSystemColorScheme() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const media = window.matchMedia(QUERY);
-    const apply = (dark: boolean) => {
-      document.documentElement.classList.toggle("dark", dark);
+    const apply = (isDark: boolean) => {
+      document.documentElement.classList.toggle("dark", isDark);
     };
     apply(media.matches);
     const listener = (event: MediaQueryListEvent) => apply(event.matches);

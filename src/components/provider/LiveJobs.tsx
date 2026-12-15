@@ -32,7 +32,8 @@ import { ChevronRight, History, MapPin } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { CompleteStep, DoorstepOtpStep, EnRouteStep } from "@/components/provider/JobActions";
-import { currentJob, dueIn, isActive, statusStyle, statusText } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
+import { currentJob, dueIn, isActive, statusText } from "@/lib/job-status";
 import { formatRupees } from "@/i18n/format";
 import { useT } from "@/i18n/LanguageProvider";
 import type { Booking } from "@/lib/mock-data";
@@ -76,7 +77,7 @@ export function LiveJobs({
     return (
       <Link
         to="/provider/bookings"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+        className="pressable mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
       >
         <span className="text-sm text-muted-foreground">{t("liveJobs.loadFailed")}</span>
         <span className="flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary">
@@ -93,7 +94,7 @@ export function LiveJobs({
     return (
       <Link
         to="/provider/bookings"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
       >
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="h-4 w-4 shrink-0" />
@@ -111,7 +112,7 @@ export function LiveJobs({
     <section className="mt-6" aria-label={t("liveJobs.sectionLabel")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc)}
           </span>
           {due(current) && (
@@ -142,7 +143,7 @@ export function LiveJobs({
             <div className="min-w-0 flex-1">
               <NextAction job={current} />
             </div>
-            <span className="shrink-0 text-xs font-medium text-muted-foreground">
+            <span className="tabular-nums shrink-0 text-xs font-medium text-muted-foreground">
               {formatRupees(current.providerPayout, lang)}
             </span>
           </div>
@@ -151,9 +152,7 @@ export function LiveJobs({
 
       {queued.length > 0 && (
         <>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("liveJobs.nextUp")}
-          </p>
+          <p className="mt-4 text-xs font-medium text-muted-foreground">{t("liveJobs.nextUp")}</p>
           <div className="mt-1.5 overflow-hidden rounded-xl border border-border bg-card">
             {queued.map((job, i) => (
               <Link
@@ -167,13 +166,7 @@ export function LiveJobs({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                        statusStyle[job.status] ?? "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {statusText(job.status, tc)}
-                    </span>
+                    <StatusPill status={job.status} audience="sp" />
                     {due(job) && <span className="truncate">{due(job)}</span>}
                   </p>
                 </div>

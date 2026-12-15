@@ -130,7 +130,7 @@ export function LanguageSheet({
                   >
                     {LANGUAGE_NAMES[lang].native}
                   </span>
-                  <span lang="en" className="text-[13px] text-muted-foreground">
+                  <span lang="en" className="text-xs text-muted-foreground">
                     {LANGUAGE_NAMES[lang].english}
                   </span>
                 </span>

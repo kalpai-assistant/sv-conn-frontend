@@ -46,9 +46,8 @@ interface ServiceMixDonutProps {
 /**
  * A brand-anchored palette. `--primary` is blue (hue 262); the other
  * slices pick colour-family siblings so the donut reads as one chart
- * rather than a rainbow. Dark-mode variants share the same lightness
- * step since Tailwind's `dark:` mode flips the background, not the
- * palette.
+ * rather than a rainbow. Dark mode keeps the same lightness steps: it
+ * flips the background, not the palette.
  */
 const SLICE_COLORS = [
   "var(--primary)",
@@ -140,7 +139,7 @@ export function ServiceMixDonut({ range, bookings }: ServiceMixDonutProps) {
       className="mt-4 rounded-xl border border-border bg-card p-4"
       aria-label={t("earnings.mixTitle", { range: rangeLabel })}
     >
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground">
         {t("earnings.mixTitle", { range: rangeLabel })}
       </p>
       <div className="mt-3 flex items-center gap-4">

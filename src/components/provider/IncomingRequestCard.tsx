@@ -117,7 +117,7 @@ function countdownTone(seconds: number): "calm" | "amber" | "urgent" {
 
 const COUNTDOWN_PILL_CLASS: Record<ReturnType<typeof countdownTone>, string> = {
   calm: "bg-white/20 text-primary-foreground",
-  amber: "bg-amber-500 text-white",
+  amber: "bg-warning text-warning-foreground",
   urgent: "bg-destructive text-destructive-foreground",
 };
 
@@ -246,7 +246,7 @@ export function IncomingRequestCard({
               </h2>
               {/* `service_amount` is plain rupees (not paise); formatRupees
                   applies Indian digit grouping — ₹10,00,000, not ₹1,000,000. */}
-              <p className="mt-1 text-2xl font-bold text-primary">
+              <p className="tabular-nums mt-1 text-2xl font-bold text-primary">
                 {formatRupees(offer.service_amount, lang)}
               </p>
 
@@ -256,7 +256,7 @@ export function IncomingRequestCard({
                   turns the gesture from "blind tap" to "informed pick".
                   Placeholder "Nearest match" until SVC-406 ships a real
                   `match_reason` field. */}
-              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary dark:bg-primary/20">
+              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
                 <Target className="h-3 w-3" aria-hidden />
                 {matchReason ?? t("incoming.matchReasonPlaceholder")}
               </span>

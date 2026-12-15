@@ -59,9 +59,7 @@ export function ProviderHomeHero({ name, photoUrl }: ProviderHomeHeroProps) {
     <section className="mt-2" aria-label={t("hero.sectionLabel")}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("hero.greeting")}
-          </p>
+          <p className="text-xs font-medium text-muted-foreground">{t("hero.greeting")}</p>
           <h1 className="mt-1 truncate text-2xl font-semibold text-foreground">
             {name || t("hero.fallbackName")}
           </h1>
@@ -109,7 +107,7 @@ function StatCard({ label, value }: { label: string; value: string | null }) {
       {value === null ? (
         <Skeleton className="mt-1.5 h-6 w-20" />
       ) : (
-        <p className="mt-1 truncate text-lg font-bold tabular-nums text-foreground">{value}</p>
+        <p className="mt-1 truncate text-xl font-bold tabular-nums text-foreground">{value}</p>
       )}
     </div>
   );

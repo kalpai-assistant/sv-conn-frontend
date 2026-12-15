@@ -97,14 +97,14 @@ describe("a Pro's earnings", () => {
 
   it("switches the window for the same Pro", () => {
     render(<Page />);
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
     expect(useProEarnings).toHaveBeenLastCalledWith("month", "p-ravi");
     expect(screen.getByTestId("month-chart")).toBeInTheDocument();
   });
 
   it("offers no all-time tab: the hero already is all time", () => {
     render(<Page />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+    expect(screen.getAllByRole("radio").map((t) => t.textContent)).toEqual([
       "Today",
       "This week",
       "This month",

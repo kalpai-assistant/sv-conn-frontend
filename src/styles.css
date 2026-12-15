@@ -30,6 +30,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -47,11 +49,11 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand-navy: var(--brand-navy);
   /* Noto before the generic families: Android's `sans-serif` falls back to the
      system's own Devanagari, so after it the bundled face would never be
      reached. Its unicode-range keeps it off Latin text (see devanagari.css). */
-  --font-sans:
-    "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 :root {
@@ -69,16 +71,27 @@
      and eazyserv.com share one identity. */
   --primary: oklch(0.5 0.2 262);
   --primary-foreground: oklch(1 0 0);
+  /* The splash's navy (≈ #011346, brand/eazyserv-logo-source.svg). No dark
+     value: the splash is the same navy in both themes (SVC-524). */
+  --brand-navy: oklch(0.2 0.09 264);
   --secondary: oklch(0.95 0.01 260);
   --secondary-foreground: oklch(0.3 0.02 260);
   --muted: oklch(0.95 0.005 260);
   --muted-foreground: oklch(0.5 0.02 260);
   --accent: oklch(0.92 0.01 262);
   --accent-foreground: oklch(0.4 0.15 262);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* SVC-522: L 0.5, not shadcn's 0.577 (3.99:1 as the CANCELLED pill's text
+     on its own /10 tint over a card). */
+  --destructive: oklch(0.5 0.22 27);
   --destructive-foreground: oklch(1 0 0);
-  --success: oklch(0.65 0.17 165);
+  /* Status tones (SVC-521). Light success is L 0.50, not the 0.52 first
+     specced: 0.52 measured 4.33:1 on --muted and 4.36:1 on its own /10 tint.
+     Warning is the "pending / attention" amber; "info" uses primary.
+     styles.contrast.test.ts asserts every pairing at 4.5:1. */
+  --success: oklch(0.5 0.14 160);
   --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.52 0.13 60);
+  --warning-foreground: oklch(1 0 0);
   --border: oklch(0.92 0.005 260);
   --input: oklch(0.92 0.005 260);
   --ring: oklch(0.5 0.2 262);
@@ -100,21 +113,13 @@
 /**
  * OS dark-mode guardrail (SVC-383).
  *
- * The intent here is minimal: ensure the app does not render white-on-white
- * or black-on-black if the user's OS is set to dark. This is NOT a full dark
- * design — the ticket brief for SVC-383 explicitly scopes it out, and most
- * of the app's status/badge classes (``bg-amber-50 text-amber-900``) have
- * ``dark:`` counterparts authored piecemeal that have never been exercised
- * end-to-end. Flipping all of them on would be a visual regression surface
- * larger than this ticket can own.
- *
- * Deliberately redefines the OKLCH tokens on ``:root`` instead of toggling
- * ``.dark`` on ``<html>``. Tailwind's dark variant is wired to the ``.dark``
- * class (``@custom-variant dark`` above), so this block activates the token
- * swap for shadcn primitives + any ``bg-background`` / ``text-foreground``
- * surface, while leaving the many unverified ``dark:…`` utility classes
- * inert. When someone owns a full dark pass, they add ``.dark`` to html at
- * boot and the Tailwind variants light up all at once.
+ * The dark design is this token block. It redefines the OKLCH tokens on
+ * ``:root`` under the OS media query, so every token utility
+ * (``bg-background``, ``text-foreground``, ``bg-warning/10`` …) switches on
+ * its own. SVC-489 later added the ``.dark`` class on ``<html>``, and
+ * SVC-523 replaced the app's palette classes and per-element dark-variant
+ * classes with these tokens, so there is one colour system and no second,
+ * hand-authored dark one.
  *
  * Primary: one token is both the button fill and the ``text-primary``
  * colour, and in dark those pull opposite ways. White labels need
@@ -142,10 +147,15 @@
     --muted-foreground: oklch(0.7 0.02 260);
     --accent: oklch(0.3 0.03 262);
     --accent-foreground: oklch(0.92 0.08 262);
-    --destructive: oklch(0.6 0.22 27);
-    --destructive-foreground: oklch(1 0 0);
-    --success: oklch(0.68 0.17 165);
-    --success-foreground: oklch(1 0 0);
+    /* Light tones with dark labels, as for primary (SVC-521). Destructive
+       too (SVC-522): the old 0.6 with white labels read 4.40:1 on buttons
+       and 3.67:1 as pill text on a card. */
+    --destructive: oklch(0.7 0.19 25);
+    --destructive-foreground: oklch(0.18 0.015 260);
+    --success: oklch(0.75 0.15 160);
+    --success-foreground: oklch(0.18 0.015 260);
+    --warning: oklch(0.8 0.14 75);
+    --warning-foreground: oklch(0.18 0.015 260);
     --border: oklch(0.3 0.01 260);
     --input: oklch(0.3 0.01 260);
     --ring: oklch(0.68 0.169 262);
@@ -256,5 +266,33 @@
     background-color: var(--color-primary);
     pointer-events: none;
     z-index: 50;
+  }
+}
+
+/**
+ * Press feedback for tappable cards, rows and tiles (SVC-526 F3): a 0.98 scale
+ * while the finger is down, eased over 150 ms, so a tap on a card that has no
+ * button chrome still visibly lands.
+ *
+ * `scale` rather than `transform`, so it composes with translate utilities on
+ * the same element. The transition list carries the colour properties too:
+ * `pressable` replaces `transition-colors` on the elements it is put on, since
+ * two utilities each setting transition-property would overwrite each other.
+ *
+ * Reduced motion: no scale and no transition, the colour change on hover is
+ * the only feedback left.
+ */
+@utility pressable {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  &:active {
+    scale: 0.98;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: none;
+    &:active {
+      scale: none;
+    }
   }
 }

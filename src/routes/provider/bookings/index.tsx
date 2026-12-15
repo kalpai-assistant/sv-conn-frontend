@@ -11,11 +11,13 @@ import { useAuth } from "@/lib/auth-context";
 import { useBookings, useBookingsTotal } from "@/hooks/useApi";
 // Shared with Provider Home (SVC-274). One definition, so a status cannot mean
 // one thing on the Jobs page and another on Home.
-import { activeStatuses, endedAt, statusStyle, statusText } from "@/lib/job-status";
+import { activeStatuses, endedAt } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import type { Booking, BookingStatus } from "@/lib/mock-data";
 import { formatRupees } from "@/i18n/format";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
+import { Segmented } from "@/components/Segmented";
 
 export const Route = createFileRoute("/provider/bookings/")({
   component: ProviderBookingsPage,
@@ -38,7 +40,6 @@ const TABS = ["active", "past"] as const;
 // is where settings live (payout, service area), not a work record.
 function ProviderBookingsPage() {
   const { t, lang } = useT("provider");
-  const { t: tc } = useT();
   const [tab, setTab] = useState<"active" | "past">("active");
   const { data, isLoading, isError, error } = useBookings();
   const { total, truncated } = useBookingsTotal();
@@ -65,7 +66,7 @@ function ProviderBookingsPage() {
           it here Profile would be reachable only from Home — a regression in
           reach rather than a relocation. */}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("bookings.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("bookings.title")}</h1>
         {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}
         <div className="flex items-center gap-2">
           <WorkStatusPill />
@@ -78,28 +79,18 @@ function ProviderBookingsPage() {
         </div>
       </div>
 
-      {/* Same control as the consumer list, so the gesture means the same thing
-          on both sides of the app.
-
-          The selected tab is filled with the brand blue rather than a white
-          card on grey: the old treatment distinguished the two only by a
-          shadow, which on a phone in daylight is close to no signal at all. */}
-      <div className="mt-4 flex gap-1 rounded-lg bg-secondary p-1">
-        {TABS.map((key) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-              tab === key
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {key === "active" ? t("bookings.tabActive") : t("bookings.tabPast")}
-          </button>
-        ))}
-      </div>
+      {/* The shared view switch (SVC-526 F1), the same control as the
+          consumer list, so the gesture means the same on both sides of the app. */}
+      <Segmented
+        className="mt-4"
+        value={tab}
+        onValueChange={setTab}
+        label={t("bookings.title")}
+        options={TABS.map((key) => ({
+          value: key,
+          label: key === "active" ? t("bookings.tabActive") : t("bookings.tabPast"),
+        }))}
+      />
 
       <p className="mt-3 text-sm text-muted-foreground">
         {tab === "active" ? t("bookings.activeHint") : t("bookings.pastHint")}
@@ -150,7 +141,7 @@ function ProviderBookingsPage() {
             key={job.id}
             to="/provider/bookings/$bookingId"
             params={{ bookingId: job.id }}
-            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
           >
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
@@ -164,20 +155,14 @@ function ProviderBookingsPage() {
                 </p>
               )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    statusStyle[job.status] ?? "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {statusText(job.status, tc)}
-                </span>
+                <StatusPill status={job.status} audience="sp" />
                 {/* The provider's own take, not the customer's price (SVC-296).
                     This row used to render `totalAmount` — ₹499 on a job that
                     pays ₹349 after commission — which is the app telling a
                     provider the wrong number about their own money. Both tabs
                     show payout for the same reason: split across the two, the
                     figure would appear to drop the moment a job finished. */}
-                <span className="text-xs font-medium text-foreground">
+                <span className="tabular-nums text-xs font-medium text-foreground">
                   {t("bookings.youEarn", { amount: formatRupees(job.providerPayout, lang) })}
                 </span>
                 {tab === "past" && (

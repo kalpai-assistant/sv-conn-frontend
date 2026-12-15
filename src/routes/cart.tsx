@@ -53,6 +53,8 @@ import { clearRebookAddressConfirm, getRebookAddressConfirm } from "@/lib/rebook
 import { readLastPaymentMethod, writeLastPaymentMethod } from "@/lib/last-payment-method";
 import { hapticSuccess } from "@/lib/haptics";
 import { track } from "@/lib/analytics";
+import { ChoiceCards } from "@/components/ChoiceCards";
+import { useT } from "@/i18n/LanguageProvider";
 
 // SVC-310: the hero banner's "coupon" destination hands off the code
 // through this param so the cart opens with the coupons sheet pre-filled.
@@ -176,6 +178,7 @@ export function CartPage() {
     isLoading: addressesLoading,
   } = useSelectedAddress();
   const { bookAndPay, isBusy } = useBookAndPay();
+  const { t } = useT();
 
   // Slot state — null = "Now (instant)", non-null = scheduled datetime.
   // Default label matches the wireframe's smart-default hint.
@@ -547,10 +550,12 @@ export function CartPage() {
           <div className="min-w-0 flex-1">
             {coupon ? (
               <>
-                <p className="text-sm font-semibold text-foreground uppercase">
-                  {coupon.code} applied
+                <p className="text-sm font-semibold text-foreground">
+                  {coupon.code.toUpperCase()} applied
                 </p>
-                <p className="text-xs text-success">You save {formatRupees(coupon.discount)}</p>
+                <p className="tabular-nums text-xs text-success">
+                  You save {formatRupees(coupon.discount)}
+                </p>
               </>
             ) : (
               <>
@@ -563,31 +568,31 @@ export function CartPage() {
         </button>
       </section>
 
-      {/* Payment method */}
+      {/* Payment method — a form choice, so ChoiceCards (SVC-526 F1): an outline
+          and a dot rather than a solid fill, so it doesn't stack a second block
+          of brand blue above "Book & pay". The only translated part of the
+          cart so far (SVC-526 Q1). */}
       <section className="px-4 pt-4">
-        <h2 className="pb-2 text-sm font-semibold text-foreground">Payment method</h2>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPaymentMethod("online")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-colors ${
-              paymentMethod === "online"
-                ? "border-primary bg-accent text-foreground"
-                : "border-border text-muted-foreground"
-            }`}
-          >
-            <CreditCard className="h-4 w-4" /> Pay online
-          </button>
-          <button
-            onClick={() => setPaymentMethod("cash")}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border p-3 text-sm font-medium transition-colors ${
-              paymentMethod === "cash"
-                ? "border-primary bg-accent text-foreground"
-                : "border-border text-muted-foreground"
-            }`}
-          >
-            <Banknote className="h-4 w-4" /> Cash after service
-          </button>
-        </div>
+        <h2 className="pb-2 text-sm font-semibold text-foreground">{t("cartPayment.title")}</h2>
+        <ChoiceCards
+          value={paymentMethod}
+          onValueChange={setPaymentMethod}
+          label={t("cartPayment.title")}
+          options={[
+            {
+              value: "online",
+              label: t("cartPayment.online"),
+              caption: t("cartPayment.onlineCaption"),
+              icon: <CreditCard className="h-4 w-4" />,
+            },
+            {
+              value: "cash",
+              label: t("cartPayment.cash"),
+              caption: t("cartPayment.cashCaption"),
+              icon: <Banknote className="h-4 w-4" />,
+            },
+          ]}
+        />
       </section>
 
       {/*
@@ -637,7 +642,7 @@ export function CartPage() {
         <button
           onClick={handleBookAndPay}
           disabled={!canBook}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
+          className="tabular-nums flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
         >
           {isBusy ? (
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -726,7 +731,7 @@ export function CartPage() {
                   className="flex items-baseline justify-between gap-3 text-sm"
                 >
                   <span className="min-w-0 text-foreground">{changedLineName(items, c)}</span>
-                  <span className="shrink-0 font-semibold text-foreground">
+                  <span className="tabular-nums shrink-0 font-semibold text-foreground">
                     <span className="text-muted-foreground line-through">
                       {formatRupees(c.quotedPrice)}
                     </span>
@@ -849,7 +854,7 @@ function CartLine({
           {gone ? (
             <p className="mt-1 text-sm font-semibold text-destructive">No longer available</p>
           ) : hasPro ? (
-            <p className="mt-1 text-sm font-bold text-primary">
+            <p className="tabular-nums mt-1 text-sm font-bold text-primary">
               {formatRupees(item.unitPrice * item.quantity)}
             </p>
           ) : (
@@ -979,7 +984,7 @@ function PendingCouponStickyRow({ code, onClear }: { code: string; onClear: () =
     >
       <Ticket className="h-4 w-4 shrink-0 text-primary" aria-hidden />
       <p className="flex-1 text-sm text-foreground">
-        <span className="font-semibold uppercase">{code}</span> will apply when you add items.
+        <span className="font-semibold">{code.toUpperCase()}</span> will apply when you add items.
       </p>
       <button
         type="button"

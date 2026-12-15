@@ -20,7 +20,8 @@
  * or a browser that genuinely cannot.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell, BellOff, ChevronRight, Loader2 } from "lucide-react";
+import { Bell, BellOff, Loader2 } from "lucide-react";
+import { ListRow } from "@/components/ListRow";
 import { toast } from "sonner";
 import {
   disablePushNotifications,
@@ -192,11 +193,7 @@ export function NotificationsRow() {
   // simply hasn't chosen yet, and colouring it would cry wolf.
   // "Off" stays neutral for the same reason "Enable" does — the user chose it,
   // nothing failed, and red would report a problem that does not exist.
-  const statusColor = isOn
-    ? "text-emerald-600 dark:text-emerald-400"
-    : isBad
-      ? "text-destructive"
-      : "text-muted-foreground";
+  const statusColor = isOn ? "text-success" : isBad ? "text-destructive" : "text-muted-foreground";
 
   return (
     <>
@@ -227,22 +224,22 @@ export function NotificationsRow() {
       </AlertDialog>
 
       {installSheet}
-      <button
-        onClick={handleClick}
+      {/* SVC-549: a ListRow, so it sits in the profile screens' row groups.
+          No chevron while on (nothing to open) or busy (the spinner). */}
+      <ListRow
+        onClick={() => void handleClick()}
         disabled={isBusy}
-        className="flex w-full items-center gap-3 rounded-xl p-3 transition-colors hover:bg-secondary disabled:opacity-50"
-      >
-        <Icon className={`h-5 w-5 ${isBad ? "text-destructive" : "text-muted-foreground"}`} />
-        <span className="flex-1 text-left text-sm font-medium text-foreground">
-          {t("notifications.row")}
-        </span>
-        <span className={`text-xs font-medium ${statusColor}`}>{isBusy ? "" : status}</span>
-        {isBusy ? (
-          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-        ) : (
-          !isOn && <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        )}
-      </button>
+        icon={Icon}
+        iconClassName={isBad ? "text-destructive" : undefined}
+        label={t("notifications.row")}
+        trailing={
+          <>
+            <span className={`text-xs font-medium ${statusColor}`}>{isBusy ? "" : status}</span>
+            {isBusy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+          </>
+        }
+        chevron={!isBusy && !isOn}
+      />
     </>
   );
 }

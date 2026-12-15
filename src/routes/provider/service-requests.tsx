@@ -22,7 +22,7 @@ function ServiceRequestsPage() {
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center gap-3">
         <BackButton fallbackTo="/provider/profile" />
-        <h1 className="text-lg font-semibold text-foreground">{t("serviceRequests.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("serviceRequests.title")}</h1>
       </div>
       <ServiceRequestTracker focus={focus} />
     </div>

@@ -11,13 +11,15 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { WorkStatusCard } from "@/components/WorkStatusCard";
+import { ToneBanner } from "@/components/ToneBanner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CurrentJobSkeleton } from "@/components/skeletons/CurrentJobSkeleton";
 import { ProHeader } from "@/components/pro/ProHeader";
 import { useAuth } from "@/lib/auth-context";
 import { useProJobs, useProMe, type ProMe } from "@/hooks/usePro";
 import { useProWorkStatus } from "@/hooks/useWorkStatus";
-import { currentJob, dueIn, statusStyle, statusText } from "@/lib/job-status";
+import { currentJob, dueIn, statusText } from "@/lib/job-status";
+import { StatusPill } from "@/components/StatusPill";
 import { CompleteStep, DoorstepOtpStep, EnRouteStep } from "@/components/provider/JobActions";
 import { recheckProLocation, useProLocationStatus } from "@/hooks/useProHeartbeat";
 import { askForProLocation, locationNeedsAttention, locationWarning } from "@/lib/pro-location";
@@ -65,7 +67,7 @@ function ProHomePage() {
           so "/" stays the consumer app for as long as they are in it. */}
       <Link
         to="/"
-        className="mt-8 flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent"
+        className="mt-8 flex items-center gap-3 rounded-xl border border-border bg-card p-3 pressable hover:bg-accent"
       >
         <ShoppingBag className="h-5 w-5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
@@ -98,31 +100,25 @@ function KycCard({ me }: { me: ProMe }) {
   if (!copy) return null;
   const waiting = me.kyc_status === "submitted";
   return (
-    <div
-      className={`mt-4 flex items-start gap-3 rounded-lg border p-3 ${
-        waiting ? "border-amber-300 bg-amber-50" : "border-destructive/40 bg-destructive/5"
-      }`}
-    >
-      {waiting ? (
-        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-      ) : (
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-      )}
-      <div className="min-w-0 text-sm">
-        <p className="font-medium text-foreground">{copy.title}</p>
-        <p className="text-muted-foreground [overflow-wrap:anywhere]">{copy.detail}</p>
-        {/* "submitted" is waiting on us; there is nothing for the Pro to do. */}
-        {!waiting && (
+    <ToneBanner
+      tone={waiting ? "warning" : "destructive"}
+      icon={waiting ? Clock : AlertCircle}
+      className="mt-4"
+      title={copy.title}
+      detail={copy.detail}
+      trailing={
+        // "submitted" is waiting on us; there is nothing for the Pro to do.
+        waiting ? undefined : (
           <Link
             to="/pro/kyc"
-            className="mt-1 inline-flex items-center gap-0.5 font-medium text-primary"
+            className="inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-primary"
           >
             {me.kyc_status === "rejected" ? t("home.submitAgain") : t("home.verifyNow")}
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden />
           </Link>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
 }
 
@@ -149,25 +145,27 @@ function LocationBanner() {
   };
 
   return (
-    <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-      <MapPinOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium text-amber-900">{title}</p>
-        <p className="text-amber-800">{detail}</p>
-        {/* After a denial Android will not ask again; only Settings undoes it. */}
-        {status !== "denied" && (
+    <ToneBanner
+      tone="warning"
+      icon={MapPinOff}
+      className="mt-4"
+      title={title}
+      detail={detail}
+      trailing={
+        // After a denial Android will not ask again; only Settings undoes it.
+        status === "denied" ? undefined : (
           <button
             type="button"
             onClick={fix}
             disabled={asking}
-            className="mt-1 inline-flex items-center gap-1 font-medium text-primary disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary disabled:opacity-60"
           >
-            {asking && <Loader2 className="h-4 w-4 animate-spin" />}
+            {asking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {t("home.turnOnLocation")}
           </button>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
 }
 
@@ -198,7 +196,7 @@ function CurrentJob({
     return (
       <Link
         to="/pro/jobs"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
+        className="pressable mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4"
       >
         <span className="text-sm text-muted-foreground">{t("home.loadFailed")}</span>
         <span className="flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary">
@@ -213,7 +211,7 @@ function CurrentJob({
     return (
       <Link
         to="/pro/jobs"
-        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-accent"
+        className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
       >
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <History className="h-4 w-4 shrink-0" />
@@ -231,7 +229,7 @@ function CurrentJob({
     <section className="mt-6" aria-label={t("home.yourJob")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
         <div className="flex items-center justify-between gap-3 bg-primary px-4 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-primary-foreground">
+          <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc, { pro: true })}
           </span>
           {dueIn(current, undefined, tc, lang) && (
@@ -266,9 +264,7 @@ function CurrentJob({
 
       {queued.length > 0 && (
         <>
-          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("home.nextUp")}
-          </p>
+          <p className="mt-4 text-xs font-medium text-muted-foreground">{t("home.nextUp")}</p>
           <div className="mt-1.5 overflow-hidden rounded-xl border border-border bg-card">
             {queued.map((job, i) => (
               <Link
@@ -282,13 +278,7 @@ function CurrentJob({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                        statusStyle[job.status] ?? "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {statusText(job.status, tc, { pro: true })}
-                    </span>
+                    <StatusPill status={job.status} audience="pro" />
                     {dueIn(job, undefined, tc, lang) && (
                       <span className="truncate">{dueIn(job, undefined, tc, lang)}</span>
                     )}

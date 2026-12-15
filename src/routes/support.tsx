@@ -28,7 +28,7 @@ function SupportPage() {
         Profile
       </Link>
 
-      <h1 className="mt-4 text-lg font-semibold text-foreground">Help &amp; Support</h1>
+      <h1 className="mt-4 text-xl font-semibold text-foreground">Help &amp; Support</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Something wrong with a booking, a payment or your account? Get in touch and we&apos;ll sort
         it out.

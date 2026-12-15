@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { ChoiceCards } from "@/components/ChoiceCards";
 import type { PayoutMethodFormState } from "@/hooks/usePayoutMethodForm";
 import { useT } from "@/i18n/LanguageProvider";
 
@@ -27,26 +27,21 @@ export function PayoutMethodFields({
 
   return (
     <div className="space-y-5">
-      {/* Method toggle — a provider enters UPI or bank, not both. Sending both in
-          one request is a 422, since "which one is active" would have no answer. */}
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary/50 p-1">
-        {METHODS.map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMethod(m)}
-            disabled={disabled}
-            className={cn(
-              "rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50",
-              method === m
-                ? "bg-background text-foreground shadow"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {m === "upi" ? t("payoutForm.upi") : t("payoutForm.bank")}
-          </button>
-        ))}
-      </div>
+      {/* Method choice — a provider enters UPI or bank, not both. Sending both in
+          one request is a 422, since "which one is active" would have no answer.
+          A form choice, so ChoiceCards (SVC-526 F1): the old segment's
+          ring-1 ring-border selection measured 1.1–1.2:1 on device (C3). */}
+      <ChoiceCards
+        value={method}
+        onValueChange={setMethod}
+        disabled={disabled}
+        label={t("payoutForm.methodLabel")}
+        options={METHODS.map((m) => ({
+          value: m,
+          label: m === "upi" ? t("payoutForm.upi") : t("payoutForm.bank"),
+          caption: m === "upi" ? t("payoutForm.upiCaption") : t("payoutForm.bankCaption"),
+        }))}
+      />
 
       {error && (
         <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>

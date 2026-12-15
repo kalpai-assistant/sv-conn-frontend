@@ -2,11 +2,12 @@
  * Animated splash — the mark spins in and settles at centre while the
  * wordmark fades in below.
  *
- * Palette is the source design's brand scheme (`#011346` navy bg,
+ * Palette is the source design's brand scheme (brand-navy bg,
  * bright-blue mark, white wordmark). Reads as one continuous brand
  * moment rather than "white utility surface with a coloured mark on
- * it." Colours are named constants so a palette tweak lives in one
- * place; the source of truth is `brand/eazyserv-logo-source.svg`.
+ * it." The navy is the `--brand-navy` token in `src/styles.css`, the
+ * same in light and dark (SVC-524); the source of truth for the brand
+ * palette is `brand/eazyserv-logo-source.svg`.
  *
  * Timing (~2s total; matches SplashGate's SPLASH_HOLD_MS):
  *   0.00–1.10s  mark: scale 3.5 → 1, rotate 720° → 0°, opacity 0 → 1
@@ -32,18 +33,9 @@
  */
 import { motion } from "framer-motion";
 
-// Colours pulled from the source SVG so a designer change to the brand
-// palette only needs to update `brand/eazyserv-logo-source.svg` and
-// these constants — nothing in the animation code changes.
-const SPLASH_BG = "#011346"; // source's navy — the brand's dark surface
-const WORDMARK_COLOR = "#FBFBFB"; // matches the source's off-white wordmark
-
 export function SplashAnimation() {
   return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center"
-      style={{ backgroundColor: SPLASH_BG }}
-    >
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-navy">
       {/* The mark. Rendered via <img> pointing at the extracted SVG
           in public/ so the browser rasterises per-DPI — no raster
           fallbacks to ship. */}
@@ -84,9 +76,9 @@ export function SplashAnimation() {
         // Inter is already loaded (see index.mobile.html); tracking
         // and weight tuned to visually approximate the source
         // wordmark without shipping a custom font.
+        className="text-white"
         style={{
           marginTop: 28,
-          color: WORDMARK_COLOR,
           fontSize: 44,
           fontWeight: 800,
           letterSpacing: "-0.02em",
@@ -99,7 +91,8 @@ export function SplashAnimation() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 0.75 }}
         transition={{ delay: 1.15, duration: 0.45, ease: "easeOut" }}
-        style={{ marginTop: 10, color: WORDMARK_COLOR, fontSize: 14 }}
+        className="text-white"
+        style={{ marginTop: 10, fontSize: 14 }}
       >
         Home services at your doorstep
       </motion.p>

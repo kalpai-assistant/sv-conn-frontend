@@ -112,7 +112,7 @@ export function VariantPriceRow({ variant }: { variant: API_SpVariantPricing }) 
         />
       </div>
 
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="tabular-nums mt-1 text-xs text-muted-foreground">
         {t("services.pricing.platformPrice", {
           amount: formatRupees(variant.platform_price, lang),
         })}
@@ -120,7 +120,7 @@ export function VariantPriceRow({ variant }: { variant: API_SpVariantPricing }) 
           <>
             {" · "}
             {/* One unit, so a narrow screen never splits "₹1,875 –" from "₹3,123". */}
-            <span className="whitespace-nowrap">
+            <span className="tabular-nums whitespace-nowrap">
               {t("services.pricing.recommended", {
                 low: formatRupees(shownRange.low, lang),
                 high: formatRupees(shownRange.high, lang),
@@ -137,6 +137,7 @@ export function VariantPriceRow({ variant }: { variant: API_SpVariantPricing }) 
               prices at 0 has nothing to copy. */}
           {variant.platform_price > 0 && (
             <Button
+              className="tabular-nums"
               type="button"
               variant="outline"
               size="sm"
@@ -230,7 +231,7 @@ export function VariantPriceRow({ variant }: { variant: API_SpVariantPricing }) 
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("services.pricing.confirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="tabular-nums">
               {shownRange &&
                 parsed.ok &&
                 t("services.pricing.confirmBody", {

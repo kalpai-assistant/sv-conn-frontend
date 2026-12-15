@@ -401,7 +401,7 @@ function ProviderOnboardingPage() {
               // copy reads as an estimate, not a promise.
               <div className="space-y-6 py-4">
                 <div
-                  className="flex items-center justify-center rounded-3xl bg-linear-to-br from-primary/15 to-primary/5 py-10 dark:from-primary/20 dark:to-primary/10"
+                  className="flex items-center justify-center rounded-xl bg-linear-to-br from-primary/15 to-primary/5 py-10"
                   data-asset="pending-svc-401"
                   aria-hidden
                 >
@@ -412,7 +412,7 @@ function ProviderOnboardingPage() {
                   <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.welcomeTitle")}
                   </h1>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
+                  <p className="tabular-nums text-sm leading-relaxed text-muted-foreground">
                     {t("onboarding.welcomeEarnings", {
                       low: formatRupees(earnings.low, lang),
                       high: formatRupees(earnings.high, lang),
@@ -461,7 +461,7 @@ function ProviderOnboardingPage() {
               // SP is only offered jobs once verified.
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.servicesTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -491,7 +491,7 @@ function ProviderOnboardingPage() {
             {step === 2 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.aboutTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.aboutIntro")}</p>
@@ -554,7 +554,7 @@ function ProviderOnboardingPage() {
 
                 {/* SVC-337: the business the provider trades as. */}
                 <div className="flex items-center gap-3 pt-1">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {t("onboarding.yourBusiness")}
                   </span>
                   <div className="h-px flex-1 bg-border" />
@@ -609,7 +609,7 @@ function ProviderOnboardingPage() {
             {step === 3 && (
               <div className="space-y-5">
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
+                  <h1 className="text-xl font-semibold text-foreground">
                     {t("onboarding.kycTitle")}
                   </h1>
                   <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.kycIntro")}</p>

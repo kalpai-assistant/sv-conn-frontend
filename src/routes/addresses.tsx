@@ -68,7 +68,7 @@ export function AddressesPage() {
         <Link to="/profile" aria-label="Back to profile" className="rounded-lg p-1">
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </Link>
-        <h1 className="text-lg font-semibold text-foreground">Addresses</h1>
+        <h1 className="text-xl font-semibold text-foreground">Addresses</h1>
       </header>
 
       <div className="p-4">

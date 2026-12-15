@@ -13,9 +13,10 @@ import {
   isActive,
   proStatusLabel,
   statusLabel,
+  statusPillClass,
   statusText,
 } from "@/lib/job-status";
-import i18n from "@/i18n";
+import i18n, { resources } from "@/i18n";
 import type { Translate } from "@/i18n";
 
 // Source formats with `toLocaleDateString(undefined, ...)`, so the exact
@@ -190,5 +191,64 @@ describe("job status in the screen's language (SVC-375)", () => {
     const ended = endedAt(job(), "mr");
     expect(ended).toMatch(/2026/);
     expect(ended).not.toMatch(DEVANAGARI_DIGIT);
+  });
+});
+
+describe("status pill tone (SVC-522)", () => {
+  // FAILURE CAUGHT: the pastel `bg-blue-100 text-blue-700` maps coming back,
+  // or a status moved to the wrong tone. Those maps had no dark twin, so a
+  // pastel pill sat on a dark card, and the customer and SP lists disagreed
+  // about what colour a status was.
+  it.each([
+    ["REQUESTED", "bg-warning/10 text-warning"],
+    ["ACCEPTED", "bg-primary/10 text-primary"],
+    ["EN_ROUTE", "bg-primary/10 text-primary"],
+    ["IN_PROGRESS", "bg-primary/10 text-primary"],
+    ["COMPLETED", "bg-success/10 text-success"],
+    ["CANCELLED", "bg-destructive/10 text-destructive"],
+    ["EXPIRED", "bg-muted text-muted-foreground"],
+  ])("%s wears %s", (status, classes) => {
+    expect(statusPillClass(status)).toBe(classes);
+  });
+
+  // FAILURE CAUGHT: a status the backend adds before the app knows it
+  // rendering an unstyled pill (`undefined` in the class list).
+  it("an unknown status wears muted", () => {
+    expect(statusPillClass("SOMETHING_NEW")).toBe("bg-muted text-muted-foreground");
+  });
+
+  // FAILURE CAUGHT: a status string that names an Object.prototype member
+  // ("constructor", "toString") finding the inherited function in the tone
+  // map and rendering class "undefined" instead of falling back to muted.
+  it.each(["constructor", "toString", "__proto__"])("%s wears muted", (status) => {
+    expect(statusPillClass(status)).toBe("bg-muted text-muted-foreground");
+  });
+});
+
+describe("customer status labels (SVC-522)", () => {
+  const STATUSES = [
+    "REQUESTED",
+    "ACCEPTED",
+    "EN_ROUTE",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+    "EXPIRED",
+    "UNKNOWN",
+  ];
+  const label = (lang: "en" | "hi" | "mr", status: string) =>
+    ((resources[lang].common as { jobStatus?: { customer?: Record<string, string> } }).jobStatus
+      ?.customer ?? {})[status];
+
+  // FAILURE CAUGHT: StatusPill asks for `jobStatus.customer.${status}`, a
+  // template key the keys-used test can't read. A missing one renders the key
+  // path on the customer's Bookings list, and a hi/mr copy of the English is
+  // an untranslated pill the parity test passes.
+  it.each(STATUSES)("%s has a label in en, hi and mr, translated", (status) => {
+    expect(label("en", status), "en").toBeTruthy();
+    for (const lang of ["hi", "mr"] as const) {
+      expect(label(lang, status), lang).toBeTruthy();
+      expect(label(lang, status), lang).not.toBe(label("en", status));
+    }
   });
 });

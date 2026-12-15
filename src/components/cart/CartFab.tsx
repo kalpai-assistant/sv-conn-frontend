@@ -58,7 +58,7 @@ export function CartFab() {
                 <p className="text-sm font-semibold leading-tight">
                   {totalQuantity} {totalQuantity === 1 ? "item" : "items"}
                 </p>
-                <p className="text-xs text-primary-foreground/85 leading-tight">
+                <p className="tabular-nums text-xs text-primary-foreground/85 leading-tight">
                   {/* SVC-417: a line without a pro has no price yet, so any
                       total here would be wrong (all-unpriced reads as ₹0). */}
                   {needsProCount > 0 ? "Choose a pro" : formatRupees(subtotal)}

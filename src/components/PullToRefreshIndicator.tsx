@@ -37,7 +37,7 @@ export function PullToRefreshIndicator({
       aria-hidden
     >
       <div
-        className={`flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-colors ${
+        className={`flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-colors ${
           active ? "bg-primary" : "bg-card"
         }`}
         style={{

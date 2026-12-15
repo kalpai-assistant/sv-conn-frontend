@@ -56,8 +56,8 @@ const LABEL_KEY: Record<Exclude<Availability, "unknown">, string> = {
 };
 
 const DOT: Record<Exclude<Availability, "unknown">, string> = {
-  available: "bg-emerald-500",
-  busy: "bg-amber-500",
+  available: "bg-success",
+  busy: "bg-warning",
   offline: "bg-muted-foreground/40",
   kyc: "bg-muted-foreground/40",
   "self-off": "bg-muted-foreground/40",

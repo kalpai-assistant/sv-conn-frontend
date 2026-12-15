@@ -64,7 +64,7 @@ describe("NotificationsRow", () => {
       render(<NotificationsRow />);
 
       const status = await screen.findByText("On");
-      expect(status).toHaveClass("text-emerald-600");
+      expect(status).toHaveClass("text-success");
     });
 
     it("reads Blocked, in the destructive colour, when permission was denied", async () => {

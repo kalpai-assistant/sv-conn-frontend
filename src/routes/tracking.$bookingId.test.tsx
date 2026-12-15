@@ -39,7 +39,21 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/components/tracking/TrackingMap", () => ({ TrackingMap: () => null }));
 vi.mock("@/components/tracking/TipSection", () => ({ TipSection: () => null }));
 vi.mock("@/components/ReviewSheet", () => ({
-  ReviewSheet: ({ open }: { open: boolean }) => (open ? <div>Rate your service</div> : null),
+  ReviewSheet: ({
+    open,
+    onSubmit,
+  }: {
+    open: boolean;
+    onSubmit: (rating: number, comment: string) => Promise<void>;
+  }) =>
+    open ? (
+      <div>
+        Rate your service
+        <button type="button" onClick={() => void onSubmit(5, "")}>
+          Submit review
+        </button>
+      </div>
+    ) : null,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("@/hooks/useApi", async (importOriginal) => {
@@ -215,5 +229,26 @@ describe("the review sheet on a completed booking", () => {
     auth.user = { id: "pro-user" };
     show({ status: "completed" });
     expect(screen.queryByText("Rate your service")).toBeNull();
+  });
+});
+
+// SVC-523: the "Thank you for your feedback!" box after a review. Its text was
+// `text-success` on `bg-success/10` over the page background: 4.39:1, below
+// AA. The ticket's banner rule: words in text-foreground, the tone on the icon.
+describe("the review-submitted box", () => {
+  // FAILURE CAUGHT: the thank-you line going back to tone-coloured text
+  // (4.39:1 in light mode), or losing the success icon that carries the tone.
+  it("reads in text-foreground with a success-coloured icon", async () => {
+    const userEvent = (await import("@testing-library/user-event")).default;
+    show({ status: "completed" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit review" }));
+
+    const line = await screen.findByText("Thank you for your feedback!");
+    expect(line).toHaveClass("text-foreground");
+    expect(line.className).not.toMatch(/\btext-success\b/);
+    const box = line.closest("[data-testid='tone-banner']")!;
+    expect(box).toHaveClass("bg-success/10");
+    expect(box.querySelector("svg")).toHaveClass("text-success");
   });
 });

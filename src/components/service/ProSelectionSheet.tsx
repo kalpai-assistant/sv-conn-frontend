@@ -331,7 +331,7 @@ export function ProSelectionSheet({
         {...drag}
         role="dialog"
         aria-label="Choose a pro"
-        className="safe-bottom fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl"
+        className="safe-bottom fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[85vh] max-w-md flex-col rounded-t-2xl border-t border-border bg-card shadow-xl"
       >
         <div className="flex shrink-0 justify-center pt-3 pb-1">
           <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
@@ -371,7 +371,7 @@ export function ProSelectionSheet({
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
               >
                 {location.kind === "needs-address" ? "Choose address" : "Add address"}
               </button>
@@ -496,7 +496,7 @@ function ProLists({
                       <button
                         type="button"
                         onClick={() => onSelectAnyway(p)}
-                        className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
                       >
                         Select anyway
                       </button>
@@ -537,7 +537,7 @@ function ProRow({
       onClick={onTap}
       aria-expanded={expanded}
       data-testid="pro-row"
-      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-secondary/50"
+      className="flex w-full items-start gap-3 rounded-xl border border-border bg-card p-4 text-left pressable hover:bg-secondary/50"
     >
       <span
         aria-hidden
@@ -563,7 +563,7 @@ function ProRow({
         </span>
 
         <span className="mt-1 flex items-baseline justify-between gap-2">
-          <span className="text-base font-bold text-foreground">
+          <span className="tabular-nums text-base font-bold text-foreground">
             {formatRupees(provider.price_amount)}
             {unit && <span className="ml-1 text-xs font-medium text-muted-foreground">{unit}</span>}
           </span>
@@ -578,7 +578,7 @@ function ProRow({
               <span
                 key={chip}
                 data-testid="why-chip"
-                className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"
+                className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
               >
                 {chip}
               </span>

@@ -26,7 +26,7 @@ describe("verdictBadge", () => {
   it("emits a green pill for auto_approve", () => {
     const spec = verdictBadge(KYC_VERDICT_FIXTURES.auto_approve);
     expect(spec.label).toBe("AI: Auto-approved");
-    expect(spec.className).toMatch(/green/);
+    expect(spec.className).toMatch(/\bbg-success\//);
   });
 
   it("emits an amber pill with the top flag for needs_review", () => {
@@ -37,13 +37,13 @@ describe("verdictBadge", () => {
     expect(spec.label).toBe(
       "AI: Needs review — Name on Aadhaar doesn't match provider's stated name",
     );
-    expect(spec.className).toMatch(/amber/);
+    expect(spec.className).toMatch(/\bbg-warning\//);
   });
 
   it("emits a red pill with the top flag for reject", () => {
     const spec = verdictBadge(KYC_VERDICT_FIXTURES.reject);
     expect(spec.label).toBe("AI: Rejected — Aadhaar photo is blurred — text OCR failed");
-    expect(spec.className).toMatch(/red/);
+    expect(spec.className).toMatch(/\bbg-destructive\//);
   });
 
   it("emits a grey unavailable pill for null (pre-SVC-307 submissions)", () => {

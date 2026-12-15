@@ -23,7 +23,7 @@ export function MyServiceRequestsLink() {
         <span
           aria-hidden
           data-testid="my-requests-count"
-          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold leading-none text-destructive-foreground"
+          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-semibold leading-none text-destructive-foreground"
         >
           {count > 9 ? "9+" : count}
         </span>

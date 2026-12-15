@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { ToneBanner } from "@/components/ToneBanner";
 import { ApiError } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -317,21 +318,16 @@ export function ServicesPicker({
       </div>
 
       {locked && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
-          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-            {t("services.locked")}
-          </p>
-        </div>
+        <ToneBanner tone="warning" icon={Lock} className="mt-4" title={t("services.locked")} />
       )}
 
       {kycBlocked && !locked && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-            {t("services.kycBlocked")}
-          </p>
-        </div>
+        <ToneBanner
+          tone="warning"
+          icon={AlertTriangle}
+          className="mt-4"
+          title={t("services.kycBlocked")}
+        />
       )}
 
       {loading && (
@@ -353,7 +349,7 @@ export function ServicesPicker({
               if (subsError) refetchSubs();
               if (catsError) refetchCats();
             }}
-            className="rounded-md bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
+            className="rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
           >
             {t("services.tryAgain")}
           </button>
@@ -381,7 +377,7 @@ export function ServicesPicker({
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label={t("services.clear")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -425,11 +421,11 @@ export function ServicesPicker({
                     >
                       <Icon className="h-5 w-5" style={{ color: tint }} />
                     </div>
-                    <span className="text-[11px] font-medium leading-tight text-foreground">
+                    <span className="text-xs font-medium leading-tight text-foreground">
                       {cat.name}
                     </span>
                     {count > 0 && (
-                      <span className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                      <span className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
                         {count}
                       </span>
                     )}
@@ -579,7 +575,7 @@ function PricingRows({
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
+          className="shrink-0 rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
         >
           {t("services.tryAgain")}
         </button>

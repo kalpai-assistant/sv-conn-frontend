@@ -4,6 +4,7 @@ import { ArrowLeft, Search, CheckCircle2, XCircle, Star } from "lucide-react";
 import { TrackingSkeleton } from "@/components/skeletons/TrackingSkeleton";
 import { StatusStepper } from "@/components/StatusStepper";
 import { ErrorState } from "@/components/ErrorState";
+import { ToneBanner } from "@/components/ToneBanner";
 import { ReviewSheet } from "@/components/ReviewSheet";
 import { TrackingMap } from "@/components/tracking/TrackingMap";
 import { TipSection } from "@/components/tracking/TipSection";
@@ -247,7 +248,7 @@ function TrackingPage() {
             >
               <Search className="h-8 w-8 text-primary" />
             </motion.div>
-            <h3 className="text-lg font-semibold text-foreground mb-1">
+            <h3 className="text-base font-semibold text-foreground mb-1">
               Searching for nearby partners
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -259,7 +260,9 @@ function TrackingPage() {
         {/* Expired State */}
         {isExpired && (
           <div className="rounded-xl border border-border bg-card p-8 mb-4 text-center">
-            <h3 className="text-lg font-semibold text-foreground mb-1">No partners found nearby</h3>
+            <h3 className="text-base font-semibold text-foreground mb-1">
+              No partners found nearby
+            </h3>
             <p className="text-sm text-muted-foreground mb-4">
               No partners found nearby. Try again.
             </p>
@@ -281,7 +284,7 @@ function TrackingPage() {
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
               <XCircle className="h-6 w-6 text-destructive" />
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-1">Booking cancelled</h3>
+            <h3 className="text-base font-semibold text-foreground mb-1">Booking cancelled</h3>
             <p className="text-sm text-muted-foreground mb-4">
               This booking was cancelled.{" "}
               {cancelledPaymentLine(booking.paymentStatus, booking.paymentMethod)}
@@ -305,7 +308,9 @@ function TrackingPage() {
         {booking.status === "EN_ROUTE" && booking.otp && (
           <div className="rounded-xl border-2 border-primary bg-accent p-5 text-center mb-4">
             <p className="text-xs text-muted-foreground mb-2">Share this OTP with your provider</p>
-            <p className="text-3xl font-bold tracking-[0.3em] text-primary">{booking.otp}</p>
+            <p className="text-2xl font-bold tabular-nums tracking-[0.3em] text-primary">
+              {booking.otp}
+            </p>
           </div>
         )}
 
@@ -386,14 +391,14 @@ function TrackingPage() {
           </div>
           <div className="flex justify-between text-sm mt-2">
             <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-medium text-foreground">
+            <span className="tabular-nums font-medium text-foreground">
               {formatRupees(booking.serviceAmount)}
             </span>
           </div>
           {booking.discountAmount > 0 && (
             <div className="flex justify-between text-sm mt-1">
               <span className="text-success">Discount</span>
-              <span className="font-medium text-success">
+              <span className="tabular-nums font-medium text-success">
                 −{formatRupees(booking.discountAmount)}
               </span>
             </div>
@@ -401,12 +406,16 @@ function TrackingPage() {
           {booking.tipAmount > 0 && (
             <div className="flex justify-between text-sm mt-1">
               <span className="text-muted-foreground">Tip</span>
-              <span className="font-medium text-foreground">{formatRupees(booking.tipAmount)}</span>
+              <span className="tabular-nums font-medium text-foreground">
+                {formatRupees(booking.tipAmount)}
+              </span>
             </div>
           )}
           <div className="flex justify-between text-sm mt-2 mb-2 pt-2 border-t border-border">
             <span className="text-muted-foreground">Total</span>
-            <span className="font-bold text-primary">{formatRupees(booking.totalAmount)}</span>
+            <span className="tabular-nums font-bold text-primary">
+              {formatRupees(booking.totalAmount)}
+            </span>
           </div>
 
           {booking.paymentMethod === "online" &&
@@ -423,7 +432,7 @@ function TrackingPage() {
               <button
                 onClick={handlePayment}
                 disabled={paymentOrderMutation.isPending}
-                className="w-full mt-2 rounded-xl bg-primary p-3 text-sm font-semibold text-primary-foreground"
+                className="tabular-nums w-full mt-2 rounded-xl bg-primary p-3 text-sm font-semibold text-primary-foreground"
               >
                 {paymentOrderMutation.isPending
                   ? "Loading..."
@@ -432,9 +441,11 @@ function TrackingPage() {
             )}
 
           {paymentState === "success" && (
-            <div className="mt-2 flex flex-col items-center gap-2 rounded-xl border border-success bg-success/10 p-4 text-center">
-              <CheckCircle2 className="h-8 w-8 text-success" />
-              <p className="text-sm font-semibold text-success">Payment successful!</p>
+            // SVC-523: the words in text-foreground, the tone on the icon.
+            // `text-success` on this tint over the page read 4.39:1.
+            <div className="mt-2 flex flex-col items-center gap-2 rounded-xl border border-success/30 bg-success/10 p-4 text-center">
+              <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />
+              <p className="text-sm font-semibold text-foreground">Payment successful!</p>
               <button
                 onClick={() => navigate({ to: "/bookings" })}
                 className="mt-1 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
@@ -473,9 +484,13 @@ function TrackingPage() {
 
         {/* Review confirmation (sheet auto-opens once on COMPLETED — see ReviewSheet below) */}
         {booking.status === "COMPLETED" && reviewSubmitted && (
-          <div className="rounded-xl border border-success bg-success/10 p-4 mb-4 text-center text-success text-sm font-medium">
-            Thank you for your feedback!
-          </div>
+          <ToneBanner
+            tone="success"
+            icon={CheckCircle2}
+            role="status"
+            className="mb-4"
+            title="Thank you for your feedback!"
+          />
         )}
 
         {/* SVC-393: one-off "Save for next time" prompt. Shown only on a

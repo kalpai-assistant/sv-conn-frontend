@@ -13,10 +13,10 @@ interface RangeMeta {
 // means since Monday. The labels have to say so, or a provider reads a Monday
 // morning ₹0 as a bug rather than as a week that has only just started.
 export const RANGE_META: Record<ByProRange, RangeMeta> = {
-  today: { tab: "Today", heading: "TODAY", empty: "Nothing yet today" },
-  week: { tab: "This week", heading: "THIS WEEK", empty: "Nothing yet this week" },
-  month: { tab: "This month", heading: "THIS MONTH", empty: "Nothing yet this month" },
-  all: { tab: "All time", heading: "ALL TIME", empty: "Nothing yet" },
+  today: { tab: "Today", heading: "Today", empty: "Nothing yet today" },
+  week: { tab: "This week", heading: "This week", empty: "Nothing yet this week" },
+  month: { tab: "This month", heading: "This month", empty: "Nothing yet this month" },
+  all: { tab: "All time", heading: "All time", empty: "Nothing yet" },
 };
 
 export const WINDOW_RANGES: EarningsRange[] = ["today", "week", "month"];

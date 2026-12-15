@@ -149,7 +149,7 @@ export function SavedAddressesSheet({
         {...(dismissible ? drag : {})}
         role="dialog"
         aria-label="Saved addresses"
-        className="safe-bottom fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[80vh] max-w-md flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl"
+        className="safe-bottom fixed bottom-0 left-0 right-0 z-50 mx-auto flex max-h-[80vh] max-w-md flex-col rounded-t-2xl border-t border-border bg-card shadow-xl"
       >
         {dismissible && (
           <div className="flex shrink-0 justify-center pt-3 pb-1">
@@ -198,7 +198,7 @@ export function SavedAddressesSheet({
                         means. */}
                     <button
                       onClick={() => onPick(addr.id)}
-                      className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                      className="pressable flex min-w-0 flex-1 items-start gap-3 text-left"
                     >
                       {addr.label === "home" ? (
                         <Home className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />

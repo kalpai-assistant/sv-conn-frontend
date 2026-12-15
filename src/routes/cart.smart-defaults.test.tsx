@@ -201,8 +201,10 @@ describe("payment method memory", () => {
   it("defaults the toggle to 'online' when nothing is stored (fresh install / post-logout)", () => {
     render(<CartPage />);
 
-    const online = screen.getByRole("button", { name: /pay online/i });
-    expect(online).toHaveClass("border-primary");
+    expect(screen.getByRole("radio", { name: /pay online/i })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("defaults the toggle to the stored method on next cart open", () => {
@@ -210,8 +212,10 @@ describe("payment method memory", () => {
 
     render(<CartPage />);
 
-    const cash = screen.getByRole("button", { name: /cash after service/i });
-    expect(cash).toHaveClass("border-primary");
+    expect(screen.getByRole("radio", { name: /cash after service/i })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("ignores a garbage value and falls back to 'online' (defensive read, same shape as the helper's own suite)", () => {
@@ -219,7 +223,9 @@ describe("payment method memory", () => {
 
     render(<CartPage />);
 
-    const online = screen.getByRole("button", { name: /pay online/i });
-    expect(online).toHaveClass("border-primary");
+    expect(screen.getByRole("radio", { name: /pay online/i })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 });

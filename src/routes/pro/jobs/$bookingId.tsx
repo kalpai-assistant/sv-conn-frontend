@@ -77,10 +77,10 @@ function JobBody({ booking }: { booking: Booking }) {
   const { t: tc } = useT();
   return (
     <>
-      <h1 className="mt-3 text-lg font-semibold text-foreground">{booking.service.name}</h1>
+      <h1 className="mt-3 text-xl font-semibold text-foreground">{booking.service.name}</h1>
       {/* Same line as the provider's job screen: whether there is cash to take
           at the door is the part a Pro needs. */}
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="tabular-nums mt-1 text-sm text-muted-foreground">
         {statusText(booking.status, tc, { pro: true })} · {formatRupees(booking.totalAmount, lang)}{" "}
         · {booking.paymentMethod === "cash" ? t("jobDetail.cash") : t("jobDetail.paidOnline")}
       </p>
@@ -97,7 +97,7 @@ function JobBody({ booking }: { booking: Booking }) {
         {booking.status === "IN_PROGRESS" && <CompleteStep bookingId={booking.id} actor="pro" />}
         {booking.status === "COMPLETED" && (
           <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <CheckCircle2 className="h-5 w-5 text-success" />
             {t("jobDetail.completed")}
           </div>
         )}

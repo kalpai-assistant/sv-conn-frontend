@@ -46,9 +46,7 @@ export function JobAddress({
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           {address.label && (
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {address.label}
-            </p>
+            <p className="text-xs font-medium text-muted-foreground">{address.label}</p>
           )}
           <p className="mt-0.5 text-sm text-foreground">{address.full}</p>
         </div>

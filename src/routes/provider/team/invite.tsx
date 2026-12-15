@@ -55,7 +55,7 @@ function InvitePage() {
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center gap-3">
         <BackButton fallbackTo="/provider/team" />
-        <h1 className="text-lg font-semibold text-foreground">{t("invite.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("invite.title")}</h1>
       </div>
 
       {sent ? (
@@ -85,7 +85,7 @@ function InvitePage() {
           <div className="space-y-2">
             <Label htmlFor="invitee-phone">{t("invite.phoneLabel")}</Label>
             <div className="flex items-center gap-2">
-              <span className="rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <span className="rounded-lg border border-input bg-muted px-3 py-2 text-sm text-muted-foreground">
                 {COUNTRY_CODE}
               </span>
               <Input

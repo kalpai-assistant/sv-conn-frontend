@@ -19,6 +19,7 @@ import { payoutState } from "@/lib/payout-status";
 import type { API_EarningsResponse, EarningsRange } from "@/hooks/useApi";
 import { proLabel, type ByProRange, type EarningsBookingItemWithPro } from "@/hooks/useProEarnings";
 import { rangeMeta } from "@/lib/earnings-ranges";
+import { Segmented } from "@/components/Segmented";
 
 export function RangeTabs<R extends ByProRange>({
   ranges,
@@ -32,36 +33,16 @@ export function RangeTabs<R extends ByProRange>({
   label?: string;
 }) {
   const { t } = useT("provider");
+  // The shared view switch (SVC-526 F1). Four ranges (My Team adds "All time")
+  // get its dense, wrapping label, the SVC-525 fit on a 339 px phone.
   return (
-    <div
-      role="tablist"
-      aria-label={label ?? t("earnings.periodLabel")}
-      className="mt-6 flex gap-1 rounded-xl bg-secondary p-1"
-    >
-      {ranges.map((r) => (
-        <button
-          key={r}
-          role="tab"
-          aria-selected={r === value}
-          onClick={() => onChange(r)}
-          // Selected is the brand purple, not the shadcn default of a white
-          // card on grey. On this screen the segment is the one control the
-          // provider operates, and a near-white pill on a near-white ground
-          // does not read as "pressed" at arm's length in daylight — which is
-          // where a provider actually uses it.
-          className={`flex-1 whitespace-nowrap rounded-lg py-2 font-medium transition-colors ${
-            // Four tabs (My Team adds "All time") don't fit a phone at text-sm.
-            ranges.length > 3 ? "px-1 text-[13px]" : "px-2 text-sm"
-          } ${
-            r === value
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          {rangeMeta(r, t).tab}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="mt-6"
+      value={value}
+      onValueChange={onChange}
+      label={label ?? t("earnings.periodLabel")}
+      options={ranges.map((r) => ({ value: r, label: rangeMeta(r, t).tab }))}
+    />
   );
 }
 
@@ -94,9 +75,7 @@ export function EarningsWindow({
   return (
     <section className="mt-4" aria-label={t("earnings.windowLabel", { range: active.inline })}>
       <div className="rounded-xl border border-border bg-card p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {active.heading}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{active.heading}</p>
         {period.isLoading ? (
           <Skeleton className="mt-2 h-7 w-28" />
         ) : period.isError ? (
@@ -196,7 +175,7 @@ function EarningRow({
                 guessed label on a screen about money. */}
             {state && (
               <span
-                className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${state.className}`}
+                className={`inline-block rounded-full px-1.5 py-0.5 text-xs font-medium ${state.className}`}
               >
                 {state.label}
               </span>
@@ -204,7 +183,7 @@ function EarningRow({
             {/* Who did it (SVC-323), beside where the money is: the two facts
                 a team SP settles a job on. */}
             {showPro && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                 {proLabel(job.professional, t)}
               </span>
             )}
@@ -216,7 +195,7 @@ function EarningRow({
           {formatRupees(job.payout_amount, lang)}
         </p>
         {/* Reserved either way — see the note above. */}
-        <p className="mt-0.5 text-xs tabular-nums text-emerald-600 dark:text-emerald-400">
+        <p className="mt-0.5 text-xs tabular-nums text-success">
           {tip > 0 ? t("earnings.tipIncluded", { amount: formatRupees(tip, lang) }) : " "}
         </p>
       </div>

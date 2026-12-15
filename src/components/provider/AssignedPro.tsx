@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 
 import { TeamPicker } from "@/components/provider/TeamPicker";
+import { ToneBanner } from "@/components/ToneBanner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -85,24 +86,23 @@ export function AssignedPro({ booking }: { booking: Booking }) {
   return (
     <>
       {unassigned ? (
-        <div
+        <ToneBanner
+          tone="warning"
+          icon={AlertTriangle}
           role="status"
-          className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/40"
+          className="mt-4"
+          title={t("assigned.nobodyTitle")}
+          detail={t("assigned.nobodyDetail")}
         >
-          <p className="flex items-center gap-2 font-medium text-foreground">
-            <AlertTriangle
-              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
-              aria-hidden
-            />
-            {t("assigned.nobodyTitle")}
-          </p>
-          <p className="mt-1 text-muted-foreground">{t("assigned.nobodyDetail")}</p>
+          {/* The one action is a full-width button under the text, not a
+              right-hand text button: it opens a picker, the screen's main
+              next step (R6 assumption: least change). */}
           {canChange && (
             <Button className="mt-3 w-full" onClick={openPicker}>
               {t("assigned.assignSomeone")}
             </Button>
           )}
-        </div>
+        </ToneBanner>
       ) : (
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-border p-3">
           <Avatar className="h-9 w-9" aria-hidden>

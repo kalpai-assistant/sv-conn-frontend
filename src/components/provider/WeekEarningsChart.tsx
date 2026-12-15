@@ -73,9 +73,7 @@ export function WeekEarningsChart({ bookings }: { bookings: API_EarningsBookingI
 
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {t("chart.byDay")}
-      </p>
+      <p className="text-xs font-medium text-muted-foreground">{t("chart.byDay")}</p>
 
       {/* A plain-language summary for anyone who cannot see the bars. The chart
           itself is decorative once this is present — the amounts are all in the
@@ -94,7 +92,12 @@ export function WeekEarningsChart({ bookings }: { bookings: API_EarningsBookingI
             tickLine={false}
             axisLine={false}
             tickMargin={6}
-            className="text-[10px]"
+            // 12 px, the type scale's floor (SVC-525). recharts reads the
+            // rendered tick's computed size to decide which labels fit.
+            fontSize={12}
+            // When seven labels can't fit, show every other day rather than
+            // shrink the text or let them overlap.
+            interval="equidistantPreserveStart"
           />
           <ChartTooltip cursor={false} content={<WeekTooltip />} />
           {/* minPointSize keeps a genuinely earning day from rendering as a

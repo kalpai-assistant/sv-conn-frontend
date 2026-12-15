@@ -60,9 +60,7 @@ export function MonthEarningsChart({ bookings }: { bookings: API_EarningsBooking
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("chart.byDay")}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{t("chart.byDay")}</p>
         {/* The readout, where a 9px bar cannot carry its own label. Shows the
             best day until one is tapped, so it is informative at rest. */}
         {shown && (
@@ -115,13 +113,13 @@ export function MonthEarningsChart({ bookings }: { bookings: API_EarningsBooking
       </ChartContainer>
 
       {/* Endpoints only. Three dates anchor the span; the rest come from tapping. */}
-      <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-muted-foreground">
+      <div className="mt-1.5 flex justify-between text-xs tabular-nums text-muted-foreground">
         <span>{firstLabel}</span>
         <span>{midDay}</span>
         <span>{lastDay}</span>
       </div>
 
-      <p className="mt-2 text-[11px] text-muted-foreground">{t("chart.tapHint")}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{t("chart.tapHint")}</p>
     </div>
   );
 }

@@ -94,7 +94,7 @@ export function PayoutSummary() {
             <p className="text-sm font-semibold text-foreground">{t("payoutSummary.owesTitle")}</p>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
               {t("payoutSummary.owesBefore")}
-              <span className="font-medium text-foreground">
+              <span className="tabular-nums font-medium text-foreground">
                 {formatRupees(data.balance_owed, lang)}
               </span>
               {t("payoutSummary.owesAfter")}
@@ -105,7 +105,7 @@ export function PayoutSummary() {
           // reason the provider can fix in a minute. Replaces the figure, since
           // a bare amount here would look like money on its way.
           <>
-            <p className="text-sm font-semibold text-foreground">
+            <p className="tabular-nums text-sm font-semibold text-foreground">
               {t("payoutSummary.waiting", { amount: formatRupees(data.pending_amount, lang) })}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">{t("payoutSummary.waitingDetail")}</p>
@@ -122,7 +122,7 @@ export function PayoutSummary() {
               <p className="text-sm font-semibold text-foreground">
                 {t("payoutSummary.comingToYou")}
               </p>
-              <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="text-xl font-bold tabular-nums text-success">
                 {formatRupees(data.pending_amount, lang)}
               </p>
             </div>
@@ -141,11 +141,11 @@ export function PayoutSummary() {
                 </div>
                 <div className="flex items-baseline justify-between text-xs">
                   <span className="text-muted-foreground">{t("payoutSummary.heldBack")}</span>
-                  <span className="tabular-nums text-amber-600 dark:text-amber-400">
+                  <span className="tabular-nums text-warning">
                     &minus; {formatRupees(data.gross_amount - data.pending_amount, lang)}
                   </span>
                 </div>
-                <p className="pt-1 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
                   {t("payoutSummary.heldBackDetail")}
                 </p>
               </div>

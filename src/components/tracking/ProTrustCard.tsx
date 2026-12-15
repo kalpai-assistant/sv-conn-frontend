@@ -79,7 +79,7 @@ export function ProTrustCard({
       <div className="flex min-h-37 items-start gap-3 p-4">
         <Avatar className="size-18 shrink-0">
           {photoUrl && <AvatarImage src={photoUrl} alt="" />}
-          <AvatarFallback className="bg-primary text-lg font-semibold text-primary-foreground">
+          <AvatarFallback className="bg-primary text-xl font-semibold text-primary-foreground">
             {initials ?? "?"}
           </AvatarFallback>
         </Avatar>
@@ -87,9 +87,9 @@ export function ProTrustCard({
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-start gap-2">
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-[16px] font-bold leading-6">{proName}</h2>
+              <h2 className="truncate text-base font-bold leading-6">{proName}</h2>
               {businessName && (
-                <p className="truncate text-[13px] leading-5 text-muted-foreground">
+                <p className="truncate text-sm leading-5 text-muted-foreground">
                   Professional at {businessName}
                 </p>
               )}
@@ -125,7 +125,7 @@ export function ProTrustCard({
             {isBackgroundVerified && (
               <Badge
                 variant="outline"
-                className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+                className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
               >
                 <ShieldCheck aria-hidden="true" className="size-3.5 text-primary" />
                 Background verified
@@ -134,7 +134,7 @@ export function ProTrustCard({
             {yearsOfExperience !== undefined && (
               <Badge
                 variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
               >
                 <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
                 {yearsOfExperience} yrs experience
@@ -143,7 +143,7 @@ export function ProTrustCard({
             {areaBookingsCount !== undefined && (
               <Badge
                 variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-[11px] font-medium text-muted-foreground"
+                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
               >
                 <MapPin aria-hidden="true" className="size-3.5" />
                 Serviced your area {areaBookingsCount} times

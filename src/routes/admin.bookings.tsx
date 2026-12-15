@@ -324,7 +324,7 @@ function AdminBookingsPage() {
       {visibleRows.length > 0 && (
         <div className="hidden overflow-x-auto rounded-lg border border-border sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-secondary/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-secondary/40 text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">Booking</th>
                 <th className="px-3 py-2 font-medium">Service</th>
@@ -382,7 +382,7 @@ function BookingRow({
       <td className="px-3 py-2 font-mono text-xs">
         <div className="flex items-center gap-2">
           {row.disputed && (
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Disputed" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-label="Disputed" />
           )}
           {row.shortId}
         </div>
@@ -421,7 +421,7 @@ function BookingCard({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2">
           {row.disputed && (
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Disputed" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-label="Disputed" />
           )}
           <span className="font-mono text-xs">{row.shortId}</span>
           <Badge variant={row.badge.variant}>{row.badge.label}</Badge>
@@ -522,12 +522,18 @@ function SummaryBlock({ booking }: { booking: API_AdminBookingResponse }) {
       <Field label="Payment">
         {booking.payment_method ?? "—"} · {booking.payment_status}
       </Field>
-      <Field label="Total charged">{formatRupees(totalCharged(booking))}</Field>
-      <Field label="Service amount">{formatRupees(booking.service_amount)}</Field>
-      <Field label="Discount">
+      <Field className="tabular-nums" label="Total charged">
+        {formatRupees(totalCharged(booking))}
+      </Field>
+      <Field className="tabular-nums" label="Service amount">
+        {formatRupees(booking.service_amount)}
+      </Field>
+      <Field className="tabular-nums" label="Discount">
         {booking.discount_amount > 0 ? `− ${formatRupees(booking.discount_amount)}` : "—"}
       </Field>
-      <Field label="Tip">{booking.tip_amount > 0 ? formatRupees(booking.tip_amount) : "—"}</Field>
+      <Field className="tabular-nums" label="Tip">
+        {booking.tip_amount > 0 ? formatRupees(booking.tip_amount) : "—"}
+      </Field>
       <Field label="Created">
         {new Date(booking.created_at).toLocaleString()} (
         {formatDistanceToNowStrict(new Date(booking.created_at), { addSuffix: true })})
@@ -559,9 +565,7 @@ function ItemsBlock({ booking }: { booking: API_AdminBookingResponse }) {
   if (!booking.items || booking.items.length === 0) return null;
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Items
-      </p>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Items</p>
       <ul className="space-y-2 text-sm">
         {booking.items.map((it) => (
           <li key={it.id} className="flex items-center justify-between">
@@ -580,9 +584,7 @@ function StatusHistoryBlock({ booking }: { booking: API_AdminBookingResponse }) 
   if (!booking.status_history || booking.status_history.length === 0) return null;
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Status history
-      </p>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Status history</p>
       <ol className="space-y-1 text-sm">
         {booking.status_history.map((e, idx) => (
           <li key={idx} className="flex items-center justify-between">
@@ -597,11 +599,20 @@ function StatusHistoryBlock({ booking }: { booking: API_AdminBookingResponse }) 
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  /** On the value line, e.g. tabular-nums for an amount. */
+  className?: string;
+}) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <div className="mt-1 text-sm text-foreground">{children}</div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <div className={`mt-1 text-sm text-foreground ${className}`}>{children}</div>
     </div>
   );
 }

@@ -22,7 +22,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
-import { AlertCircle, Apple, Download, MessageSquare, Smartphone } from "lucide-react";
+import {
+  AlertCircle,
+  Apple,
+  CheckCircle2,
+  Download,
+  MessageSquare,
+  Smartphone,
+} from "lucide-react";
+
+import { ToneBanner } from "@/components/ToneBanner";
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { detectPlatform, type Platform } from "@/lib/platform";
@@ -58,7 +67,7 @@ function DownloadPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 md:py-16">
       <header className="mb-8 text-center">
-        <h1 className="text-3xl font-bold text-foreground md:text-4xl">Get EazyServ</h1>
+        <h1 className="text-2xl font-bold text-foreground">Get EazyServ</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           On-demand home services in Pune. Beta preview.
         </p>
@@ -89,7 +98,7 @@ function AndroidSection() {
 
   return (
     <section>
-      <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-6 text-center">
         <Download className="mx-auto mb-3 h-10 w-10 text-primary" />
         {hasApk ? (
           <a
@@ -109,9 +118,7 @@ function AndroidSection() {
       </div>
 
       <div className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          How to install
-        </h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">How to install</h2>
         <ol className="space-y-3 text-sm text-foreground">
           <li>
             <span className="mr-2 font-semibold text-primary">1.</span>
@@ -148,7 +155,7 @@ function AndroidSection() {
             Android 12+ scopes &ldquo;install unknown apps&rdquo; per browser. If the toggle doesn't
             appear when you open the APK, go to:
           </p>
-          <p className="rounded bg-background px-3 py-2 font-mono text-xs">
+          <p className="rounded-lg bg-background px-3 py-2 font-mono text-xs">
             Settings → Apps → Special app access → Install unknown apps → your browser → Allow
           </p>
           <p>Then re-open the downloaded APK.</p>
@@ -165,9 +172,9 @@ function AndroidSection() {
 function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalone: boolean }) {
   if (isStandalone) {
     return (
-      <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-6 text-center">
         <Apple className="mx-auto mb-3 h-10 w-10 text-foreground" />
-        <h2 className="text-lg font-semibold text-foreground">You're already installed</h2>
+        <h2 className="text-xl font-semibold text-foreground">You're already installed</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           EazyServ is on your home screen. Open it from there for the full app experience.
         </p>
@@ -177,11 +184,11 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
 
   return (
     <section>
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-6">
         <div className="flex items-center gap-3">
           <Apple className="h-10 w-10 text-foreground" />
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Install on iPhone</h2>
+            <h2 className="text-xl font-semibold text-foreground">Install on iPhone</h2>
             <p className="text-xs text-muted-foreground">
               EazyServ runs on iOS through Safari — no App Store needed.
             </p>
@@ -190,25 +197,25 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
       </div>
 
       {!isSafari && (
-        <div className="mt-4 flex items-start gap-3 rounded-lg border border-amber-400/40 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div>
-            <p className="font-medium">Open this page in Safari</p>
-            <p className="mt-1 text-xs">
+        <ToneBanner
+          tone="warning"
+          icon={AlertCircle}
+          className="mt-4"
+          title="Open this page in Safari"
+          detail={
+            <>
               You appear to be on a different iOS browser. Only Safari can add EazyServ to your home
               screen. Copy this URL and open it in Safari:
-              <span className="mt-1 block break-all rounded bg-background px-2 py-1 font-mono text-xs">
+              <span className="mt-1 block break-all rounded-lg bg-background px-2 py-1 font-mono text-xs text-foreground">
                 {DOWNLOAD_URL}
               </span>
-            </p>
-          </div>
-        </div>
+            </>
+          }
+        />
       )}
 
       <div className="mt-6">
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Add to Home Screen
-        </h3>
+        <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Add to Home Screen</h3>
         <ol className="space-y-4 text-sm text-foreground">
           <li className="flex gap-3">
             <span className="font-semibold text-primary">1.</span>
@@ -247,9 +254,9 @@ function IosSection({ isSafari, isStandalone }: { isSafari: boolean; isStandalon
 function DesktopSection() {
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <section className="rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-6 text-center">
         <Smartphone className="mx-auto mb-3 h-10 w-10 text-primary" />
-        <h2 className="text-lg font-semibold text-foreground">Scan on your phone</h2>
+        <h2 className="text-xl font-semibold text-foreground">Scan on your phone</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Point your phone camera at the code below.
         </p>
@@ -299,17 +306,21 @@ function SmsLinkSection() {
   };
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <section className="rounded-2xl border border-border bg-card p-6">
       <MessageSquare className="mb-3 h-10 w-10 text-primary" />
-      <h2 className="text-lg font-semibold text-foreground">Text me the link</h2>
+      <h2 className="text-xl font-semibold text-foreground">Text me the link</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         We'll SMS this page to your phone. Standard rates apply.
       </p>
 
       {state === "sent" ? (
-        <div className="mt-4 rounded-lg bg-green-50 p-4 text-sm text-green-900 dark:bg-green-950/40 dark:text-green-100">
-          Sent — check your messages.
-        </div>
+        <ToneBanner
+          tone="success"
+          icon={CheckCircle2}
+          role="status"
+          className="mt-4"
+          title="Sent — check your messages."
+        />
       ) : state === "unavailable" ? (
         <div className="mt-4 rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
           SMS isn't set up yet. Scan the QR code instead.

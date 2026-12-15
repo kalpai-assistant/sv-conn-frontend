@@ -193,7 +193,10 @@ describe("earnings", () => {
 
   it("puts each member's window figure on their row", () => {
     setup(MEMBERS, [], { all: ALL, week: WEEK });
-    expect(screen.getByRole("tab", { name: "This week" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("radio", { name: "This week" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     // Total line: ₹2,100 = 700 + 1,250 + 150.
     expect(screen.getByText("₹2,100")).toBeInTheDocument();
     const asha = screen.getByText("Asha").closest("li")!;
@@ -212,7 +215,7 @@ describe("earnings", () => {
     setup(MEMBERS, [], { all: ALL, week: WEEK });
     expect(new Set(byPro.mock.calls.map(([r]) => r))).toEqual(new Set(["all", "week"]));
 
-    fireEvent.click(screen.getByRole("tab", { name: "All time" }));
+    fireEvent.click(screen.getByRole("radio", { name: "All time" }));
     expect(byPro).toHaveBeenLastCalledWith("all");
   });
 
@@ -260,7 +263,7 @@ describe("earnings", () => {
     byPro.mockImplementation((range: string) =>
       range === "all" ? loaded("all", ALL) : loaded("week", WEEK),
     );
-    fireEvent.click(screen.getByRole("tab", { name: "This month" }));
+    fireEvent.click(screen.getByRole("radio", { name: "This month" }));
     expect(screen.queryByText("₹1,250")).toBeNull();
   });
 });

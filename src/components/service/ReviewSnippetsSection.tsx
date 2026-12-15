@@ -52,9 +52,7 @@ export function ReviewSnippetsSection() {
         <h4 id="reviews-heading" className="text-sm font-semibold text-foreground">
           Recent reviews
         </h4>
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          Illustrative
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">Illustrative</span>
       </div>
       <ul className="flex flex-col gap-3">
         {PLACEHOLDER_REVIEWS.map((r, i) => (

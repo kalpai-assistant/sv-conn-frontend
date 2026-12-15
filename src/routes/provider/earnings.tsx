@@ -73,7 +73,7 @@ function ProviderEarningsPage() {
   return (
     <div className="min-h-screen p-6 pb-24">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-foreground">{t("earnings.title")}</h1>
+        <h1 className="text-xl font-semibold text-foreground">{t("earnings.title")}</h1>
         {/* Present even here: Profile left the tab bar, so an absent avatar
             would strand a provider who landed on this tab. */}
         {/* SVC-508 item 10: online state at a glance; tap goes to Home. */}
@@ -92,9 +92,7 @@ function ProviderEarningsPage() {
           The reason the tab exists. Deliberately the only thing at this size:
           a second figure this large turns a headline into a comparison. */}
       <section className="mt-6" aria-label={t("earnings.totalEarned")}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("earnings.totalEarned")}
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">{t("earnings.totalEarned")}</p>
         {summary.isLoading ? (
           <>
             <Skeleton className="mt-2 h-10 w-44" />

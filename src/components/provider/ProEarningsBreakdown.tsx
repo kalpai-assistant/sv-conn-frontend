@@ -85,7 +85,7 @@ export function ProEarningsBreakdown({
           ))}
         </ul>
         {/* The sum, said out loud: the reason "Not assigned" is a row at all. */}
-        <p className="border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">
+        <p className="tabular-nums border-t border-border px-3.5 py-2.5 text-xs text-muted-foreground">
           {t("breakdown.addsUp", {
             amount: formatRupees(data.total_payout, lang),
             range: rangeMeta(data.range, t).inline,
