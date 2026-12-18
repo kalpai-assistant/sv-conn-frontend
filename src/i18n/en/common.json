@@ -86,7 +86,6 @@
     "earnings": "Earnings",
     "bookings": "Bookings",
     "cart": "Cart",
-    "activity": "Activity",
     "withItems_one": "{{label}}, {{count}} item",
     "withItems_other": "{{label}}, {{count}} items"
   },

@@ -86,7 +86,6 @@
     "earnings": "कमाई",
     "bookings": "बुकिंग",
     "cart": "कार्ट",
-    "activity": "गतिविधि",
     "withItems_one": "{{label}}, {{count}} आइटम",
     "withItems_other": "{{label}}, {{count}} आइटम"
   },
