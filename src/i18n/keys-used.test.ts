@@ -51,6 +51,8 @@ const files = globSync(
     "hooks/useWorkStatus.ts",
     // SVC-522: the status pill on customer, SP and Pro lists.
     "components/StatusPill.tsx",
+    // SVC-530: the customer's bookings list (toasts, empty state, slot words).
+    "routes/bookings.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

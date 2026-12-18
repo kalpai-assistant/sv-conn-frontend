@@ -241,5 +241,25 @@
     "onlineCaption": "Pay now in the app",
     "cash": "Cash after service",
     "cashCaption": "Pay the professional when the job is done"
+  },
+  "myBookings": {
+    "slot": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday"
+    },
+    "empty": {
+      "activeTitle": "No active bookings",
+      "activeBody": "Book a service and track it here.",
+      "activeAction": "Browse services",
+      "pastTitle": "No past bookings",
+      "pastBody": "Once a booking is completed it'll show up here."
+    },
+    "toast": {
+      "inFlight": "You already have an active booking for {{service}}.",
+      "unavailable": "This service is no longer available.",
+      "browseSimilar": "Browse similar",
+      "skipped": "{{name}} is no longer available — skipped."
+    }
   }
 }
