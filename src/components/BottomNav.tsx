@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, CalendarDays, Clock, User, IndianRupee, ShoppingCart } from "lucide-react";
+import { Home, CalendarDays, User, IndianRupee, ShoppingCart } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
@@ -20,7 +20,6 @@ const consumerTabs = [
   { to: "/", icon: Home, label: "nav.home" },
   { to: "/bookings", icon: CalendarDays, label: "nav.bookings" },
   { to: "/cart", icon: ShoppingCart, label: "nav.cart" },
-  { to: "/activity", icon: Clock, label: "nav.activity" },
 ] as const;
 
 const providerTabs = [
