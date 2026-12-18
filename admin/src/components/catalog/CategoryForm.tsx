@@ -7,6 +7,7 @@
  * under the field it names (a 409 under the name). Edit sends only what changed.
  */
 import { useId, useRef, useState, type FormEvent } from "react";
+import { MediaManager } from "@/components/catalog/MediaManager";
 import { Field, FormError } from "@/components/catalog/Field";
 import { IconPicker } from "@/components/catalog/IconPicker";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,24 @@ const TOP_LEVEL = "__top__";
 export const ICON_HINT =
   "Customers see this icon only on categories added here. The original categories keep their designed icon, and a tile with an illustration shows that instead.";
 
+/**
+ * The form, then its photos and videos (SVC-543). The media manager sits outside
+ * the form element: its buttons and inputs must never submit the form.
+ */
 export function CategoryForm(props: Props) {
+  return (
+    <div className="min-w-0 space-y-8">
+      <CategoryFormFields {...props} />
+      <MediaManager
+        owner="category"
+        ownerId={props.mode === "edit" ? props.detail.id : null}
+        media={props.mode === "edit" ? props.detail.media : undefined}
+      />
+    </div>
+  );
+}
+
+function CategoryFormFields(props: Props) {
   const idBase = useId();
   const editing = props.mode === "edit";
   const [baseline, setBaseline] = useState<CategoryDetail | null>(editing ? props.detail : null);
