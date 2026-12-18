@@ -13,6 +13,7 @@
  */
 import { ApiError, apiFetch } from "@/lib/api";
 import type { AdminRole } from "@/lib/auth";
+import type { AdminMediaRow } from "@/lib/catalog-media";
 import { codePointLength } from "@/lib/markdown";
 import { formatRupees } from "@/lib/money";
 import { parseMoney, parseWhole } from "@/lib/number-input";
@@ -76,6 +77,8 @@ export interface CategoryDetail {
   active_subcategory_count: number;
   service_count: number;
   active_service_count: number;
+  /** SVC-542: every photo and video, active or not, in sort_order. */
+  media?: AdminMediaRow[];
 }
 
 /**
@@ -148,6 +151,8 @@ export interface ServiceDetail extends CatalogServiceRow {
    * cheapest active variant and can't be set directly.
    */
   priced_per_variant: boolean;
+  /** SVC-542: every photo and video, active or not, in sort_order. */
+  media?: AdminMediaRow[];
 }
 
 export interface CategoryCreateBody {
