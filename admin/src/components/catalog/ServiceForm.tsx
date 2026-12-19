@@ -15,6 +15,7 @@
  * variant write), untouched fields follow it and the admin's own edits stay.
  */
 import { useId, useRef, useState, type FormEvent } from "react";
+import { MediaManager } from "@/components/catalog/MediaManager";
 import { Field, FormError, Segmented } from "@/components/catalog/Field";
 import { IconPicker } from "@/components/catalog/IconPicker";
 import { MarkdownField } from "@/components/catalog/MarkdownField";
@@ -62,7 +63,24 @@ type Props = { categories: CatalogCategoryNode[] } & (
 type Status = "idle" | "saving" | "saved" | "unchanged";
 type ServerError = { field: ServiceField | null; message: string };
 
+/**
+ * The form, then its photos and videos (SVC-543). The media manager sits outside
+ * the form element: its buttons and inputs must never submit the form.
+ */
 export function ServiceForm(props: Props) {
+  return (
+    <div className="min-w-0 space-y-8">
+      <ServiceFormFields {...props} />
+      <MediaManager
+        owner="service"
+        ownerId={props.mode === "edit" ? props.detail.id : null}
+        media={props.mode === "edit" ? props.detail.media : undefined}
+      />
+    </div>
+  );
+}
+
+function ServiceFormFields(props: Props) {
   const idBase = useId();
   const editing = props.mode === "edit";
   const [baseline, setBaseline] = useState<ServiceDetail | null>(editing ? props.detail : null);
