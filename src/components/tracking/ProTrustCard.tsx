@@ -65,6 +65,8 @@ export function ProTrustCard({
   variant = "warm",
 }: ProTrustCardProps) {
   const hasRating = ratingCount > 0;
+  const hasBadge =
+    isBackgroundVerified || yearsOfExperience !== undefined || areaBookingsCount !== undefined;
   const initials = initialsFrom(proName);
 
   return (
@@ -76,7 +78,9 @@ export function ProTrustCard({
           : "border-border bg-card",
       )}
     >
-      <div className="flex min-h-37 items-start gap-3 p-4">
+      {/* SVC-534: sized by its content. A fixed min height (148 px) left an
+          empty band under a Pro with no badge, the common card on beta. */}
+      <div className="flex items-start gap-3 p-4">
         <Avatar className="size-18 shrink-0">
           {photoUrl && <AvatarImage src={photoUrl} alt="" />}
           <AvatarFallback className="bg-primary text-xl font-semibold text-primary-foreground">
@@ -121,35 +125,37 @@ export function ProTrustCard({
             </Badge>
           )}
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {isBackgroundVerified && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <ShieldCheck aria-hidden="true" className="size-3.5 text-primary" />
-                Background verified
-              </Badge>
-            )}
-            {yearsOfExperience !== undefined && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
-                {yearsOfExperience} yrs experience
-              </Badge>
-            )}
-            {areaBookingsCount !== undefined && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <MapPin aria-hidden="true" className="size-3.5" />
-                Serviced your area {areaBookingsCount} times
-              </Badge>
-            )}
-          </div>
+          {hasBadge && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {isBackgroundVerified && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <ShieldCheck aria-hidden="true" className="size-3.5 text-primary" />
+                  Background verified
+                </Badge>
+              )}
+              {yearsOfExperience !== undefined && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
+                  {yearsOfExperience} yrs experience
+                </Badge>
+              )}
+              {areaBookingsCount !== undefined && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <MapPin aria-hidden="true" className="size-3.5" />
+                  Serviced your area {areaBookingsCount} times
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>

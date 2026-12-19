@@ -67,14 +67,12 @@ export function whoIsComing(
  * screen keeps its own bigger searching block for REQUESTED.
  *
  * SVC-386: once a Pro is assigned, delegates to `ProTrustCard` for the full
- * trust surface (rating, verified badge, experience chips). The `summary`
- * line ("Deep Clean + 2 more") now sits in a small footer strip below the
- * trust card — ProTrustCard itself is purely about WHO is coming, not WHAT
- * they're doing.
+ * trust surface (rating, verified badge, experience chips). The card is only
+ * WHO is coming; WHAT they're doing ("Deep Clean + 2 more") is the title of
+ * the screen's details card (SVC-534).
  */
 export function WhoIsComingCard({
   booking,
-  summary,
   phoneNumber,
   // SVC-396: optional overrides. Left out, each falls back to the Pro on the
   // booking — and the badge to false, so "Background verified" never shows
@@ -85,8 +83,6 @@ export function WhoIsComingCard({
   isBackgroundVerified,
 }: {
   booking: Pick<Booking, "status" | "professional" | "serviceProvider">;
-  /** One line of what they're doing, e.g. "Deep Clean + 2 more". */
-  summary: string;
   /** Direct-dial number; omitted when the backend hasn't exposed it yet. */
   phoneNumber?: string | null;
   ratingAverage?: number;
@@ -112,7 +108,7 @@ export function WhoIsComingCard({
   // booking cached before these fields existed.
   const pro = booking.professional;
   return (
-    <div className="mb-4 flex flex-col gap-2">
+    <div className="mb-4">
       <ProTrustCard
         proName={who.name}
         businessName={who.business?.name}
@@ -123,9 +119,6 @@ export function WhoIsComingCard({
         bookingsCompletedCount={bookingsCompletedCount ?? pro?.bookingsCompletedCount ?? 0}
         isBackgroundVerified={isBackgroundVerified ?? pro?.isBackgroundVerified === true}
       />
-      {/* Service summary lives outside ProTrustCard — that card is "who",
-          this strip is "what". A small muted line, not a second card. */}
-      <p className="truncate px-1 text-xs text-muted-foreground">{summary}</p>
     </div>
   );
 }
