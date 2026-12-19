@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { ListRow } from "@/components/ListRow";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, apiFetch, getRefreshToken } from "@/lib/api";
 import { useProJobs } from "@/hooks/usePro";
@@ -85,12 +86,19 @@ interface DeleteAccountButtonProps {
   isTeamPro?: boolean;
   /** Consumer profile greys this out mid-edit, like Logout. */
   disabled?: boolean;
+  /**
+   * SVC-535, opt-in. `"row"`: a destructive row for a group card (the
+   * customer profile). The default centred button is what the provider
+   * screens render. Only the trigger differs; the dialog is the same.
+   */
+  variant?: "button" | "row";
 }
 
 export function DeleteAccountButton({
   persona,
   isTeamPro = false,
   disabled = false,
+  variant = "button",
 }: DeleteAccountButtonProps) {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -145,14 +153,27 @@ export function DeleteAccountButton({
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        disabled={disabled}
-        className="flex w-full items-center justify-center gap-2 rounded-xl p-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-      >
-        <Trash2 className="h-4 w-4" />
-        {t("deleteAccount.button")}
-      </button>
+      {variant === "row" ? (
+        // No chevron, like Logout: it opens a confirm, not a screen.
+        <ListRow
+          onClick={() => setOpen(true)}
+          disabled={disabled}
+          icon={Trash2}
+          label={t("deleteAccount.button")}
+          size="fixed"
+          tone="destructive"
+          chevron={false}
+        />
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          disabled={disabled}
+          className="flex w-full items-center justify-center gap-2 rounded-xl p-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+        >
+          <Trash2 className="h-4 w-4" />
+          {t("deleteAccount.button")}
+        </button>
+      )}
 
       <AlertDialog open={open} onOpenChange={onOpenChange}>
         <AlertDialogContent>

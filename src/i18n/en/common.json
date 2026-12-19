@@ -260,5 +260,28 @@
       "browseSimilar": "Browse similar",
       "skipped": "{{name}} is no longer available — skipped."
     }
+  },
+  "profile": {
+    "group": {
+      "account": "Account",
+      "work": "Work",
+      "help": "Help & legal"
+    },
+    "openPro": "Open Pro app",
+    "openProCaption": "Your jobs with {{team}}",
+    "openProTeamFallback": "your team",
+    "invite": "Have an invite code?",
+    "inviteCaption": "Join a service provider’s team",
+    "addresses": "Saved Addresses",
+    "addressesLoading": "Loading…",
+    "addressesFailed": "Couldn't load addresses",
+    "addressesNone": "None yet — add one",
+    "addressesCountInUse": "{{n}} saved · {{label}} in use",
+    "addressesCount": "{{n}} saved",
+    "serviceAlerts": "Service alerts",
+    "serviceAlertsActive": "{{n}} active",
+    "serviceAlertsNone": "None",
+    "support": "Help & Support",
+    "about": "About"
   }
 }

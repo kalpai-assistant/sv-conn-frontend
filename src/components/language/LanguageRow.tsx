@@ -18,7 +18,8 @@ import { LANGUAGE_NAMES } from "@/i18n/languages";
 import { useAuth } from "@/lib/auth-context";
 import { LanguageSheet } from "./LanguageSheet";
 
-export function LanguageRow() {
+/** `size="fixed"` (SVC-535, opt-in): the customer profile's 56 px row. */
+export function LanguageRow({ size = "default" }: { size?: "default" | "fixed" } = {}) {
   const { user } = useAuth();
   const { t } = useT();
   const stored = useStoredLanguage();
@@ -31,6 +32,7 @@ export function LanguageRow() {
       {/* SVC-549: a ListRow, so it sits in the profile screens' row groups. */}
       <ListRow
         onClick={() => setOpen(true)}
+        size={size}
         icon={Languages}
         label={t("language.row")}
         trailing={

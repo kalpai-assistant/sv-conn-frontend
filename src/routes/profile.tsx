@@ -41,7 +41,8 @@ import { NotificationsRow } from "@/components/NotificationsRow";
 import { useServiceAlerts } from "@/hooks/useServiceAlerts";
 import { LanguageRow } from "@/components/language/LanguageRow";
 import { ListRow } from "@/components/ListRow";
-import { ListGroup, Section, Sections } from "@/components/Section";
+import { Section, Sections } from "@/components/Section";
+import { useT } from "@/i18n/LanguageProvider";
 import { displayVersion } from "@/lib/version";
 
 export const Route = createFileRoute("/profile")({
@@ -67,6 +68,9 @@ function capitalise(word: string): string {
 
 function ProfilePage() {
   const { user, login, updateUser } = useAuth();
+  // SVC-535: the grouped rows' labels. English on this customer route while
+  // I18N_MODE is off; the keys exist in en, hi and mr.
+  const { t } = useT();
   // SVC-484: the count on the Service alerts row.
   const { data: serviceAlerts } = useServiceAlerts(!!user);
   const {
@@ -251,58 +255,13 @@ function ProfilePage() {
 
       {!isSetupMode && (
         <>
-          {/* The way back into the Pro app (SVC-322). The gate lands a Pro
-              there once per sign-in and then leaves them in whichever app
-              they choose; this row is the consumer side's half of that pair,
-              opposite "Book a service" on Pro Home. First, because for a Pro
-              it is the reason they opened Profile. */}
-          {/* SVC-549: grouped rows (Section / ListRow), the settings-screen
-              look E2 and E3 inherit. Untitled sections: Profile has no
-              section headings, and adding some would be a copy change. */}
+          {/* SVC-535: labelled groups (Account, Work, Help & legal, then an
+              unlabelled card for Log out and Delete), every row the one
+              56 px `size="fixed"` row. The provider profile shares these
+              parts and keeps their defaults. A group whose rows are all
+              hidden for this user is not rendered. */}
           <Sections className="px-4 pt-4 pb-4">
-            {/* The way back into the Pro app (SVC-322). The gate lands a Pro
-                there once per sign-in and then leaves them in whichever app
-                they choose; this row is the consumer side's half of that
-                pair, opposite "Book a service" on Pro Home. First, because for
-                a Pro it is the reason they opened Profile. A group of one,
-                tinted primary so it stands apart from the settings below. */}
-            {isTeamPro(proMe) && (
-              <Section>
-                <ListGroup className="border-primary/40 bg-primary/5">
-                  <ListRow
-                    to="/pro"
-                    icon={Briefcase}
-                    iconClassName="text-primary"
-                    label="Open Pro app"
-                    caption={`Your jobs with ${proMe.service_provider.business_name?.trim() || "your team"}`}
-                    className="hover:bg-primary/10"
-                  />
-                </ListGroup>
-              </Section>
-            )}
-
-            <Section list>
-              {/* SVC-375: a team Pro's language, here because their avatar
-                  opens this screen. Team Pros only, and only while
-                  i18n_enabled, so a customer sees no change. The row stays
-                  English: /profile is a customer route; the choice applies
-                  inside the Pro app. */}
-              {isTeamPro(proMe) && user?.i18n_enabled === true && <LanguageRow />}
-
-              {/* The way onto a team for someone holding an invite code
-                  (SVC-322). The SMS link opens /invite directly where App
-                  Links work; this is the way in where they don't, or after
-                  the SMS is gone. Not shown to a Pro: they are on a team
-                  already. */}
-              {proMe === null && (
-                <ListRow
-                  to="/invite"
-                  icon={Users}
-                  label="Have an invite code?"
-                  caption="Join a service provider’s team"
-                />
-              )}
-
+            <Section title={t("profile.group.account")} titleVariant="label" list>
               {/* Saved addresses (SVC-287).
 
                   The list used to be inline here, with Edit and Delete as
@@ -318,63 +277,126 @@ function ProfilePage() {
                   asked for. */}
               <ListRow
                 to="/addresses"
+                size="fixed"
                 icon={MapPin}
-                label="Saved Addresses"
+                label={t("profile.addresses")}
                 caption={
                   isAddressesLoading
-                    ? "Loading…"
+                    ? t("profile.addressesLoading")
                     : isAddressesError
-                      ? "Couldn't load addresses"
+                      ? t("profile.addressesFailed")
                       : addressCount === 0
-                        ? "None yet — add one"
+                        ? t("profile.addressesNone")
                         : selected
-                          ? `${addressCount} saved · ${capitalise(selected.label)} in use`
-                          : `${addressCount} saved`
+                          ? t("profile.addressesCountInUse", {
+                              n: addressCount,
+                              label: capitalise(selected.label),
+                            })
+                          : t("profile.addressesCount", { n: addressCount })
                 }
               />
-            </Section>
 
-            <Section list>
+              {/* SVC-375: a team Pro's language, here because their avatar
+                  opens this screen. Team Pros only, and only while
+                  i18n_enabled, so a customer sees no change. The row stays
+                  English: /profile is a customer route; the choice applies
+                  inside the Pro app. */}
+              {isTeamPro(proMe) && user?.i18n_enabled === true && <LanguageRow size="fixed" />}
+
               {/* SVC-67: the user-gesture entry point for push permission —
                   iOS Safari won't prompt without one. Renders nothing where
                   push isn't supported. */}
-              <NotificationsRow />
+              <NotificationsRow size="fixed" />
               {/* SVC-484: the open "Notify me" alerts, a screen of their own
                   like Saved Addresses. Under Notifications: they arrive as
                   pushes. */}
               <ListRow
                 to="/service-alerts"
+                size="fixed"
                 icon={BellRing}
-                label="Service alerts"
+                label={t("profile.serviceAlerts")}
                 trailing={
-                  <span className="text-xs font-medium text-muted-foreground">
+                  <span className="text-sm text-muted-foreground">
                     {serviceAlerts && serviceAlerts.length > 0
-                      ? `${serviceAlerts.length} active`
+                      ? t("profile.serviceAlertsActive", { n: serviceAlerts.length })
                       : serviceAlerts
-                        ? "None"
+                        ? t("profile.serviceAlertsNone")
                         : ""}
                   </span>
                 }
               />
-              {/* SVC-277: these were <button>s with no handler and no
-                  destination — a chevron promising a screen that did not
-                  exist. Payment History is deliberately absent rather than
-                  left dead: there is no such screen yet, and a row that does
-                  nothing is the exact bug this ticket is about. It comes back
-                  when it has somewhere to go. */}
-              <ListRow to="/support" icon={HelpCircle} label="Help & Support" />
-              <ListRow to="/about" icon={Info} label="About" />
             </Section>
 
-            {/* Buttons, not rows, so no group. Logout is shared with the
-                provider profile (SVC-269): this control was consumer-only,
-                and `__root.tsx` bounces providers off this route, so
-                providers had no way to sign out at all. Delete sits below it
-                (SVC-367), last on the screen — both stores require it, but
-                it should never be where a thumb lands first. */}
-            <Section>
-              <LogoutButton disabled={isEditing} />
+            {/* Work: at most one row today. A team Pro gets the way back to
+                the Pro app; someone on no team (`proMe === null`) the invite
+                row; while the Pro lookup is unresolved, neither, and then the
+                group is skipped rather than labelling nothing. */}
+            {(isTeamPro(proMe) || proMe === null) && (
+              <Section title={t("profile.group.work")} titleVariant="label" list>
+                {/* The way back into the Pro app (SVC-322). The gate lands a
+                    Pro there once per sign-in and then leaves them in
+                    whichever app they choose; this row is the consumer
+                    side's half of that pair, opposite "Book a service" on Pro
+                    Home. Plain since SVC-535 (it was tinted primary): the
+                    Work label now sets it apart, and the page has one row
+                    style. */}
+                {isTeamPro(proMe) && (
+                  <ListRow
+                    to="/pro"
+                    size="fixed"
+                    icon={Briefcase}
+                    label={t("profile.openPro")}
+                    caption={t("profile.openProCaption", {
+                      team:
+                        proMe.service_provider.business_name?.trim() ||
+                        t("profile.openProTeamFallback"),
+                    })}
+                  />
+                )}
+
+                {/* The way onto a team for someone holding an invite code
+                    (SVC-322). The SMS link opens /invite directly where App
+                    Links work; this is the way in where they don't, or after
+                    the SMS is gone. Not shown to a Pro: they are on a team
+                    already. */}
+                {proMe === null && (
+                  <ListRow
+                    to="/invite"
+                    size="fixed"
+                    icon={Users}
+                    label={t("profile.invite")}
+                    caption={t("profile.inviteCaption")}
+                  />
+                )}
+              </Section>
+            )}
+
+            {/* Help & legal. There are no Terms / Privacy / Refund rows on
+                Profile: legal is reached through About, so About is this
+                group's legal entry (SVC-535 says "whichever exist today").
+
+                SVC-277: these were <button>s with no handler and no
+                destination — a chevron promising a screen that did not
+                exist. Payment History is deliberately absent rather than
+                left dead: there is no such screen yet, and a row that does
+                nothing is the exact bug this ticket is about. It comes back
+                when it has somewhere to go. */}
+            <Section title={t("profile.group.help")} titleVariant="label" list>
+              <ListRow to="/support" size="fixed" icon={HelpCircle} label={t("profile.support")} />
+              <ListRow to="/about" size="fixed" icon={Info} label={t("profile.about")} />
+            </Section>
+
+            {/* Unlabelled last card. Logout is shared with the provider
+                profile (SVC-269): this control was consumer-only, and
+                `__root.tsx` bounces providers off this route, so providers
+                had no way to sign out at all. Delete sits below it (SVC-367),
+                last on the screen — both stores require it, but it should
+                never be where a thumb lands first. Both are destructive rows
+                here (`variant="row"`); the provider keeps the buttons. */}
+            <Section list>
+              <LogoutButton variant="row" disabled={isEditing} />
               <DeleteAccountButton
+                variant="row"
                 persona="consumer"
                 isTeamPro={isTeamPro(proMe)}
                 disabled={isEditing}

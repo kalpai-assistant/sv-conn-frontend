@@ -260,5 +260,28 @@
       "browseSimilar": "मिलती-जुलती देखें",
       "skipped": "{{name}} अब उपलब्ध नहीं है — छोड़ दिया गया।"
     }
+  },
+  "profile": {
+    "group": {
+      "account": "अकाउंट",
+      "work": "काम",
+      "help": "मदद और कानूनी"
+    },
+    "openPro": "Pro ऐप खोलें",
+    "openProCaption": "{{team}} के साथ आपके काम",
+    "openProTeamFallback": "आपकी टीम",
+    "invite": "इनवाइट कोड है?",
+    "inviteCaption": "किसी सर्विस प्रोवाइडर की टीम में शामिल हों",
+    "addresses": "सेव किए गए पते",
+    "addressesLoading": "लोड हो रहा है…",
+    "addressesFailed": "पते लोड नहीं हो सके",
+    "addressesNone": "अभी कोई नहीं — एक जोड़ें",
+    "addressesCountInUse": "{{n}} सेव · {{label}} इस्तेमाल में",
+    "addressesCount": "{{n}} सेव",
+    "serviceAlerts": "सर्विस अलर्ट",
+    "serviceAlertsActive": "{{n}} चालू",
+    "serviceAlertsNone": "कोई नहीं",
+    "support": "मदद और सपोर्ट",
+    "about": "हमारे बारे में"
   }
 }

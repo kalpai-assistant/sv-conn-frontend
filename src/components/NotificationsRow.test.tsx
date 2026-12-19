@@ -65,6 +65,25 @@ describe("NotificationsRow", () => {
 
       const status = await screen.findByText("On");
       expect(status).toHaveClass("text-success");
+      // SVC-535: the default size is what the provider screens render.
+      expect(status).toHaveClass("text-xs", "font-medium");
+      expect(screen.getByRole("button", { name: /notifications/i })).toHaveClass("p-4");
+    });
+
+    // FAILURE CAUGHT (SVC-535): on the customer profile, "On" off the
+    // ticket's value style (text-sm) or losing its success colour (V14), or
+    // the row off the 56 px row its group uses.
+    it('size="fixed" reads On at text-sm in green, on a 56 px row', async () => {
+      getPushPermission.mockResolvedValue("granted");
+      render(<NotificationsRow size="fixed" />);
+
+      const status = await screen.findByText("On");
+      expect(status).toHaveClass("text-sm", "text-success");
+      expect(status).not.toHaveClass("text-xs");
+      expect(status).not.toHaveClass("font-medium");
+      const row = screen.getByRole("button", { name: /notifications/i });
+      expect(row).toHaveClass("min-h-14");
+      expect(row).not.toHaveClass("p-4");
     });
 
     it("reads Blocked, in the destructive colour, when permission was denied", async () => {
