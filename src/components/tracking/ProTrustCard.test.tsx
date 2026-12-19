@@ -81,6 +81,25 @@ describe("optional experience chips", () => {
   });
 });
 
+// SVC-534: the card ended in an empty band. Its height is device-measured; what
+// jsdom can see is the badge row rendering with nothing in it.
+describe("the badge row", () => {
+  // FAILURE CAUGHT: an empty badge row (and its top margin) under the rating
+  // pill when the Pro has no badge — the most common card on beta.
+  it("is not rendered when there is no badge", () => {
+    render(<ProTrustCard {...base} isBackgroundVerified={false} />);
+    const pill = screen.getByText("42 bookings").parentElement!;
+    expect(pill.nextElementSibling).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the fix over-reaching and hiding a real badge.
+  it("is rendered when there is one", () => {
+    render(<ProTrustCard {...base} isBackgroundVerified />);
+    const pill = screen.getByText("42 bookings").parentElement!;
+    expect(pill.nextElementSibling).toHaveTextContent("Background verified");
+  });
+});
+
 describe("photo + initials fallback", () => {
   it("renders the initials when no photoUrl is provided", () => {
     render(<ProTrustCard {...base} />);
