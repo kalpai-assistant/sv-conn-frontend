@@ -260,5 +260,28 @@
       "browseSimilar": "तत्सम सेवा पहा",
       "skipped": "{{name}} आता उपलब्ध नाही — वगळले."
     }
+  },
+  "profile": {
+    "group": {
+      "account": "अकाउंट",
+      "work": "काम",
+      "help": "मदत आणि कायदेशीर"
+    },
+    "openPro": "Pro ॲप उघडा",
+    "openProCaption": "{{team}} सोबत तुमची कामे",
+    "openProTeamFallback": "तुमची टीम",
+    "invite": "इनव्हाइट कोड आहे?",
+    "inviteCaption": "सर्व्हिस प्रोव्हायडरच्या टीममध्ये सामील व्हा",
+    "addresses": "सेव्ह केलेले पत्ते",
+    "addressesLoading": "लोड होत आहे…",
+    "addressesFailed": "पत्ते लोड करता आले नाहीत",
+    "addressesNone": "अजून एकही नाही — एक जोडा",
+    "addressesCountInUse": "{{n}} सेव्ह · {{label}} वापरात",
+    "addressesCount": "{{n}} सेव्ह",
+    "serviceAlerts": "सर्व्हिस अलर्ट",
+    "serviceAlertsActive": "{{n}} चालू",
+    "serviceAlertsNone": "एकही नाही",
+    "support": "मदत आणि सपोर्ट",
+    "about": "आमच्याबद्दल"
   }
 }

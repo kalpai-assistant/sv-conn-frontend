@@ -53,6 +53,8 @@ const files = globSync(
     "components/StatusPill.tsx",
     // SVC-530: the customer's bookings list (toasts, empty state, slot words).
     "routes/bookings.tsx",
+    // SVC-535: the customer profile's group labels, rows, captions and values.
+    "routes/profile.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

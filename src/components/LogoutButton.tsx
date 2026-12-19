@@ -38,6 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ListRow } from "@/components/ListRow";
 import { useAuth } from "@/lib/auth-context";
 import { useSetOnlineStatus } from "@/hooks/useApi";
 import { useT } from "@/i18n/LanguageProvider";
@@ -54,9 +55,19 @@ interface LogoutButtonProps {
    * call entirely, the second has nothing to change.
    */
   isOnline?: boolean;
+  /**
+   * SVC-535, opt-in. `"row"`: a destructive row for a group card (the
+   * customer profile). The default outlined button is what the provider
+   * screens render. Only the trigger differs; the flow is the same.
+   */
+  variant?: "button" | "row";
 }
 
-export function LogoutButton({ disabled = false, isOnline }: LogoutButtonProps) {
+export function LogoutButton({
+  disabled = false,
+  isOnline,
+  variant = "button",
+}: LogoutButtonProps) {
   // SVC-375: translated on provider/Pro routes only; English on /profile.
   const { t } = useT();
   const navigate = useNavigate();
@@ -108,14 +119,28 @@ export function LogoutButton({ disabled = false, isOnline }: LogoutButtonProps) 
 
   return (
     <>
-      <button
-        onClick={handleClick}
-        disabled={disabled || isBusy}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive p-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-      >
-        {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-        {t("logout.button")}
-      </button>
+      {variant === "row" ? (
+        // No chevron: signing out opens nothing.
+        <ListRow
+          onClick={handleClick}
+          disabled={disabled || isBusy}
+          icon={isBusy ? Loader2 : LogOut}
+          iconClassName={isBusy ? "animate-spin" : undefined}
+          label={t("logout.button")}
+          size="fixed"
+          tone="destructive"
+          chevron={false}
+        />
+      ) : (
+        <button
+          onClick={handleClick}
+          disabled={disabled || isBusy}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive p-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+        >
+          {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+          {t("logout.button")}
+        </button>
+      )}
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
