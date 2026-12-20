@@ -56,6 +56,12 @@ interface Props {
    * when the fee eventually lands.
    */
   convenienceFee?: number;
+  /**
+   * SVC-551: controlled open state, so the cart footer's "View bill" can open
+   * the bill. Leave both out and the component keeps its own state, as before.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** 50-100 ms per line is the ticket's stagger budget; 70 ms sits inside it. */
@@ -71,8 +77,21 @@ type Line = {
   tone?: "default" | "success" | "total";
 };
 
-export function PricingBreakdown({ subtotal, discount, couponCode, convenienceFee = 0 }: Props) {
-  const [open, setOpen] = useState(false);
+export function PricingBreakdown({
+  subtotal,
+  discount,
+  couponCode,
+  convenienceFee = 0,
+  open: openProp,
+  onOpenChange,
+}: Props) {
+  const [openState, setOpenState] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : openState;
+  const setOpen = (next: boolean) => {
+    if (!controlled) setOpenState(next);
+    onOpenChange?.(next);
+  };
   const reduceMotion = useReducedMotion();
 
   const hasDiscount = discount > 0;

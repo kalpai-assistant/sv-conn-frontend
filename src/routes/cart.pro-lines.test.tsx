@@ -218,7 +218,10 @@ describe("a line with a pro", () => {
     render(<CartPage />);
 
     expect(screen.getByText("SUV · Rakesh")).toBeTruthy();
-    expect(screen.getByText("₹900")).toBeTruthy();
+    // SVC-551: the footer now shows the total as its own text, so the line's
+    // ₹900 is the one outside the footer.
+    const footer = screen.getByTestId("cart-footer");
+    expect(screen.getAllByText("₹900").filter((el) => !footer.contains(el))).toHaveLength(1);
     expect(screen.queryByText(OUT_OF_RANGE_WARNING)).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Change pro for Car wash SUV" }));

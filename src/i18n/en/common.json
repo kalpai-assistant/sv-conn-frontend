@@ -241,6 +241,11 @@
     "cash": "Cash after service",
     "cashCaption": "Pay the professional when the job is done"
   },
+  "cartFooter": {
+    "viewBill": "View bill",
+    "bookAndPay": "Book & pay",
+    "book": "Book"
+  },
   "myBookings": {
     "slot": {
       "today": "Today",
