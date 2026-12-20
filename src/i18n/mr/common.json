@@ -241,6 +241,11 @@
     "cash": "सेवेनंतर रोख",
     "cashCaption": "काम पूर्ण झाल्यावर प्रोफेशनलला पैसे द्या"
   },
+  "cartFooter": {
+    "viewBill": "बिल पाहा",
+    "bookAndPay": "बुक करा आणि पेमेंट करा",
+    "book": "बुक करा"
+  },
   "myBookings": {
     "slot": {
       "today": "आज",
