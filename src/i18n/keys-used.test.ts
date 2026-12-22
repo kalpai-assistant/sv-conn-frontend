@@ -57,6 +57,8 @@ const files = globSync(
     "routes/profile.tsx",
     // SVC-532: the floating cart pill.
     "components/cart/CartFab.tsx",
+    // SVC-537: the login screen's promise (its other strings are literals).
+    "components/AuthFlow.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

@@ -4,6 +4,9 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useAuth, type UserRole } from "@/lib/auth-context";
 import { API_BASE_URL, ApiError, apiFetch } from "@/lib/api";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { BookingsEmptyIllustration } from "@/components/EmptyStateIllustrations";
+import { useSoftKeyboardOpen } from "@/hooks/useSoftKeyboardOpen";
+import { useT } from "@/i18n/LanguageProvider";
 import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { hapticImpactLight } from "@/lib/haptics";
 import { motion, AnimatePresence } from "framer-motion";
@@ -273,6 +276,16 @@ export function AuthFlow({
   // a fresh number here would lock that invitee out of every team for life.
   const inviteOwnerSignIn = invite && role === "provider";
 
+  // SVC-537: the illustration and the customer promise are for a plain
+  // customer sign-in only. "Upfront prices" is not a promise to a provider
+  // joining, a team invitee, or an owner signing in to their business.
+  const showPromise = !invite && role === "consumer";
+  // Android shrinks the WebView to ~404 CSS px when the keyboard opens; the
+  // middle block goes so the field and Send OTP stay on screen. autoFocus
+  // alone doesn't count: the hook also needs the viewport to have shrunk.
+  const keyboardOpen = useSoftKeyboardOpen();
+  const { t } = useT();
+
   const retryAsOtherRole = () => {
     switchRole(role === "provider" ? "consumer" : "provider");
     goBackToPhone();
@@ -299,62 +312,103 @@ export function AuthFlow({
             initial={{ x: 300, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -300, opacity: 0 }}
-            className="flex h-full flex-col px-6 pt-20"
+            // safe-top here, not on the root: the root also hosts the OTP
+            // step, and AppGate's own safe-top wrapper doesn't reach this
+            // fixed layer. The inset is 0 on Android (the bar is reserved
+            // natively), so pt-12 is what clears the status bar there.
+            className="safe-top h-full"
           >
-            {/* The heading carries the role choice rather than a switch beside
+            <div className="flex h-full flex-col overflow-y-auto px-6 pb-8 pt-12">
+              {/* SVC-537: the brand, in every mode. logo-mark.png is an opaque
+                navy square that vanishes on the dark background (1.16:1);
+                the primary ring outlines it in both themes (6.4:1 dark,
+                5.8:1 light) with no per-theme class. alt="" because the
+                name sits beside it. */}
+              <div className="flex items-center gap-3">
+                <img
+                  src="/logo-mark.png"
+                  alt=""
+                  width={48}
+                  height={48}
+                  className="h-12 w-12 rounded-xl ring-1 ring-primary"
+                />
+                <span className="text-xl font-bold text-foreground">EazyServ</span>
+              </div>
+              <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+                {showPromise && !keyboardOpen && (
+                  <>
+                    {/* Hidden on short screens (a 600px phone with the keyboard
+                      closed), where it would push the form off the bottom;
+                      the promise stays. */}
+                    <div
+                      data-testid="login-illustration"
+                      className="[@media(max-height:640px)]:hidden"
+                    >
+                      <BookingsEmptyIllustration />
+                    </div>
+                    <p className="text-base font-semibold text-foreground">
+                      {t("login.promiseTitle")}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t("login.promiseSubtitle")}
+                    </p>
+                  </>
+                )}
+              </div>
+              {/* The heading carries the role choice rather than a switch beside
                 the input. A phone is bound to one role for life (SVC-253
                 Policy A), so the commitment is restated in front of the user
                 while they type the number it will bind. */}
-            <h1 className="text-2xl font-bold text-foreground">
-              {inviteOwnerSignIn
-                ? "Sign in to your business account"
-                : invite
-                  ? "Sign in to join your team"
-                  : role === "provider"
-                    ? "Join as a service provider"
-                    : "Enter your phone number"}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {inviteOwnerSignIn
-                ? "This number is a service provider's. We'll send you an OTP to sign in."
-                : invite
-                  ? "Use the number your invite was sent to. We'll send you an OTP to verify it."
-                  : role === "provider"
-                    ? "Earn on your schedule. We'll verify your number first."
-                    : "We'll send you an OTP to verify your identity"}
-            </p>
-            {errorMsg && (
-              <div className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-                {errorMsg}
-              </div>
-            )}
-            <div className="mt-8 flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-              <Phone className="h-5 w-5 text-muted-foreground" />
-              <span className="text-sm font-medium text-muted-foreground">+91</span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                readOnly={inviteOwnerSignIn}
-                placeholder="98765 43210"
-                className="min-w-0 flex-1 bg-transparent text-xl font-medium text-foreground outline-none placeholder:text-muted-foreground/50"
-                autoFocus
-              />
-            </div>
-            <button
-              onClick={handleSendOtp}
-              disabled={phone.length < 10 || loading}
-              className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground transition-all disabled:opacity-50"
-            >
-              {loading ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : (
-                <>
-                  Send OTP <ArrowRight className="h-5 w-5" />
-                </>
+              <h1 className="text-2xl font-bold text-foreground">
+                {inviteOwnerSignIn
+                  ? "Sign in to your business account"
+                  : invite
+                    ? "Sign in to join your team"
+                    : role === "provider"
+                      ? "Join as a service provider"
+                      : "Enter your phone number"}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {inviteOwnerSignIn
+                  ? "This number is a service provider's. We'll send you an OTP to sign in."
+                  : invite
+                    ? "Use the number your invite was sent to. We'll send you an OTP to verify it."
+                    : role === "provider"
+                      ? "Earn on your schedule. We'll verify your number first."
+                      : "We'll send you an OTP to verify your identity"}
+              </p>
+              {errorMsg && (
+                <div className="mt-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+                  {errorMsg}
+                </div>
               )}
-            </button>
-            {/* SVC-252: the only route into provider signup. Deliberately a
+              <div className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-card p-4">
+                <Phone className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm font-medium text-muted-foreground">+91</span>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  readOnly={inviteOwnerSignIn}
+                  placeholder="98765 43210"
+                  className="min-w-0 flex-1 bg-transparent text-xl font-medium text-foreground outline-none placeholder:text-muted-foreground/50"
+                  autoFocus
+                />
+              </div>
+              <button
+                onClick={handleSendOtp}
+                disabled={phone.length < 10 || loading}
+                className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground transition-all disabled:opacity-50"
+              >
+                {loading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    Send OTP <ArrowRight className="h-5 w-5" />
+                  </>
+                )}
+              </button>
+              {/* SVC-252: the only route into provider signup. Deliberately a
                 link and not a toggle next to the phone field — the role is
                 permanent, so a mistapped switch would strand a consumer on a
                 number that can never book, and the remedy the backend offers
@@ -362,49 +416,50 @@ export function AuthFlow({
                 Quiet by design: providers are recruited and arrive knowing to
                 look for this, while consumers are the overwhelming majority
                 and should read straight past it. */}
-            {inviteOwnerSignIn ? (
-              <button
-                type="button"
-                onClick={() => switchRole("consumer")}
-                className="mt-6 self-center text-sm font-semibold text-primary"
-              >
-                Back to joining a team
-              </button>
-            ) : invite ? null : role === "consumer" ? (
-              <>
+              {inviteOwnerSignIn ? (
                 <button
                   type="button"
-                  onClick={() => switchRole("provider")}
-                  className="mt-6 self-center text-sm font-medium text-muted-foreground underline underline-offset-4"
+                  onClick={() => switchRole("consumer")}
+                  className="mt-6 self-center text-sm font-semibold text-primary"
                 >
-                  Are you a service provider?
+                  Back to joining a team
                 </button>
-                {/* SVC-331: the only way in for a Pro who opens the app without
+              ) : invite ? null : role === "consumer" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => switchRole("provider")}
+                    className="mt-6 self-center text-sm font-medium text-muted-foreground underline underline-offset-4"
+                  >
+                    Are you a service provider?
+                  </button>
+                  {/* SVC-331: the only way in for a Pro who opens the app without
                     the invite SMS's link. /invite renders this flow again in
                     invite mode, then the code entry. Consumer mode only: a
                     team Pro must be a customer account (see `invite` above),
                     so offering it beside a provider signup would invite the
                     one combination that can never join. */}
-                <button
-                  type="button"
-                  onClick={() => navigate({ to: "/invite" })}
-                  className="mt-4 self-center text-sm font-medium text-muted-foreground underline underline-offset-4"
-                >
-                  Joining a team? I have an invite code
-                </button>
-              </>
-            ) : (
-              <div className="mt-6 flex flex-col items-center gap-1">
-                <span className="text-sm text-muted-foreground">Signing up as a provider</span>
-                <button
-                  type="button"
-                  onClick={() => switchRole("consumer")}
-                  className="text-sm font-semibold text-primary"
-                >
-                  Switch to booking a service
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    onClick={() => navigate({ to: "/invite" })}
+                    className="mt-4 self-center text-sm font-medium text-muted-foreground underline underline-offset-4"
+                  >
+                    Joining a team? I have an invite code
+                  </button>
+                </>
+              ) : (
+                <div className="mt-6 flex flex-col items-center gap-1">
+                  <span className="text-sm text-muted-foreground">Signing up as a provider</span>
+                  <button
+                    type="button"
+                    onClick={() => switchRole("consumer")}
+                    className="text-sm font-semibold text-primary"
+                  >
+                    Switch to booking a service
+                  </button>
+                </div>
+              )}
+            </div>
           </motion.div>
         )}
 
