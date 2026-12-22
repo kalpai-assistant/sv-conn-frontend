@@ -26,7 +26,7 @@
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useProSelection } from "@/lib/pro-selection-context";
-import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
+import { isTileUnbookable, useTileState } from "@/hooks/useTileState";
 import type { Service } from "@/lib/mock-data";
 
 /**
@@ -48,9 +48,9 @@ interface QuickAddButtonProps {
 export function QuickAddButton({ service, compact = false }: QuickAddButtonProps) {
   const cart = useCart();
   const { openProSelection } = useProSelection();
-  // SVC-419: ADD on an offline / coming-soon tile. Called before the
-  // early return below so the hook order never changes.
-  const trackComingSoonTap = useTileComingSoonTap(service);
+  // SVC-536: read before the early return below so the hook order never
+  // changes. An offline / coming-soon tile shows Notify me, not ADD.
+  const tile = useTileState(service);
 
   if (service.variants.length === 0) return null;
 
@@ -63,7 +63,6 @@ export function QuickAddButton({ service, compact = false }: QuickAddButtonProps
     // handler.
     event.stopPropagation();
     event.preventDefault();
-    trackComingSoonTap();
     // SVC-398's "that landed" haptic fires in the sheet, when an SP is picked
     // and the line actually lands. Opening the sheet adds nothing.
     openProSelection(service, service.variants[0].id);
@@ -82,6 +81,12 @@ export function QuickAddButton({ service, compact = false }: QuickAddButtonProps
   };
 
   if (qty === 0) {
+    // SVC-536: no ADD where the tile can't be booked; NotifyMeButton shows
+    // there on the same condition. SVC-419's tile_coming_soon_tapped now
+    // comes only from the tile tap: ADD exists only on priced tiles. Once
+    // the service is in the cart the stepper below stays in every state, so
+    // the customer can still take it out.
+    if (isTileUnbookable(tile)) return null;
     return (
       <button
         type="button"
