@@ -187,6 +187,27 @@ describe("which tab is lit", () => {
     expect(home?.className).not.toContain("text-primary");
   });
 
+  // SVC-536 V21. FAILURE CAUGHT: a category page lit no tab at all, so the
+  // customer lost where they were. It belongs to Home, where it was opened.
+  // (The provider and Pro home tabs staying exact is pinned above.)
+  it("lights the consumer Home tab on a category page, and nothing else", () => {
+    at("/category/cleaning", "consumer");
+
+    render(<BottomNav />);
+
+    expect(screen.getByText("Home").closest("a")?.className).toContain("text-primary");
+    expect(screen.getByText("Bookings").closest("a")?.className).not.toContain("text-primary");
+    expect(screen.getByText("Cart").closest("a")?.className).not.toContain("text-primary");
+  });
+
+  it("keeps the consumer Home tab dark on Bookings", () => {
+    at("/bookings", "consumer");
+
+    render(<BottomNav />);
+
+    expect(screen.getByText("Home").closest("a")?.className).not.toContain("text-primary");
+  });
+
   // SVC-391: a single `layoutId` on the active-tab pill lets framer-motion
   // slide the indicator from the previous tab to the new one. Two
   // indicators at once would freeze that animation into a cross-fade — so
