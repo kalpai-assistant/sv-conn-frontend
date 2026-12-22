@@ -55,6 +55,8 @@ const files = globSync(
     "routes/bookings.tsx",
     // SVC-535: the customer profile's group labels, rows, captions and values.
     "routes/profile.tsx",
+    // SVC-533: the service sheet's section chips.
+    "components/service/SectionChips.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

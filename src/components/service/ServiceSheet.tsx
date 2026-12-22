@@ -30,7 +30,7 @@
  * Drag-to-dismiss is real: framer-motion's `drag="y"` with a downward-only
  * constraint. Backdrop tap + hardware back also close it.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { X, Clock, Check, Star } from "lucide-react";
@@ -60,6 +60,15 @@ import { ServiceCardCompact } from "@/components/home/ServiceCardCompact";
 import { TilePrice } from "@/components/TilePrice";
 import { NotifyMeButton } from "@/components/NotifyMeButton";
 import { ServiceDescription } from "@/components/service/ServiceDescription";
+import { SectionChips } from "@/components/service/SectionChips";
+import { sectionChips, type SectionFlags, type SectionKey } from "@/lib/section-chips";
+
+/**
+ * SVC-533: whether the Reviews section renders. Always true while it is the
+ * SVC-392 placeholder; SVC-548 (E4-7) switches it to the service's real
+ * snippets here, and the Reviews chip follows.
+ */
+const hasReviews = true;
 
 interface ServiceSheetProps {
   serviceId: string;
@@ -144,6 +153,19 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   // (SVC-391) so every drag-dismissible sheet shares the same feel.
   const drag = useDragDismiss(onClose);
 
+  // SVC-533: the one answer to "does this section render", read by both the
+  // chip row and the section mounts below. FAQ is always true: FAQSection
+  // falls back to generic questions when the service has none.
+  const sections: SectionFlags = {
+    options: variants.length > 1,
+    reviews: hasReviews,
+    included: (detail?.includedItems.length ?? 0) > 0 || (detail?.exclusions.length ?? 0) > 0,
+    steps: (detail?.steps.length ?? 0) > 0,
+    faq: true,
+  };
+  const chips = sectionChips(sections);
+  const sectionRefs = useRef<Partial<Record<SectionKey, HTMLElement | null>>>({});
+
   // Resolve related entries → full Service objects from the cached catalogue
   // so the rails / list can reuse ServiceCard(Compact). An entry not in the
   // cache is a soft-deleted service (the backend already filters is_active in
@@ -221,7 +243,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
               <ServiceBanner service={service} categories={categories} />
               <div className="px-4 pt-4">
                 <div className="rounded-xl border border-border bg-card p-4">
-                  <h3 className="text-xl font-semibold text-foreground">{service.name}</h3>
+                  {/* SVC-533: no name here; the sheet header already shows it. */}
                   {/* SVC-392 / SVC-402: rating pill, or a "New" badge — never
                       "0.0 ⭐". The backend returns a null average and a 0
                       count below 10 reviews (SVC-400), so the frontend keeps
@@ -230,7 +252,7 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                       reviews. Nothing renders until the detail query lands,
                       so a rated service doesn't flash "New" first. */}
                   {detail ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {detail.ratingCount && detail.ratingAverage != null ? (
                         <div className="inline-flex h-6 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                           <Star aria-hidden="true" className="size-3.5 fill-current" />
@@ -287,14 +309,30 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                 </div>
               </div>
 
-              {variants.length > 1 && (
+              {/* SVC-533: sticky section chips, then the ticket's order —
+                  Options, Reviews, trust strip, Included, steps, before/after,
+                  FAQ. Each chip-able section mounts under its flag. */}
+              {chips.length > 0 && <div className="h-3" aria-hidden />}
+              <SectionChips
+                sections={chips}
+                rootRef={bodyRef}
+                sectionRefs={sectionRefs}
+                resetKey={serviceId}
+              />
+
+              <SectionAnchor id="options" when={sections.options} refs={sectionRefs}>
                 <VariantPicker
                   variants={variants}
                   selectedId={selectedVariant?.id}
                   onSelect={setSelectedVariantId}
                   fromPrices={fromPrices}
                 />
-              )}
+              </SectionAnchor>
+
+              {/* Placeholder content until SVC-548 (E4-7); only moved here. */}
+              <SectionAnchor id="reviews" when={sections.reviews} refs={sectionRefs}>
+                <ReviewSnippetsSection />
+              </SectionAnchor>
 
               {/* SVC-387: trust strip supersedes the former KYC/OTP card
                   at this position — one persistent credibility surface
@@ -308,22 +346,22 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
 
               {/* SVC-392: catalogue-as-mini-magazine. Each section hides
                   itself when its data is empty, so a service without copy
-                  renders what it has and nothing more.
-
-                  Ordering is deliberate — scope first (what you'll get +
-                  what you won't), then process (what we'll do + proof), then
-                  pre-booking questions (FAQ + reviews) right above the CTA.
-                  SVC-341 established that exclusions sit near the top of
-                  this section cluster to head off the "why wasn't this
-                  done?" dispute. */}
-              <IncludedExcludedSection
-                included={detail?.includedItems ?? []}
-                excluded={detail?.exclusions ?? []}
-              />
-              <RichStepsSection steps={detail?.steps ?? []} />
+                  renders what it has and nothing more. Scope first (what
+                  you'll get + what you won't: SVC-341 keeps exclusions near
+                  the top), then process (steps + proof), then FAQ. */}
+              <SectionAnchor id="included" when={sections.included} refs={sectionRefs}>
+                <IncludedExcludedSection
+                  included={detail?.includedItems ?? []}
+                  excluded={detail?.exclusions ?? []}
+                />
+              </SectionAnchor>
+              <SectionAnchor id="steps" when={sections.steps} refs={sectionRefs}>
+                <RichStepsSection steps={detail?.steps ?? []} />
+              </SectionAnchor>
               <BeforeAfterSection pairs={detail?.beforeAfterPhotos ?? []} />
-              <FAQSection faqs={detail?.faqs ?? []} />
-              <ReviewSnippetsSection />
+              <SectionAnchor id="faq" when={sections.faq} refs={sectionRefs}>
+                <FAQSection faqs={detail?.faqs ?? []} />
+              </SectionAnchor>
 
               {/* SVC-292 related surfaces. Section titles are human — the
                   ticket calls out "Hooks / Upsells / Related" as internal
@@ -376,6 +414,36 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
         )}
       </motion.div>
     </>
+  );
+}
+
+/**
+ * SVC-533: a chip's jump target. Mounts its section only when the sheet's
+ * flag says it renders (the same flag the chip reads), and registers the
+ * element for the chip row's scroll + observer. `scroll-mt-12` keeps the
+ * section's top clear of the 48 px sticky row.
+ */
+function SectionAnchor({
+  id,
+  when,
+  refs,
+  children,
+}: {
+  id: SectionKey;
+  when: boolean;
+  refs: RefObject<Partial<Record<SectionKey, HTMLElement | null>>>;
+  children: ReactNode;
+}) {
+  if (!when) return null;
+  return (
+    <div
+      ref={(el) => {
+        refs.current[id] = el;
+      }}
+      className="scroll-mt-12"
+    >
+      {children}
+    </div>
   );
 }
 

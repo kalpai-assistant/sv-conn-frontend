@@ -288,5 +288,15 @@
     "serviceAlertsNone": "एकही नाही",
     "support": "मदत आणि सपोर्ट",
     "about": "आमच्याबद्दल"
+  },
+  "serviceSheet": {
+    "sections": {
+      "label": "विभाग",
+      "options": "पर्याय",
+      "reviews": "रिव्ह्यू",
+      "included": "काय समाविष्ट",
+      "steps": "कसे होते",
+      "faq": "प्रश्नोत्तरे"
+    }
   }
 }

@@ -104,3 +104,104 @@ describe("VariantPicker rows", () => {
     expect(onSelect).toHaveBeenCalledWith("v2");
   });
 });
+
+// ---------------------------------------------------------------------------
+// SVC-533: 2–3 options in one group read as side-by-side cards.
+// ---------------------------------------------------------------------------
+
+const grouped = (id: string, label: string, subcategory: string | null): ServiceVariant => ({
+  ...variant(id, label, 999),
+  subcategory,
+});
+const renderWith = (variants: ServiceVariant[], fromPrices?: API_ServiceFromPrice) => {
+  const onSelect = vi.fn();
+  const view = render(
+    <VariantPicker
+      variants={variants}
+      selectedId={variants[0].id}
+      onSelect={onSelect}
+      fromPrices={fromPrices}
+    />,
+  );
+  return { onSelect, unmount: view.unmount };
+};
+/** The layout of each group's container, in order. */
+const layouts = () =>
+  [...document.querySelectorAll("[data-layout]")].map((el) => ({
+    layout: el.getAttribute("data-layout"),
+    cols: el.classList.contains("grid-cols-3")
+      ? 3
+      : el.classList.contains("grid-cols-2")
+        ? 2
+        : null,
+    rows: el.querySelectorAll('[data-testid="variant-row"]').length,
+  }));
+
+describe("VariantPicker cards vs list (SVC-533)", () => {
+  // FAILURE CAUGHT: the card threshold off by one either way (ticket: a
+  // 2-variant service shows cards, 4+ keep the list).
+  it("2 ungrouped → 2 cards side by side; 3 → 3 columns; 4 → today's list", () => {
+    const { unmount } = render(
+      <VariantPicker variants={VARIANTS.slice(0, 2)} selectedId="v1" onSelect={vi.fn()} />,
+    );
+    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 2 }]);
+    unmount();
+
+    const three = render(
+      <VariantPicker variants={VARIANTS.slice(0, 3)} selectedId="v1" onSelect={vi.fn()} />,
+    );
+    expect(layouts()).toEqual([{ layout: "cards", cols: 3, rows: 3 }]);
+    three.unmount();
+
+    render(<VariantPicker variants={VARIANTS} selectedId="v1" onSelect={vi.fn()} />);
+    expect(layouts()).toEqual([{ layout: "list", cols: null, rows: 4 }]);
+  });
+
+  // FAILURE CAUGHT: counting per group instead of per service — Urinal
+  // cleaning (Residential + Commercial) would get two half-rows of cards, and
+  // Mattress cleaning (one "Cleaning" group) would lose its cards.
+  it("3 under one heading → cards under it; 2 + 1 in two groups → list", () => {
+    const { unmount } = renderWith([
+      grouped("a", "Single", "Cleaning"),
+      grouped("b", "Double", "Cleaning"),
+      grouped("c", "King", "Cleaning"),
+    ]);
+    expect(layouts()).toEqual([{ layout: "cards", cols: 3, rows: 3 }]);
+    expect(screen.getAllByText("Cleaning")).toHaveLength(1);
+    unmount();
+
+    renderWith([
+      grouped("a", "1 urinal", "Residential"),
+      grouped("b", "2 urinals", "Residential"),
+      grouped("c", "Per block", "Commercial"),
+    ]);
+    expect(layouts()).toEqual([
+      { layout: "list", cols: null, rows: 2 },
+      { layout: "list", cols: null, rows: 1 },
+    ]);
+  });
+
+  // FAILURE CAUGHT: the card markup dropping an SVC-496 state that the list
+  // tests above only check on the list path — a greyed option becoming
+  // pickable, or the out-of-range note vanishing.
+  it("cards keep from ₹X, the out-of-range note and a disabled No pros", async () => {
+    const { onSelect } = renderWith(VARIANTS.slice(0, 3), ROW);
+    expect(layouts()[0].layout).toBe("cards");
+    const card = (label: string) =>
+      screen.getAllByTestId("variant-row").find((r) => r.textContent?.includes(label))!;
+
+    expect(card("1 bathroom").textContent).toContain("from ₹500");
+    expect(within(card("2 bathrooms")).getByText(VARIANT_OUT_OF_RANGE_TEXT)).toBeInTheDocument();
+
+    const greyed = card("3 bathrooms");
+    expect(within(greyed).getByText(VARIANT_NO_PROS_TEXT)).toBeInTheDocument();
+    expect(greyed).toHaveAttribute("aria-disabled", "true");
+    expect(greyed).toHaveClass("opacity-50");
+    expect(within(greyed).getByRole("radio")).toBeDisabled();
+    await userEvent.click(greyed);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await userEvent.click(card("2 bathrooms"));
+    expect(onSelect).toHaveBeenCalledWith("v2");
+  });
+});
