@@ -27,7 +27,14 @@
  * shown above) sit side by side as cards, so they compare at a glance. Two or
  * more groups, or 4+ options, keep the list. A card is the same label + hidden
  * native radio as a row, with every SVC-496 state.
+ *
+ * Always two columns: three in a row were ~80 px of text each at 360 px, and
+ * the device pass at font scale 1.3 cut Waxing's "Full arms + legs +
+ * underarms" to "Full arms + legs …". A third card wraps to the next row.
+ * Labels are never clamped (an option name must be readable in full) and
+ * may wrap after "/" ("Double/Queen").
  */
+import { Fragment } from "react";
 import type { API_ServiceFromPrice } from "@/hooks/useApi";
 import type { ServiceVariant } from "@/lib/mock-data";
 import { formatRupees } from "@/lib/currency";
@@ -75,10 +82,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
             )}
 
             {cards ? (
-              <div
-                data-layout="cards"
-                className={`grid gap-2 ${group.items.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
-              >
+              <div data-layout="cards" className="grid grid-cols-2 gap-2">
                 {group.items.map((variant) => (
                   <VariantCard
                     key={variant.id}
@@ -86,7 +90,6 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
                     selectedId={selectedId}
                     onSelect={onSelect}
                     fromPrices={fromPrices}
-                    labelClamp={group.items.length === 3 ? "line-clamp-3" : "line-clamp-2"}
                   />
                 ))}
               </div>
@@ -186,14 +189,11 @@ function VariantCard({
   selectedId,
   onSelect,
   fromPrices,
-  labelClamp,
 }: {
   variant: ServiceVariant;
   selectedId: string | undefined;
   onSelect: (variantId: string) => void;
   fromPrices?: API_ServiceFromPrice;
-  /** 2 lines for two cards; 3 for three (~80 px of text at 360 px). */
-  labelClamp: "line-clamp-2" | "line-clamp-3";
 }) {
   const priceState = variantPriceState(fromPrices, variant.id, variant.price);
   const disabled = priceState.kind === "no-pros";
@@ -220,11 +220,11 @@ function VariantCard({
         className="sr-only"
       />
       <span
-        className={`${labelClamp} break-words text-sm font-semibold ${
+        className={`break-words text-sm font-semibold ${
           disabled ? "text-muted-foreground" : "text-foreground"
         }`}
       >
-        {variant.label}
+        <WrapAfterSlash text={variant.label} />
       </span>
       <span className="mt-auto pt-2">
         {priceState.kind === "no-pros" ? (
@@ -254,5 +254,28 @@ function VariantCard({
         )}
       </span>
     </label>
+  );
+}
+
+/**
+ * The text with a line-break opportunity after each "/": Chrome won't wrap
+ * there by itself, so "Double/Queen" in a narrow card split mid-word. `<wbr>`
+ * adds no characters, so the text (and the radio's name) stays the same.
+ */
+function WrapAfterSlash({ text }: { text: string }) {
+  const parts = text.split("/");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && (
+            <>
+              /<wbr />
+            </>
+          )}
+        </Fragment>
+      ))}
+    </>
   );
 }

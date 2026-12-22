@@ -139,8 +139,10 @@ const layouts = () =>
 
 describe("VariantPicker cards vs list (SVC-533)", () => {
   // FAILURE CAUGHT: the card threshold off by one either way (ticket: a
-  // 2-variant service shows cards, 4+ keep the list).
-  it("2 ungrouped → 2 cards side by side; 3 → 3 columns; 4 → today's list", () => {
+  // 2-variant service shows cards, 4+ keep the list), or 3 options going
+  // back to 3 columns — ~80 px a card at 360 px, where the device pass
+  // (font scale 1.3) cut Waxing's "Full arms + legs + underarms".
+  it("2 ungrouped → 2 cards side by side; 3 → 2 columns, the 3rd wraps; 4 → today's list", () => {
     const { unmount } = render(
       <VariantPicker variants={VARIANTS.slice(0, 2)} selectedId="v1" onSelect={vi.fn()} />,
     );
@@ -150,7 +152,7 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
     const three = render(
       <VariantPicker variants={VARIANTS.slice(0, 3)} selectedId="v1" onSelect={vi.fn()} />,
     );
-    expect(layouts()).toEqual([{ layout: "cards", cols: 3, rows: 3 }]);
+    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 3 }]);
     three.unmount();
 
     render(<VariantPicker variants={VARIANTS} selectedId="v1" onSelect={vi.fn()} />);
@@ -166,7 +168,7 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
       grouped("b", "Double", "Cleaning"),
       grouped("c", "King", "Cleaning"),
     ]);
-    expect(layouts()).toEqual([{ layout: "cards", cols: 3, rows: 3 }]);
+    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 3 }]);
     expect(screen.getAllByText("Cleaning")).toHaveLength(1);
     unmount();
 
@@ -203,5 +205,36 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
 
     await userEvent.click(card("2 bathrooms"));
     expect(onSelect).toHaveBeenCalledWith("v2");
+  });
+
+  // FAILURE CAUGHT: an option name cut to "Full arms + legs …" (a line clamp
+  // on the card label) — the customer can't tell which option they pick.
+  it("never clamps a card's label", () => {
+    renderWith([
+      grouped("a", "Full arms", null),
+      grouped("b", "Full legs", null),
+      grouped("c", "Full arms + legs + underarms", null),
+    ]);
+    for (const row of screen.getAllByTestId("variant-row")) {
+      for (const el of row.querySelectorAll("*")) {
+        expect(String(el.className)).not.toMatch(/line-clamp|truncate/);
+      }
+    }
+  });
+
+  // FAILURE CAUGHT: "Double/Queen" breaking mid-word ("Double/Qu|een") in a
+  // narrow card, because Chrome won't wrap after "/" — or the fix changing
+  // the label's text, which names the radio.
+  it("lets a card label wrap after '/', with its text unchanged", () => {
+    renderWith([
+      grouped("a", "Single", "Cleaning"),
+      grouped("b", "Double/Queen", "Cleaning"),
+      grouped("c", "King", "Cleaning"),
+    ]);
+    const card = screen.getAllByTestId("variant-row")[1];
+    expect(card.querySelector("wbr")).not.toBeNull();
+    expect(card.querySelector("wbr")?.previousSibling?.textContent).toMatch(/\/$/);
+    expect(within(card).getByRole("radio")).toBeInTheDocument();
+    expect(card.textContent).toContain("Double/Queen");
   });
 });
