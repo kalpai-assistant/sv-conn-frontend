@@ -98,8 +98,12 @@ describe("a word wider than its claim box wraps inside it (SVC-536)", () => {
 
     for (const label of ["Background-verified pros", "Full refund guarantee"]) {
       const claim = screen.getByText(label).parentElement!;
-      expect(claim).toHaveClass("flex-col", "hyphens-auto", "break-words");
-      expect(claim.className).toContain("[overflow-wrap:anywhere]");
+      expect(claim).toHaveClass("flex-col", "hyphens-auto", "wrap-anywhere");
+      // break-words sets the same property and comes later in the built CSS,
+      // so beside wrap-anywhere it wins: on the device the claim then still
+      // overran by 2 px each side at 1.3, as "Background" does not hyphenate
+      // next to its hard hyphen.
+      expect(claim).not.toHaveClass("break-words");
     }
   });
 
@@ -111,7 +115,7 @@ describe("a word wider than its claim box wraps inside it (SVC-536)", () => {
     const claim = screen.getByText("Background-verified pros").parentElement!;
     expect(claim).not.toHaveClass("flex-col");
     expect(claim).not.toHaveClass("hyphens-auto");
-    expect(claim.className).not.toContain("[overflow-wrap:anywhere]");
+    expect(claim).not.toHaveClass("wrap-anywhere");
   });
 });
 

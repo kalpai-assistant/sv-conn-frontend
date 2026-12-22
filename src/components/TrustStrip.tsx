@@ -103,11 +103,12 @@ export function TrustStrip({
               // Full variant: the icon goes above the label and a word may break
               // inside its box (SVC-536). At font scale 1.3 on a 339 px phone
               // "Background-" alone is 95 px in a 91 px claim, so moving the
-              // icon is not enough: hyphens-auto breaks it at a syllable, and
-              // overflow-wrap:anywhere is the last backstop if no hyphenation
-              // dictionary is available.
-              variant === "full" &&
-                "flex-col gap-1 hyphens-auto break-words [overflow-wrap:anywhere]",
+              // icon is not enough. hyphens-auto breaks words at a syllable where
+              // it can, but Chrome does not hyphenate "Background" next to its
+              // hard hyphen, so wrap-anywhere is the backstop. Never add
+              // break-words beside it: same property, later in the built CSS,
+              // so it wins and the word overruns again.
+              variant === "full" && "flex-col gap-1 hyphens-auto wrap-anywhere",
               index > 0 && variant === "compact" && "border-l border-border/70",
             )}
           >
