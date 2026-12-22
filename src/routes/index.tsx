@@ -35,8 +35,9 @@ function HomePage() {
   // No category state at this level: a tile is a link to that category's
   // own page. Home is a launchpad, not a filtered view of itself.
   //
-  // `pb-20` clears the nav; with the cart pill up (SVC-532) the padding grows
-  // so the last card scrolls clear of the pill too.
+  // `pb-20` here plus the shell's `pb-20` in __root clear the nav and the
+  // cart pill (SVC-532); while the pill shows, `cartPillPagePadding` adds the
+  // safe-area inset it sits on.
   const cartPill = useCartPillVisible();
   return (
     <div className="min-h-screen pb-20" style={cartPillPagePadding(cartPill)}>

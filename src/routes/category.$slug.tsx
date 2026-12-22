@@ -55,7 +55,8 @@ function CategoryPage() {
 
   const { openCategory } = useCategorySheet();
   const navigate = useNavigate();
-  // SVC-532: room for the cart pill under the list, on both frames below.
+  // SVC-532: while the cart pill shows, both frames below add the safe-area
+  // inset it sits on to their pb-20 (see useCartPillVisible for the sums).
   const cartPillPadding = cartPillPagePadding(useCartPillVisible());
 
   // L1 deep-link: open the sheet on Home and replace the URL so back does
@@ -129,8 +130,9 @@ function CategoryPage() {
   const tint = categoryColor(category.sortOrder);
 
   return (
-    // `pb-20` like the tab routes: 80px clears the BottomNav. With the cart
-    // pill up, `cartPillPadding` grows it so the last card clears the pill.
+    // `pb-20` like the tab routes. With the shell's own `pb-20` in __root
+    // that's 160px, which clears the BottomNav and the cart pill above it;
+    // `cartPillPadding` adds the safe-area inset while the pill shows.
     <div className="min-h-screen pb-20" style={cartPillPadding}>
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
