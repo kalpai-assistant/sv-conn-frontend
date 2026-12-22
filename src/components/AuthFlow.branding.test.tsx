@@ -152,6 +152,21 @@ describe("AuthFlow branded phone step (SVC-537)", () => {
     });
   });
 
+  it("scrolls on a layer of its own, not on the flex column", () => {
+    // FAILURE CAUGHT (SVC-537 device pass, F1): with the scroll container
+    // also being the h-full flex column, the keyboard's 405px viewport made
+    // flex-shrink squash Send OTP from 56px to 21px. jsdom has no layout, so
+    // this pins the structure that prevents it: the column only has a min
+    // height and grows; the layer around it scrolls.
+    render(<AuthFlow onComplete={() => {}} />);
+
+    const column = screen.getByRole("button", { name: /send otp/i }).parentElement!;
+    expect(column).toHaveClass("flex", "flex-col", "min-h-full");
+    expect(column).not.toHaveClass("h-full");
+    expect(column).not.toHaveClass("overflow-y-auto");
+    expect(column.parentElement).toHaveClass("overflow-y-auto");
+  });
+
   describe("with the keyboard open", () => {
     it("drops the illustration and the promise, keeps the brand, the field and Send OTP", async () => {
       // FAILURE CAUGHT: the keyboard rule inverted, or the field and button

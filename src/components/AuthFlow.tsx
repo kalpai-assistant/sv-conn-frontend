@@ -316,9 +316,13 @@ export function AuthFlow({
             // step, and AppGate's own safe-top wrapper doesn't reach this
             // fixed layer. The inset is 0 on Android (the bar is reserved
             // natively), so pt-12 is what clears the status bar there.
-            className="safe-top h-full"
+            // This layer scrolls; the column inside only has a min height.
+            // One element doing both squashed Send OTP to its text height
+            // (21px) once the keyboard left 405px (SVC-537 device pass):
+            // flex-shrink beats h-14 in an overflowing flex column.
+            className="safe-top h-full overflow-y-auto"
           >
-            <div className="flex h-full flex-col overflow-y-auto px-6 pb-8 pt-12">
+            <div className="flex min-h-full flex-col px-6 pb-8 pt-12">
               {/* SVC-537: the brand, in every mode. logo-mark.png is an opaque
                 navy square that vanishes on the dark background (1.16:1);
                 the primary ring outlines it in both themes (6.4:1 dark,
