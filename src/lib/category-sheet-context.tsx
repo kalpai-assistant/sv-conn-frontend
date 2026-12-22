@@ -5,7 +5,7 @@
  * Tapping a sub-category navigates to that L2's own `/category/{slug}`
  * services listing page (the existing screen, unchanged).
  *
- * The sheet lives at the root so `CategoryRail` and the `/category/$slug`
+ * The sheet lives at the root so Home's `CategoryGrid` and the `/category/$slug`
  * L1-deep-link stub can both call `openCategory(id)` without prop drilling.
  */
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
