@@ -23,16 +23,15 @@
  * can't be picked. With no from-prices row the rows show catalogue prices,
  * like the header. See variantPriceState.
  *
- * SVC-533 (SS3): 2–3 options in ONE group (no heading, or a single heading
- * shown above) sit side by side as cards, so they compare at a glance. Two or
- * more groups, or 4+ options, keep the list. A card is the same label + hidden
- * native radio as a row, with every SVC-496 state.
+ * SVC-533 (SS3): exactly 2 options in ONE group (no heading, or a single
+ * heading shown above) sit side by side as cards, so they compare at a
+ * glance. 3+ options, or two or more groups, keep the list: elsewhere in the
+ * app a grid holds only short items (tip amounts, icons, pictures), a name +
+ * price is a full-width row, and 3 cards left a lopsided half row. A card is
+ * the same label + hidden native radio as a row, with every SVC-496 state.
  *
- * Always two columns: three in a row were ~80 px of text each at 360 px, and
- * the device pass at font scale 1.3 cut Waxing's "Full arms + legs +
- * underarms" to "Full arms + legs …". A third card wraps to the next row.
- * Labels are never clamped (an option name must be readable in full) and
- * may wrap after "/" ("Double/Queen").
+ * Card labels are never clamped (an option name must be readable in full)
+ * and may wrap after "/" ("Double/Queen").
  */
 import { Fragment } from "react";
 import type { API_ServiceFromPrice } from "@/hooks/useApi";
@@ -68,7 +67,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
     },
     [],
   );
-  const cards = groups.length === 1 && variants.length >= 2 && variants.length <= 3;
+  const cards = groups.length === 1 && variants.length === 2;
 
   return (
     <fieldset className="px-4 pt-5">
@@ -183,7 +182,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
   );
 }
 
-/** SVC-533: one option as a card (2–3 options in one group). */
+/** SVC-533: one option as a card (exactly 2 options in one group). */
 function VariantCard({
   variant,
   selectedId,

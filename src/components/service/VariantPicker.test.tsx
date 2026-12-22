@@ -106,7 +106,7 @@ describe("VariantPicker rows", () => {
 });
 
 // ---------------------------------------------------------------------------
-// SVC-533: 2–3 options in one group read as side-by-side cards.
+// SVC-533: exactly 2 options in one group read as side-by-side cards.
 // ---------------------------------------------------------------------------
 
 const grouped = (id: string, label: string, subcategory: string | null): ServiceVariant => ({
@@ -138,11 +138,11 @@ const layouts = () =>
   }));
 
 describe("VariantPicker cards vs list (SVC-533)", () => {
-  // FAILURE CAUGHT: the card threshold off by one either way (ticket: a
-  // 2-variant service shows cards, 4+ keep the list), or 3 options going
-  // back to 3 columns — ~80 px a card at 360 px, where the device pass
-  // (font scale 1.3) cut Waxing's "Full arms + legs + underarms".
-  it("2 ungrouped → 2 cards side by side; 3 → 2 columns, the 3rd wraps; 4 → today's list", () => {
+  // FAILURE CAUGHT: the card threshold drifting off 2 (Tushar's decision:
+  // cards only for exactly 2 options; a name + price is a full-width row
+  // anywhere else in the app, and 3 cards left a lopsided half row), e.g.
+  // back to `<= 3`, which puts Waxing in cards again.
+  it("2 ungrouped → 2 cards side by side; 3 (Waxing) → the list; 4 → the list", () => {
     const { unmount } = render(
       <VariantPicker variants={VARIANTS.slice(0, 2)} selectedId="v1" onSelect={vi.fn()} />,
     );
@@ -152,7 +152,7 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
     const three = render(
       <VariantPicker variants={VARIANTS.slice(0, 3)} selectedId="v1" onSelect={vi.fn()} />,
     );
-    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 3 }]);
+    expect(layouts()).toEqual([{ layout: "list", cols: null, rows: 3 }]);
     three.unmount();
 
     render(<VariantPicker variants={VARIANTS} selectedId="v1" onSelect={vi.fn()} />);
@@ -160,15 +160,24 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
   });
 
   // FAILURE CAUGHT: counting per group instead of per service — Urinal
-  // cleaning (Residential + Commercial) would get two half-rows of cards, and
-  // Mattress cleaning (one "Cleaning" group) would lose its cards.
-  it("3 under one heading → cards under it; 2 + 1 in two groups → list", () => {
+  // cleaning (Residential + Commercial, 2 + 1) would get a 2-card group, and
+  // a 2-option service under one heading would lose its cards; or 3 under
+  // one heading (Mattress) going back to cards.
+  it("2 under one heading → cards; 3 under one heading (Mattress) → list; 2 + 1 in two groups → list", () => {
+    const two = renderWith([
+      grouped("a", "Single", "Cleaning"),
+      grouped("b", "Double", "Cleaning"),
+    ]);
+    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 2 }]);
+    expect(screen.getAllByText("Cleaning")).toHaveLength(1);
+    two.unmount();
+
     const { unmount } = renderWith([
       grouped("a", "Single", "Cleaning"),
       grouped("b", "Double", "Cleaning"),
       grouped("c", "King", "Cleaning"),
     ]);
-    expect(layouts()).toEqual([{ layout: "cards", cols: 2, rows: 3 }]);
+    expect(layouts()).toEqual([{ layout: "list", cols: null, rows: 3 }]);
     expect(screen.getAllByText("Cleaning")).toHaveLength(1);
     unmount();
 
@@ -187,14 +196,19 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
   // tests above only check on the list path — a greyed option becoming
   // pickable, or the out-of-range note vanishing.
   it("cards keep from ₹X, the out-of-range note and a disabled No pros", async () => {
-    const { onSelect } = renderWith(VARIANTS.slice(0, 3), ROW);
-    expect(layouts()[0].layout).toBe("cards");
     const card = (label: string) =>
       screen.getAllByTestId("variant-row").find((r) => r.textContent?.includes(label))!;
 
+    const priced = renderWith(VARIANTS.slice(0, 2), ROW);
+    expect(layouts()[0].layout).toBe("cards");
     expect(card("1 bathroom").textContent).toContain("from ₹500");
     expect(within(card("2 bathrooms")).getByText(VARIANT_OUT_OF_RANGE_TEXT)).toBeInTheDocument();
+    await userEvent.click(card("2 bathrooms"));
+    expect(priced.onSelect).toHaveBeenCalledWith("v2");
+    priced.unmount();
 
+    const { onSelect } = renderWith([VARIANTS[0], VARIANTS[2]], ROW);
+    expect(layouts()[0].layout).toBe("cards");
     const greyed = card("3 bathrooms");
     expect(within(greyed).getByText(VARIANT_NO_PROS_TEXT)).toBeInTheDocument();
     expect(greyed).toHaveAttribute("aria-disabled", "true");
@@ -202,9 +216,6 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
     expect(within(greyed).getByRole("radio")).toBeDisabled();
     await userEvent.click(greyed);
     expect(onSelect).not.toHaveBeenCalled();
-
-    await userEvent.click(card("2 bathrooms"));
-    expect(onSelect).toHaveBeenCalledWith("v2");
   });
 
   // FAILURE CAUGHT: an option name cut to "Full arms + legs …" (a line clamp
@@ -212,9 +223,9 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
   it("never clamps a card's label", () => {
     renderWith([
       grouped("a", "Full arms", null),
-      grouped("b", "Full legs", null),
-      grouped("c", "Full arms + legs + underarms", null),
+      grouped("b", "Full arms + legs + underarms", null),
     ]);
+    expect(layouts()[0].layout).toBe("cards");
     for (const row of screen.getAllByTestId("variant-row")) {
       for (const el of row.querySelectorAll("*")) {
         expect(String(el.className)).not.toMatch(/line-clamp|truncate/);
@@ -226,11 +237,8 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
   // narrow card, because Chrome won't wrap after "/" — or the fix changing
   // the label's text, which names the radio.
   it("lets a card label wrap after '/', with its text unchanged", () => {
-    renderWith([
-      grouped("a", "Single", "Cleaning"),
-      grouped("b", "Double/Queen", "Cleaning"),
-      grouped("c", "King", "Cleaning"),
-    ]);
+    renderWith([grouped("a", "Single", "Cleaning"), grouped("b", "Double/Queen", "Cleaning")]);
+    expect(layouts()[0].layout).toBe("cards");
     const card = screen.getAllByTestId("variant-row")[1];
     expect(card.querySelector("wbr")).not.toBeNull();
     expect(card.querySelector("wbr")?.previousSibling?.textContent).toMatch(/\/$/);
