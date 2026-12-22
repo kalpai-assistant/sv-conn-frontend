@@ -246,6 +246,12 @@
     "bookAndPay": "Book & pay",
     "book": "Book"
   },
+  "cartPill": {
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "choosePro": "Choose a pro",
+    "viewCart": "View cart"
+  },
   "myBookings": {
     "slot": {
       "today": "Today",

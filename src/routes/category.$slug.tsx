@@ -13,6 +13,7 @@ import { ServiceCard } from "@/components/ServiceCard";
 import type { Category } from "@/lib/mock-data";
 import { categoryIcon, categoryColor } from "@/lib/category-icons";
 import { useCategorySheet } from "@/lib/category-sheet-context";
+import { cartPillPagePadding, useCartPillVisible } from "@/hooks/useCartPillVisible";
 
 export const Route = createFileRoute("/category/$slug")({
   component: CategoryPage,
@@ -54,6 +55,9 @@ function CategoryPage() {
 
   const { openCategory } = useCategorySheet();
   const navigate = useNavigate();
+  // SVC-532: while the cart pill shows, both frames below add the safe-area
+  // inset it sits on to their pb-20 (see useCartPillVisible for the sums).
+  const cartPillPadding = cartPillPagePadding(useCartPillVisible());
 
   // L1 deep-link: open the sheet on Home and replace the URL so back does
   // not bounce between this stub and the home the sheet already covers.
@@ -68,7 +72,7 @@ function CategoryPage() {
   // unknown. An L1 deep-link sees this briefly before the redirect above.
   if (categoriesLoading) {
     return (
-      <div className="min-h-screen pb-20">
+      <div className="min-h-screen pb-20" style={cartPillPadding}>
         <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
           <Link
             to="/"
@@ -126,9 +130,10 @@ function CategoryPage() {
   const tint = categoryColor(category.sortOrder);
 
   return (
-    // `pb-20` like the tab routes: 80px clears the BottomNav, which is all
-    // that sits at the bottom here now.
-    <div className="min-h-screen pb-20">
+    // `pb-20` like the tab routes. With the shell's own `pb-20` in __root
+    // that's 160px, which clears the BottomNav and the cart pill above it;
+    // `cartPillPadding` adds the safe-area inset while the pill shows.
+    <div className="min-h-screen pb-20" style={cartPillPadding}>
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
           to="/"
