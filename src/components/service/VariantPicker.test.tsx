@@ -246,3 +246,39 @@ describe("VariantPicker cards vs list (SVC-533)", () => {
     expect(card.textContent).toContain("Double/Queen");
   });
 });
+
+// SVC-533 F5: at font scale 1.3 the Waxing list overflowed the sheet (rows
+// 370 px on a 339 px screen, "No pros" cut off, label "Full arms + legs +
+// unde…"). jsdom has no layout, so these lock the two classes that prevent
+// it; the device pass at 1.3 is the proof that they do.
+describe("VariantPicker list fits the sheet (SVC-533 F5)", () => {
+  const WAXING = [
+    grouped("a", "Full arms", null),
+    grouped("b", "Full legs", null),
+    grouped("c", "Full arms + legs + underarms", null),
+  ];
+
+  // FAILURE CAUGHT: the fieldset losing min-w-0 — a <fieldset> defaults to
+  // min-inline-size: min-content, so one long label widens every row past
+  // the sheet's edge.
+  it("lets the fieldset shrink to the sheet", () => {
+    renderWith(WAXING);
+    expect(layouts()[0].layout).toBe("list");
+    expect(document.querySelector("fieldset")).toHaveClass("min-w-0");
+  });
+
+  // FAILURE CAUGHT: a list label back on one line with "…" (truncate) or
+  // clamped — the customer can't read which option they pick, the same rule
+  // the cards follow.
+  it("wraps a long list label instead of cutting it", () => {
+    renderWith(WAXING);
+    const row = screen
+      .getAllByTestId("variant-row")
+      .find((r) => r.textContent?.includes("underarms"))!;
+    const label = within(row).getByText("Full arms + legs + underarms");
+    expect(label).toHaveClass("break-words");
+    for (const el of row.querySelectorAll("*")) {
+      expect(String(el.className)).not.toMatch(/truncate|line-clamp|whitespace-nowrap/);
+    }
+  });
+});

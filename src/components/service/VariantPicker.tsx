@@ -32,6 +32,11 @@
  *
  * Card labels are never clamped (an option name must be readable in full)
  * and may wrap after "/" ("Double/Queen").
+ *
+ * F5 (device, font scale 1.3): list labels wrap too (`break-words`, not
+ * `truncate`), and the fieldset is `min-w-0`. A <fieldset> defaults to
+ * min-inline-size: min-content, so one long one-line label widened every
+ * row past the sheet ("No pros" cut off on Waxing).
  */
 import { Fragment } from "react";
 import type { API_ServiceFromPrice } from "@/hooks/useApi";
@@ -70,7 +75,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
   const cards = groups.length === 1 && variants.length === 2;
 
   return (
-    <fieldset className="px-4 pt-5">
+    <fieldset className="min-w-0 px-4 pt-5">
       <legend className="pb-3 text-base font-semibold text-foreground">Choose an option</legend>
 
       <div className="flex flex-col gap-4">
@@ -138,7 +143,7 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
 
                       <span className="min-w-0 flex-1">
                         <span
-                          className={`block truncate text-sm font-medium ${
+                          className={`block break-words text-sm font-medium ${
                             disabled ? "text-muted-foreground" : "text-foreground"
                           }`}
                         >
