@@ -13,6 +13,7 @@ import { ServiceCard } from "@/components/ServiceCard";
 import type { Category } from "@/lib/mock-data";
 import { categoryIcon, categoryColor } from "@/lib/category-icons";
 import { useCategorySheet } from "@/lib/category-sheet-context";
+import { cartPillPagePadding, useCartPillVisible } from "@/hooks/useCartPillVisible";
 
 export const Route = createFileRoute("/category/$slug")({
   component: CategoryPage,
@@ -54,6 +55,8 @@ function CategoryPage() {
 
   const { openCategory } = useCategorySheet();
   const navigate = useNavigate();
+  // SVC-532: room for the cart pill under the list, on both frames below.
+  const cartPillPadding = cartPillPagePadding(useCartPillVisible());
 
   // L1 deep-link: open the sheet on Home and replace the URL so back does
   // not bounce between this stub and the home the sheet already covers.
@@ -68,7 +71,7 @@ function CategoryPage() {
   // unknown. An L1 deep-link sees this briefly before the redirect above.
   if (categoriesLoading) {
     return (
-      <div className="min-h-screen pb-20">
+      <div className="min-h-screen pb-20" style={cartPillPadding}>
         <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
           <Link
             to="/"
@@ -126,9 +129,9 @@ function CategoryPage() {
   const tint = categoryColor(category.sortOrder);
 
   return (
-    // `pb-20` like the tab routes: 80px clears the BottomNav, which is all
-    // that sits at the bottom here now.
-    <div className="min-h-screen pb-20">
+    // `pb-20` like the tab routes: 80px clears the BottomNav. With the cart
+    // pill up, `cartPillPadding` grows it so the last card clears the pill.
+    <div className="min-h-screen pb-20" style={cartPillPadding}>
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
           to="/"

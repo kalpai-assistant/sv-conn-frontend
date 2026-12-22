@@ -8,6 +8,7 @@ import { PromoCarousel } from "@/components/home/PromoCarousel";
 import { BookAgainRow } from "@/components/home/BookAgainRow";
 import { PopularSection } from "@/components/home/PopularSection";
 import { TrustStrip } from "@/components/TrustStrip";
+import { cartPillPagePadding, useCartPillVisible } from "@/hooks/useCartPillVisible";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,8 +34,12 @@ function HomePage() {
   //
   // No category state at this level: a tile is a link to that category's
   // own page. Home is a launchpad, not a filtered view of itself.
+  //
+  // `pb-20` clears the nav; with the cart pill up (SVC-532) the padding grows
+  // so the last card scrolls clear of the pill too.
+  const cartPill = useCartPillVisible();
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen pb-20" style={cartPillPagePadding(cartPill)}>
       {/* One sticky block, not two: separate `sticky top-0` siblings would
           stack on each other. The banner renders nothing unless a booking is
           live, so Home doesn't shift for everyone else (SVC-389). */}

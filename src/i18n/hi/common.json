@@ -246,6 +246,12 @@
     "bookAndPay": "बुक करें और भुगतान करें",
     "book": "बुक करें"
   },
+  "cartPill": {
+    "items_one": "{{count}} आइटम",
+    "items_other": "{{count}} आइटम",
+    "choosePro": "प्रो चुनें",
+    "viewCart": "कार्ट देखें"
+  },
   "myBookings": {
     "slot": {
       "today": "आज",

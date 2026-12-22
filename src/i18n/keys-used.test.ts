@@ -55,6 +55,8 @@ const files = globSync(
     "routes/bookings.tsx",
     // SVC-535: the customer profile's group labels, rows, captions and values.
     "routes/profile.tsx",
+    // SVC-532: the floating cart pill.
+    "components/cart/CartFab.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

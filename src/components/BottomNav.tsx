@@ -105,8 +105,9 @@ export function BottomNav() {
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} />
                 {cartCount > 0 && (
                   // Count, not a bare dot: "how many" is the question a user
-                  // actually has, and the badge is the only cart signal on the
-                  // tab routes now that CartFab has stepped back to /service/*.
+                  // actually has. On Home and category pages the cart pill
+                  // floats above the nav as well (SVC-532); elsewhere the
+                  // badge is the only cart signal.
                   // Capped so a runaway quantity can't widen the tab and shove
                   // its neighbours out of line.
                   <span
