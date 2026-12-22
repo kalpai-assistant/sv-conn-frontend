@@ -110,14 +110,15 @@ export function CategorySubcategoriesSheet({
               <ErrorState message="Couldn't load categories." onRetry={refetch} />
             </div>
           ) : !category ? (
-            <div className="px-4 py-8">
+            // pb-8, not py-8: EmptyState brings its own pt-8 (SVC-536).
+            <div className="px-4 pb-8">
               <EmptyState
                 icon={<PackageOpen aria-hidden="true" className="size-8" />}
                 title="This category doesn't exist."
               />
             </div>
           ) : subCategories.length === 0 ? (
-            <div className="px-4 py-8">
+            <div className="px-4 pb-8">
               <EmptyState
                 icon={<PackageOpen aria-hidden="true" className="size-8" />}
                 title={`No ${category.name.toLowerCase()} sub-categories yet`}
