@@ -282,3 +282,35 @@ describe("VariantPicker list fits the sheet (SVC-533 F5)", () => {
     }
   });
 });
+
+// SVC-533 G1 + G2: the option area's spacing and card height.
+describe("VariantPicker spacing and card price line (SVC-533 G1, G2)", () => {
+  // FAILURE CAUGHT: padding back on the <fieldset>. Chrome lays a fieldset's
+  // padding out BELOW its legend, so legend → options was pb-3 + pt-5 =
+  // 32 px, and after an Options chip tap the legend sat under the sticky row.
+  it("keeps the section padding on a wrapper, not on the fieldset", () => {
+    renderWith(VARIANTS.slice(0, 2));
+    const fieldset = document.querySelector("fieldset")!;
+    expect(String(fieldset.className)).not.toMatch(/(^|\s)(p|pt|py|px)-/);
+    expect(fieldset.parentElement).toHaveClass("px-4", "pt-5");
+    expect(within(fieldset).getByText("Choose an option").tagName).toBe("LEGEND");
+  });
+
+  // FAILURE CAUGHT: "from" and the price back on two lines, which makes
+  // every 2-option card a line taller (Tushar's G2), or the line changing
+  // the read-out "from ₹X".
+  it("puts 'from' and the price on one line in a card", () => {
+    renderWith(VARIANTS.slice(0, 2), ROW);
+    expect(layouts()[0].layout).toBe("cards");
+    const card = screen
+      .getAllByTestId("variant-row")
+      .find((r) => r.textContent?.includes("1 bathroom"))!;
+    const from = within(card).getByText((_, el) => el?.textContent === "from ");
+    const line = from.parentElement!;
+    expect(line.textContent).toBe("from ₹500");
+    expect(line).toHaveClass("block");
+    for (const el of [from, ...line.children]) {
+      expect(el).not.toHaveClass("block");
+    }
+  });
+});

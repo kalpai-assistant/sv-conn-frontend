@@ -37,6 +37,9 @@
  * `truncate`), and the fieldset is `min-w-0`. A <fieldset> defaults to
  * min-inline-size: min-content, so one long one-line label widened every
  * row past the sheet ("No pros" cut off on Waxing).
+ *
+ * G1: the section padding is on a wrapper div, not the fieldset (see the
+ * render). G2: a card's "from ₹X" is one line.
  */
 import { Fragment } from "react";
 import type { API_ServiceFromPrice } from "@/hooks/useApi";
@@ -75,115 +78,120 @@ export function VariantPicker({ variants, selectedId, onSelect, fromPrices }: Va
   const cards = groups.length === 1 && variants.length === 2;
 
   return (
-    <fieldset className="min-w-0 px-4 pt-5">
-      <legend className="pb-3 text-base font-semibold text-foreground">Choose an option</legend>
+    // G1: the padding sits on a wrapper. Chrome lays a fieldset's padding out
+    // below its legend, which put 32 px between legend and options and hid
+    // the legend under the sticky chip row after an Options tap.
+    <div className="px-4 pt-5">
+      <fieldset className="min-w-0">
+        <legend className="pb-3 text-base font-semibold text-foreground">Choose an option</legend>
 
-      <div className="flex flex-col gap-4">
-        {groups.map((group, groupIndex) => (
-          <div key={group.heading ?? `ungrouped-${groupIndex}`}>
-            {group.heading && (
-              <p className="pb-2 text-xs font-medium text-muted-foreground">{group.heading}</p>
-            )}
+        <div className="flex flex-col gap-4">
+          {groups.map((group, groupIndex) => (
+            <div key={group.heading ?? `ungrouped-${groupIndex}`}>
+              {group.heading && (
+                <p className="pb-2 text-xs font-medium text-muted-foreground">{group.heading}</p>
+              )}
 
-            {cards ? (
-              <div data-layout="cards" className="grid grid-cols-2 gap-2">
-                {group.items.map((variant) => (
-                  <VariantCard
-                    key={variant.id}
-                    variant={variant}
-                    selectedId={selectedId}
-                    onSelect={onSelect}
-                    fromPrices={fromPrices}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div data-layout="list" className="flex flex-col gap-2">
-                {group.items.map((variant) => {
-                  const priceState = variantPriceState(fromPrices, variant.id, variant.price);
-                  const disabled = priceState.kind === "no-pros";
-                  const selected = !disabled && selectedId === variant.id;
-                  return (
-                    <label
+              {cards ? (
+                <div data-layout="cards" className="grid grid-cols-2 gap-2">
+                  {group.items.map((variant) => (
+                    <VariantCard
                       key={variant.id}
-                      data-testid="variant-row"
-                      aria-disabled={disabled || undefined}
-                      className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${
-                        disabled
-                          ? "cursor-default border-border bg-card opacity-50"
-                          : selected
-                            ? "cursor-pointer border-primary bg-accent"
-                            : "cursor-pointer border-border bg-card"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="service-variant"
-                        value={variant.id}
-                        checked={selected}
-                        disabled={disabled}
-                        onChange={disabled ? undefined : () => onSelect(variant.id)}
-                        className="sr-only"
-                      />
-
-                      {/* Drawn rather than using the native control so the dot
-                          matches brand colours identically on Android + web. */}
-                      <span
-                        aria-hidden
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                          selected ? "border-primary" : "border-muted-foreground"
+                      variant={variant}
+                      selectedId={selectedId}
+                      onSelect={onSelect}
+                      fromPrices={fromPrices}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div data-layout="list" className="flex flex-col gap-2">
+                  {group.items.map((variant) => {
+                    const priceState = variantPriceState(fromPrices, variant.id, variant.price);
+                    const disabled = priceState.kind === "no-pros";
+                    const selected = !disabled && selectedId === variant.id;
+                    return (
+                      <label
+                        key={variant.id}
+                        data-testid="variant-row"
+                        aria-disabled={disabled || undefined}
+                        className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${
+                          disabled
+                            ? "cursor-default border-border bg-card opacity-50"
+                            : selected
+                              ? "cursor-pointer border-primary bg-accent"
+                              : "cursor-pointer border-border bg-card"
                         }`}
                       >
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            selected ? "bg-primary" : "bg-transparent"
-                          }`}
+                        <input
+                          type="radio"
+                          name="service-variant"
+                          value={variant.id}
+                          checked={selected}
+                          disabled={disabled}
+                          onChange={disabled ? undefined : () => onSelect(variant.id)}
+                          className="sr-only"
                         />
-                      </span>
 
-                      <span className="min-w-0 flex-1">
+                        {/* Drawn rather than using the native control so the dot
+                          matches brand colours identically on Android + web. */}
                         <span
-                          className={`block break-words text-sm font-medium ${
-                            disabled ? "text-muted-foreground" : "text-foreground"
+                          aria-hidden
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            selected ? "border-primary" : "border-muted-foreground"
                           }`}
                         >
-                          {variant.label}
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${
+                              selected ? "bg-primary" : "bg-transparent"
+                            }`}
+                          />
                         </span>
-                        {variant.duration && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {variant.duration}
-                          </span>
-                        )}
-                        {priceState.kind === "price" && priceState.outsideRange && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">
-                            {VARIANT_OUT_OF_RANGE_TEXT}
-                          </span>
-                        )}
-                      </span>
 
-                      {priceState.kind === "no-pros" ? (
-                        <span className="shrink-0 text-sm font-medium text-muted-foreground">
-                          {VARIANT_NO_PROS_TEXT}
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block break-words text-sm font-medium ${
+                              disabled ? "text-muted-foreground" : "text-foreground"
+                            }`}
+                          >
+                            {variant.label}
+                          </span>
+                          {variant.duration && (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {variant.duration}
+                            </span>
+                          )}
+                          {priceState.kind === "price" && priceState.outsideRange && (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {VARIANT_OUT_OF_RANGE_TEXT}
+                            </span>
+                          )}
                         </span>
-                      ) : priceState.kind === "price" ? (
-                        <span className="tabular-nums shrink-0 text-right text-sm font-semibold text-foreground">
-                          <span className="text-xs font-medium text-muted-foreground">from </span>
-                          {formatRupees(priceState.amount)}
-                        </span>
-                      ) : (
-                        <span className="tabular-nums shrink-0 text-sm font-semibold text-foreground">
-                          {formatRupees(priceState.amount)}
-                        </span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </fieldset>
+
+                        {priceState.kind === "no-pros" ? (
+                          <span className="shrink-0 text-sm font-medium text-muted-foreground">
+                            {VARIANT_NO_PROS_TEXT}
+                          </span>
+                        ) : priceState.kind === "price" ? (
+                          <span className="tabular-nums shrink-0 text-right text-sm font-semibold text-foreground">
+                            <span className="text-xs font-medium text-muted-foreground">from </span>
+                            {formatRupees(priceState.amount)}
+                          </span>
+                        ) : (
+                          <span className="tabular-nums shrink-0 text-sm font-semibold text-foreground">
+                            {formatRupees(priceState.amount)}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   );
 }
 
@@ -236,17 +244,19 @@ function VariantCard({
             {VARIANT_NO_PROS_TEXT}
           </span>
         ) : (
-          <>
+          // G2: "from" and the price share one line (inline spans sit on
+          // one baseline), so a card is a line shorter.
+          <span className="block">
             {priceState.kind === "price" && (
-              <span className="block text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 {/* The space keeps the read-out and textContent "from ₹X". */}
                 {"from "}
               </span>
             )}
-            <span className="block text-base font-semibold tabular-nums text-foreground">
+            <span className="text-base font-semibold tabular-nums text-foreground">
               {formatRupees(priceState.amount)}
             </span>
-          </>
+          </span>
         )}
         {variant.duration && (
           <span className="mt-0.5 block text-xs text-muted-foreground">{variant.duration}</span>
