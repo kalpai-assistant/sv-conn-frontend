@@ -100,6 +100,9 @@ describe("AuthFlow branded phone step (SVC-537)", () => {
       render(<AuthFlow onComplete={() => {}} />);
 
       expectBrand();
+      // Keyboard closed: full top padding and the padded middle.
+      expect(screen.getByTestId("login-column")).toHaveClass("pt-12");
+      expect(screen.getByTestId("login-middle")).toHaveClass("py-6");
       // alt="": the word "EazyServ" sits beside it, so a screen reader would
       // otherwise announce the brand twice.
       expect(logo()).toHaveAttribute("alt", "");
@@ -177,6 +180,12 @@ describe("AuthFlow branded phone step (SVC-537)", () => {
 
       expectNoPromise();
       expectBrand();
+      // FAILURE CAUGHT (device pass, F2): at font scale 1.3 Send OTP ended
+      // 10px under the keyboard until the top padding shrank and the empty
+      // middle lost its py-6. jsdom has no layout, so pin both classes.
+      expect(screen.getByTestId("login-column")).toHaveClass("pt-4");
+      expect(screen.getByTestId("login-column")).not.toHaveClass("pt-12");
+      expect(screen.getByTestId("login-middle")).not.toHaveClass("py-6");
       await user.type(screen.getByPlaceholderText("98765 43210"), "9876500001");
       expect(screen.getByRole("button", { name: /send otp/i })).toBeEnabled();
     });

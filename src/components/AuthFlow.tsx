@@ -322,7 +322,13 @@ export function AuthFlow({
             // flex-shrink beats h-14 in an overflowing flex column.
             className="safe-top h-full overflow-y-auto"
           >
-            <div className="flex min-h-full flex-col px-6 pb-8 pt-12">
+            {/* While the keyboard is open (405px left), the top padding
+                shrinks and the middle is a bare spacer: at font scale 1.3
+                Send OTP otherwise ended 10px under the keyboard. */}
+            <div
+              data-testid="login-column"
+              className={`flex min-h-full flex-col px-6 pb-8 ${keyboardOpen ? "pt-4" : "pt-12"}`}
+            >
               {/* SVC-537: the brand, in every mode. logo-mark.png is an opaque
                 navy square that vanishes on the dark background (1.16:1);
                 the primary ring outlines it in both themes (6.4:1 dark,
@@ -338,7 +344,14 @@ export function AuthFlow({
                 />
                 <span className="text-xl font-bold text-foreground">EazyServ</span>
               </div>
-              <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+              <div
+                data-testid="login-middle"
+                className={
+                  keyboardOpen
+                    ? "flex-1"
+                    : "flex flex-1 flex-col items-center justify-center py-6 text-center"
+                }
+              >
                 {showPromise && !keyboardOpen && (
                   <>
                     {/* Hidden on short screens (a 600px phone with the keyboard
