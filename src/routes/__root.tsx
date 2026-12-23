@@ -19,6 +19,7 @@ import { useAddresses, useBookings, useProviderProfile } from "@/hooks/useApi";
 import { isTeamPro, useProMe } from "@/hooks/usePro";
 import { useProHeartbeatHost } from "@/hooks/useProHeartbeat";
 import { syncPendingInvite } from "@/lib/invite";
+import { useSignOutStaleAdmin } from "@/hooks/useSignOutStaleAdmin";
 import {
   consumesLanding,
   nextLandedFor,
@@ -121,14 +122,8 @@ function AppGate({ children }: { children: React.ReactNode }) {
     pathname === "/download";
   const role = user?.role ?? null;
   const isProvider = isAuthenticated && role === "provider";
-  // The app has no admin screens: admins use the admin console, which signs
-  // in with email + password + TOTP (SVC-422). The app's old phone-OTP admin
-  // login is gone from the backend (410). A session still stored with
-  // role=admin is signed out here, so it lands on the normal sign-in screen.
-  const isStaleAdmin = isAuthenticated && role === "admin";
-  useEffect(() => {
-    if (isStaleAdmin) logout();
-  }, [isStaleAdmin, logout]);
+  // No admin screens in the app: a stored role=admin session is signed out.
+  const isStaleAdmin = useSignOutStaleAdmin(isAuthenticated, role, logout);
 
   // Only fetch the provider profile (drives the onboarding gate below) once
   // we know they're actually a provider — otherwise every consumer would fire
@@ -240,8 +235,7 @@ function AppGate({ children }: { children: React.ReactNode }) {
   // redirect to /profile, which also fires on "/", did the same to every new
   // invitee. Mirrors the branch conditions; keep the two in step.
   const needsProfileSetup = !!user && (isNewUser || !user.name) && !isProfileRoute;
-  const reachesProGate =
-    isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
+  const reachesProGate = isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
   useEffect(() => {
     landedFor.current = nextLandedFor(landedFor.current, {
       userId: user?.id,
@@ -255,8 +249,7 @@ function AppGate({ children }: { children: React.ReactNode }) {
   // A new invitee on /profile for name setup does not consume: they are not
   // on home yet, and the first time they land on "/" after setup is their
   // real cold-launch landing.
-  const reachesBookingLanding =
-    isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
+  const reachesBookingLanding = isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
   useEffect(() => {
     bookingLandedForRef.current = nextBookingLandedFor(bookingLandedForRef.current, {
       userId: user?.id,
