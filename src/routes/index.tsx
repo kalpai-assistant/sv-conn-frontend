@@ -9,6 +9,7 @@ import { BookAgainRow } from "@/components/home/BookAgainRow";
 import { PopularSection } from "@/components/home/PopularSection";
 import { TrustStrip } from "@/components/TrustStrip";
 import { cartPillPagePadding, useCartPillVisible } from "@/hooks/useCartPillVisible";
+import { useSparseHome } from "@/hooks/useTileState";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,12 +34,18 @@ function HomePage() {
   // zero cost outside of festival weeks.
   //
   // No category state at this level: a tile opens that category's
-  // sub-category sheet (SVC-290). Home is a launchpad, not a filtered view of itself.
+  // sub-category sheet (SVC-290). Home is a launchpad, not a filtered view
+  // of itself.
+  //
+  // Sparse Home (SVC-529): with fewer than 3 services bookable at the
+  // customer's address, Popular would be a rail of Notify me tiles, so it
+  // goes, and the grid shows 3 columns with larger labels instead.
   //
   // `pb-20` here plus the shell's `pb-20` in __root clear the nav and the
   // cart pill (SVC-532); while the pill shows, `cartPillPagePadding` adds the
   // safe-area inset it sits on.
   const cartPill = useCartPillVisible();
+  const sparse = useSparseHome();
   return (
     <div className="min-h-screen pb-20" style={cartPillPagePadding(cartPill)}>
       {/* One sticky block, not two: separate `sticky top-0` siblings would
@@ -52,7 +59,7 @@ function HomePage() {
 
       {/* SVC-529: every category straight under search, no heading: the
           tiles say what they are. */}
-      <CategoryGrid />
+      <CategoryGrid sparse={sparse} />
 
       <HeroBanner />
 
@@ -63,7 +70,7 @@ function HomePage() {
 
       <PromoCarousel />
       <BookAgainRow />
-      <PopularSection />
+      {!sparse && <PopularSection />}
     </div>
   );
 }

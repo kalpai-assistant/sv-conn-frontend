@@ -2,12 +2,13 @@
  * SVC-529: Home's section order and the category grid's place in it. Every
  * section is a marker here; each one's own behaviour has its own tests.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 
-const { marker } = vi.hoisted(() => ({
+const { marker, home } = vi.hoisted(() => ({
   marker: (name: string) => () => <div data-section={name} />,
+  home: { sparse: false },
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -19,7 +20,12 @@ vi.mock("@/components/home/InProgressBookingBanner", () => ({
 }));
 vi.mock("@/components/home/SearchBar", () => ({ SearchBar: marker("search") }));
 vi.mock("@/components/home/HeroBanner", () => ({ HeroBanner: marker("hero") }));
-vi.mock("@/components/home/CategoryGrid", () => ({ CategoryGrid: marker("categories") }));
+vi.mock("@/components/home/CategoryGrid", () => ({
+  CategoryGrid: ({ sparse }: { sparse?: boolean }) => (
+    <div data-section="categories" data-sparse={String(!!sparse)} />
+  ),
+}));
+vi.mock("@/hooks/useTileState", () => ({ useSparseHome: () => home.sparse }));
 vi.mock("@/components/home/PromoCarousel", () => ({ PromoCarousel: marker("promos") }));
 vi.mock("@/components/home/BookAgainRow", () => ({ BookAgainRow: marker("book-again") }));
 vi.mock("@/components/home/PopularSection", () => ({ PopularSection: marker("popular") }));
@@ -34,6 +40,13 @@ import { Route } from "@/routes/index";
 const HomePage = (Route as unknown as { component: ComponentType }).component;
 const sections = () =>
   [...document.querySelectorAll("[data-section]")].map((el) => el.getAttribute("data-section"));
+
+const gridSparse = () =>
+  document.querySelector('[data-section="categories"]')?.getAttribute("data-sparse");
+
+beforeEach(() => {
+  home.sparse = false;
+});
 
 describe("Home", () => {
   // FAILURE CAUGHT: the category picker left below the hero and trust strip
@@ -58,5 +71,21 @@ describe("Home", () => {
   it("has no Services heading", () => {
     render(<HomePage />);
     expect(screen.queryByRole("heading", { name: "Services" })).toBeNull();
+  });
+
+  // FAILURE CAUGHT: sparse computed but not wired: Popular still rendered
+  // (a rail of tiles that can't be booked) or the grid left at 4 columns.
+  it("drops Popular and makes the grid sparse when fewer than 3 are bookable", () => {
+    home.sparse = true;
+    render(<HomePage />);
+    expect(sections()).not.toContain("popular");
+    expect(gridSparse()).toBe("true");
+  });
+
+  // FAILURE CAUGHT: the condition inverted, hiding Popular from everyone.
+  it("keeps Popular and the normal grid otherwise", () => {
+    render(<HomePage />);
+    expect(sections()).toContain("popular");
+    expect(gridSparse()).toBe("false");
   });
 });
