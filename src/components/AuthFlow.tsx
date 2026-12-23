@@ -45,6 +45,54 @@ const OTHER_WAY_IN =
 type SignupRole = Exclude<UserRole, "admin">;
 
 /**
+ * SVC-537 F6: the sign-up draft kept across a visit to Terms / Privacy.
+ *
+ * Both pages are public routes, so the app gate unmounts this flow while
+ * they show, and back used to return an empty field with the role reset to
+ * customer. A role is bound to a number for life (SVC-253 Policy A): a
+ * provider who read the terms and then signed up "as customer" could never
+ * be a provider on that number. So the legal links store { phone, role }
+ * here, and the next mount restores them once and clears them: used at most
+ * once. The invite screens never read or write it; their number and role
+ * come from the invite. Storage failures (private mode, quota) are quiet:
+ * the flow then behaves as before, with nothing restored.
+ */
+const LOGIN_DRAFT_KEY = "sc_login_draft_v1";
+
+type LoginDraft = { phone: string; role: SignupRole };
+
+function readLoginDraft(): LoginDraft | null {
+  try {
+    const raw = sessionStorage.getItem(LOGIN_DRAFT_KEY);
+    if (!raw) return null;
+    const draft: unknown = JSON.parse(raw);
+    if (typeof draft !== "object" || draft === null) return null;
+    const { phone, role } = draft as Record<string, unknown>;
+    if (typeof phone !== "string" || !/^\d{0,10}$/.test(phone)) return null;
+    if (role !== "consumer" && role !== "provider") return null;
+    return { phone, role };
+  } catch {
+    return null;
+  }
+}
+
+function writeLoginDraft(draft: LoginDraft): void {
+  try {
+    sessionStorage.setItem(LOGIN_DRAFT_KEY, JSON.stringify(draft));
+  } catch {
+    // Blocked storage: the number is lost on the way back, as before F6.
+  }
+}
+
+function clearLoginDraft(): void {
+  try {
+    sessionStorage.removeItem(LOGIN_DRAFT_KEY);
+  } catch {
+    // Nothing was stored, or nothing can be: either way nothing to undo.
+  }
+}
+
+/**
  * How long "Resend OTP" stays disabled after a successful send. Purely a
  * courtesy against double-tapping — the enforced limit is the backend's
  * OTP_MAX_ATTEMPTS_PER_HOUR (5/hour/phone), and a 429 overrides this with
@@ -105,13 +153,16 @@ export function AuthFlow({
   invite?: boolean;
 }) {
   const [step, setStep] = useState<AuthStep>("phone");
-  const [phone, setPhone] = useState("");
+  // F6: read once, in an initializer (not an effect) so the first paint
+  // already shows the restored number and role. Never on the invite screens.
+  const [draft] = useState<LoginDraft | null>(() => (invite ? null : readLoginDraft()));
+  const [phone, setPhone] = useState(draft?.phone ?? "");
   // Which identity this signup creates. SVC-252: this was hardcoded
   // "consumer" at the verify call, so every account made through the app was
   // a consumer and every provider on beta had to be flipped by hand with
   // `UPDATE users SET role='PROVIDER'`. Nothing is written server-side until
   // verify-otp fires, so the choice stays free right up to that point.
-  const [role, setRole] = useState<SignupRole>("consumer");
+  const [role, setRole] = useState<SignupRole>(draft?.role ?? "consumer");
   // One string, not six cells: `InputOTP` owns a single hidden input and
   // renders the boxes from its value. That is what makes paste, digit
   // filtering and one-time-code autofill work without hand-rolling them.
@@ -250,6 +301,7 @@ export function AuthFlow({
       // success path only — a wrong code falls through to the catch below and
       // the user feels nothing but the error state, which is the whole point.
       hapticImpactLight();
+      clearLoginDraft();
       login(tokenData.access_token, tokenData.refresh_token, userData, tokenData.is_new_user);
       onComplete();
     } catch (e) {
@@ -301,6 +353,14 @@ export function AuthFlow({
   // to have shrunk.
   const keyboardOpen = useSoftKeyboardOpen();
   const { t } = useT();
+
+  // F6: a draft is used at most once. Cleared on every mount, in invite mode
+  // too (which never reads it). In an effect, not the initializer, so React's
+  // double-invoked initializer in development cannot read it after it's gone.
+  useEffect(() => {
+    clearLoginDraft();
+  }, []);
+  const saveDraftForLegalPage = () => writeLoginDraft({ phone, role });
 
   // SVC-537 device pass F7: Android scrolls the focused field into view while
   // the panel is still tall; the panel then collapses and that scroll stays,
@@ -484,11 +544,21 @@ export function AuthFlow({
                       .split(/(\[\[terms\]\]|\[\[privacy\]\])/)
                       .map((part, i) =>
                         part === TERMS_SLOT ? (
-                          <Link key={i} to="/terms" className={LEGAL_LINK}>
+                          <Link
+                            key={i}
+                            to="/terms"
+                            onClick={saveDraftForLegalPage}
+                            className={LEGAL_LINK}
+                          >
                             {t("login.termsLink")}
                           </Link>
                         ) : part === PRIVACY_SLOT ? (
-                          <Link key={i} to="/privacy" className={LEGAL_LINK}>
+                          <Link
+                            key={i}
+                            to="/privacy"
+                            onClick={saveDraftForLegalPage}
+                            className={LEGAL_LINK}
+                          >
                             {t("login.privacyLink")}
                           </Link>
                         ) : (
