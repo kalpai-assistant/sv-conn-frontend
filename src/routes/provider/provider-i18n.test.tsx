@@ -6,7 +6,7 @@
  * exactly what the screens said before.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ApiError } from "@/lib/api";
 
 const { toast, profile, services, bookings, teamQuery, offer } = vi.hoisted(() => ({
@@ -29,6 +29,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("sonner", () => ({ toast }));
 vi.mock("framer-motion", () => ({
+  // SVC-538: Home's NeedsAttention folds its nudges with AnimatePresence.
+  AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
   motion: {
     div: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (
       <div {...props}>{children}</div>
@@ -125,6 +127,17 @@ function inLang(lang: AppLanguage, ui: React.ReactNode) {
 
 const pageText = () => document.body.textContent ?? "";
 
+/**
+ * Home, with its nudges unfolded. This file's SP has no email and an
+ * unfinished checklist: two nudges, which SVC-538 folds into one row. These
+ * tests read the checklist and its translations, so they open the row first.
+ */
+function home(lang: AppLanguage) {
+  inLang(lang, <Home />);
+  const row = screen.queryByTestId("needs-attention-row");
+  if (row) fireEvent.click(row);
+}
+
 const job = (over: Partial<Booking> = {}) =>
   ({
     id: "b1",
@@ -206,7 +219,7 @@ const COPY = {
 
 describe.each(["hi", "mr"] as const)("SP screens in %s", (lang) => {
   it("translates Home: header, switch, readiness checklist", () => {
-    inLang(lang, <Home />);
+    home(lang);
     expect(screen.getByText(COPY[lang].homeTitle)).toBeInTheDocument();
     // SVC-508 item 10: the status card's shared (common) copy.
     expect(screen.getByRole("button", { name: COPY[lang].goOnline })).toBeInTheDocument();
@@ -293,7 +306,7 @@ describe("a rejected SP's KYC row (SVC-444)", () => {
 
   it("shows the reason beside the rejection line and the resubmit link", () => {
     rejected("Aadhaar photo is blurred");
-    inLang("en", <Home />);
+    home("en");
     expect(
       screen.getByText("Your documents were rejected. Please submit them again."),
     ).toBeInTheDocument();
@@ -306,19 +319,19 @@ describe("a rejected SP's KYC row (SVC-444)", () => {
     ["mr", "कारण: Aadhaar photo is blurred"],
   ] as const)("%s: translates the label, quotes the reviewer's words", (lang, line) => {
     rejected("Aadhaar photo is blurred");
-    inLang(lang, <Home />);
+    home(lang);
     expect(screen.getByText(line)).toBeInTheDocument();
   });
 
   it("trims the reason and drops one trailing period, as the Pro's does", () => {
     rejected("  Aadhaar photo is blurred.  ");
-    inLang("en", <Home />);
+    home("en");
     expect(screen.getByText("Reason: Aadhaar photo is blurred")).toBeInTheDocument();
   });
 
   it.each([[null], [undefined], ["   "], ["."]])("falls back to today's text for %j", (reason) => {
     rejected(reason);
-    inLang("en", <Home />);
+    home("en");
     expect(
       screen.getByText("Your documents were rejected. Please submit them again."),
     ).toBeInTheDocument();
@@ -329,7 +342,7 @@ describe("a rejected SP's KYC row (SVC-444)", () => {
   it("keeps a long unbroken reason whole, and lets it wrap", () => {
     const reason = "x".repeat(500);
     rejected(reason);
-    inLang("en", <Home />);
+    home("en");
     const line = screen.getByText(`Reason: ${reason}`);
     expect(line).toHaveClass("[overflow-wrap:anywhere]");
     // overflow-wrap can't shrink a flex child unless its box may go below content width.
@@ -346,7 +359,7 @@ describe("a rejected SP's KYC row (SVC-444)", () => {
       },
       isLoading: false,
     });
-    inLang("en", <Home />);
+    home("en");
     expect(screen.queryByText(/Left over/)).not.toBeInTheDocument();
   });
 });
@@ -364,7 +377,7 @@ describe("SP screens in English", () => {
       isLoading: false,
     });
     services.mockReturnValue({ data: ["s1", "s2"] });
-    inLang("en", <Home />);
+    home("en");
     // Hero greeting + name replace the old "Provider Home" h1.
     expect(screen.getByText("Welcome back")).toBeInTheDocument();
     // SVC-508 item 10: the status card's button names the action.
@@ -381,7 +394,7 @@ describe("SP screens in English", () => {
       data: { kyc_status: "submitted", is_online: false, profile_photo_url: null },
       isLoading: false,
     });
-    inLang("en", <Home />);
+    home("en");
     expect(screen.getByText("You're subscribed to 1 service.")).toBeInTheDocument();
   });
 
