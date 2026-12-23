@@ -171,4 +171,25 @@ describe("CategoryGrid", () => {
     expect(label().className).toContain("text-sm");
     expect(label().className).not.toContain("text-xs");
   });
+
+  // FAILURE CAUGHT: extracting the tile into CategoryTile (SVC-540) changes
+  // Home: a class dropped or added, an extra wrapper, a `relative` or an empty
+  // badge node on a tile that has no badge. Captured before the extraction.
+  // One tile with art and one with the icon fallback, in both column modes.
+  // The image src is a plain public path, so the snapshot holds on any machine.
+  it("keeps its markup through the CategoryTile extraction", () => {
+    query.data = [
+      cat("c6", "Miscellaneous", "miscellaneous", 0),
+      cat("n1", "Pet Care", "pet-care", 1),
+    ];
+    const { container, rerender } = render(<CategoryGrid />);
+    const normal = container.innerHTML;
+    rerender(<CategoryGrid sparse />);
+    expect({ normal, sparse: container.innerHTML }).toMatchInlineSnapshot(`
+      {
+        "normal": "<div class="grid grid-cols-4 items-start gap-3 px-4 pb-4"><button type="button" class="pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent"><img alt="" class="h-full w-full object-cover" loading="eager" decoding="async" src="/images/categories/miscellaneous.webp"></span><span class="mt-1.5 w-full font-medium text-foreground break-words hyphens-auto text-xs">Miscellaneous</span></button><button type="button" class="pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-7 w-7 text-primary" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><span class="mt-1.5 w-full font-medium text-foreground break-words hyphens-auto text-xs">Pet Care</span></button></div>",
+        "sparse": "<div class="grid grid-cols-3 items-start gap-3 px-4 pb-4"><button type="button" class="pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent"><img alt="" class="h-full w-full object-cover" loading="eager" decoding="async" src="/images/categories/miscellaneous.webp"></span><span class="mt-1.5 w-full font-medium text-foreground break-words hyphens-auto text-sm">Miscellaneous</span></button><button type="button" class="pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-7 w-7 text-primary" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg></span><span class="mt-1.5 w-full font-medium text-foreground break-words hyphens-auto text-sm">Pet Care</span></button></div>",
+      }
+    `);
+  });
 });
