@@ -5,6 +5,7 @@
  * must leave the user with the error state and nothing more. The test asserts
  * both directions so a future tweak to the handler can't flip them silently.
  */
+import type React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +20,19 @@ vi.mock("@/lib/api", async () => {
     ...actual,
     API_BASE_URL: "/api/v1",
     apiFetch: (...args: unknown[]) => apiFetch(...args),
+  };
+});
+
+// AuthFlow's terms line uses router Link, which needs a RouterProvider;
+// render it as a plain anchor.
+vi.mock("@tanstack/react-router", async () => {
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return {
+    ...actual,
+    Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
+      <a href={to}>{children}</a>
+    ),
   };
 });
 
