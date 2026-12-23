@@ -463,6 +463,7 @@
     "allCategories": "All categories",
     "yourPriceFrom": "Your price from {{amount}}",
     "setPrices": "Set your prices",
+    "categoryPath": "{{sub}} · {{top}}",
     "platformFrom": "Platform price from {{amount}}",
     "pricing": {
       "toggle": "Prices",

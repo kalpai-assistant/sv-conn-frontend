@@ -463,6 +463,7 @@
     "allCategories": "सर्व कॅटेगरी",
     "yourPriceFrom": "तुमची किंमत {{amount}} पासून",
     "setPrices": "तुमच्या किंमती ठरवा",
+    "categoryPath": "{{sub}} · {{top}}",
     "platformFrom": "प्लॅटफॉर्म किंमत {{amount}} पासून",
     "pricing": {
       "toggle": "किंमती",
