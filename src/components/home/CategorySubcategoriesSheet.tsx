@@ -110,14 +110,15 @@ export function CategorySubcategoriesSheet({
               <ErrorState message="Couldn't load categories." onRetry={refetch} />
             </div>
           ) : !category ? (
-            <div className="px-4 py-8">
+            // pb-8, not py-8: EmptyState brings its own pt-8 (SVC-536).
+            <div className="px-4 pb-8">
               <EmptyState
                 icon={<PackageOpen aria-hidden="true" className="size-8" />}
                 title="This category doesn't exist."
               />
             </div>
           ) : subCategories.length === 0 ? (
-            <div className="px-4 py-8">
+            <div className="px-4 pb-8">
               <EmptyState
                 icon={<PackageOpen aria-hidden="true" className="size-8" />}
                 title={`No ${category.name.toLowerCase()} sub-categories yet`}
@@ -130,7 +131,9 @@ export function CategorySubcategoriesSheet({
             // Same fallback ladder for the tile: WebP illustration first,
             // Lucide icon on a tinted background if the illustration isn't
             // bundled yet.
-            <div className="grid grid-cols-3 gap-3 px-4 pt-2">
+            // items-start: a photo tile (square + label under it) is taller
+            // than a no-photo one, and must not stretch its neighbours.
+            <div className="grid grid-cols-3 items-start gap-3 px-4 pt-2">
               {subCategories.map((sub) => {
                 const image = subcategoryImage(sub.slug);
                 const SubIcon = categoryIcon(sub.slug, sub.iconKey);
@@ -141,16 +144,30 @@ export function CategorySubcategoriesSheet({
                     to="/category/$slug"
                     params={{ slug: sub.slug }}
                     onClick={onClose}
-                    className="relative aspect-square overflow-hidden rounded-2xl border border-border"
+                    className={
+                      image
+                        ? "flex flex-col"
+                        : "relative aspect-square overflow-hidden rounded-2xl border border-border"
+                    }
                   >
                     {image ? (
-                      <img
-                        src={image}
-                        alt=""
-                        className="absolute inset-0 h-full w-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                      />
+                      // SVC-536 V11: the label under the photo, not on it.
+                      // Busy art behind a gradient made it hard to read; under
+                      // the art it sits where a no-photo tile has it.
+                      <>
+                        <span className="relative block aspect-square overflow-hidden rounded-2xl border border-border">
+                          <img
+                            src={image}
+                            alt=""
+                            className="absolute inset-0 h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </span>
+                        <span className="mt-1.5 line-clamp-2 text-center text-xs font-medium leading-tight text-foreground">
+                          {sub.name}
+                        </span>
+                      </>
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-card p-3">
                         <div
@@ -163,14 +180,6 @@ export function CategorySubcategoriesSheet({
                           {sub.name}
                         </span>
                       </div>
-                    )}
-                    {image && (
-                      <>
-                        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                        <span className="absolute inset-x-2 bottom-2 text-center text-xs font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                          {sub.name}
-                        </span>
-                      </>
                     )}
                   </Link>
                 );

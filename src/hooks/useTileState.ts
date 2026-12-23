@@ -28,6 +28,17 @@ export function useTileState(service: Pick<Service, "id" | "price">): TileState 
 }
 
 /**
+ * SVC-536: the tile says "No pros online right now" or "Coming soon" and
+ * there is a point to save an alert at. The one condition behind both
+ * SVC-484's Notify me (shows) and QuickAddButton's zero-quantity ADD
+ * (hides), so a tile never offers both, or neither. No row yet (loading)
+ * reads as a price, so ADD doesn't flicker out while from-prices loads.
+ */
+export function isTileUnbookable(tile: Pick<TileState, "point" | "state">): boolean {
+  return tile.point != null && tile.state.kind !== "price";
+}
+
+/**
  * SVC-508: a browse list with the Coming soon services left out (see
  * hideComingSoon). The same point and from-prices query as every tile's
  * useTileState, so a hidden service is exactly one whose tile would have said

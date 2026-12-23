@@ -84,3 +84,14 @@ describe("optional description", () => {
     expect(screen.queryByRole("paragraph")).toBeNull();
   });
 });
+
+describe("top spacing (SVC-536 V10)", () => {
+  // FAILURE CAUGHT: the empty state sitting flush against the header again
+  // (cart, SP and Pro jobs), or the gap fixed per screen instead of here, so
+  // the ten callers drift apart.
+  it("pads its own top by 32 px, for every caller", () => {
+    render(<EmptyState title="Nothing here" />);
+    const section = screen.getByRole("region", { name: "Nothing here" });
+    expect(section.className.split(/\s+/)).toContain("pt-8");
+  });
+});
