@@ -154,20 +154,31 @@ describe.each([
   ["ServiceCard", () => render(<ServiceCard service={SERVICE} />)],
   ["ServiceCardCompact", () => render(<ServiceCardCompact service={SERVICE} />)],
 ])("ADD on %s", (_, renderCard) => {
-  it("sends exactly one event per tap, and opens the pro sheet, not the service sheet", async () => {
+  // SVC-536 V7 (tracking's decision): an offline / coming-soon tile has no
+  // ADD, only Notify me, so the ADD path no longer sends this event. The tile
+  // tap still does (the PLACES block above).
+  it.each([
+    ["coming_soon", COMING_SOON],
+    ["no_pros_online", OFFLINE],
+  ])("has no ADD on a %s tile; a tap on the tile still sends one event", async (state, row) => {
+    h.row = row;
     renderCard();
-    await userEvent.click(screen.getByRole("button", { name: "Add Basin installation to cart" }));
+    expect(
+      screen.queryByRole("button", { name: "Add Basin installation to cart" }),
+    ).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByText("Basin installation"));
     expect(events()).toHaveLength(1);
-    expect(openProSelection).toHaveBeenCalledTimes(1);
-    expect(openService).not.toHaveBeenCalled();
+    expect(events()[0][1]).toMatchObject({ state });
   });
 
-  it("sends nothing when the tile is priced", async () => {
+  it("on a priced tile ADD opens the pro sheet, not the service sheet, and sends nothing", async () => {
     h.row = PRICED;
     renderCard();
     await userEvent.click(screen.getByRole("button", { name: "Add Basin installation to cart" }));
     expect(events()).toHaveLength(0);
+    expect(openProSelection).toHaveBeenCalledTimes(1);
+    expect(openService).not.toHaveBeenCalled();
   });
 });
 

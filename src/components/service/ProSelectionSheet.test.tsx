@@ -198,6 +198,37 @@ describe("a row", () => {
     expect(row).not.toHaveTextContent("(0)");
   });
 
+  it("shows the distance once when a why chip already says it (SVC-536)", () => {
+    // FAILURE CAUGHT: the row printed "1.4 km away" twice, once in the
+    // chip the backend sends under 2 km and once as its own line.
+    loaded([sp({ distance_km: 1.4, why: ["Highly rated", "1.4 km away"] })]);
+    renderSheet();
+    const row = rows()[0];
+
+    expect(within(row).getAllByText("1.4 km away")).toHaveLength(1);
+    expect(
+      within(row)
+        .getAllByTestId("why-chip")
+        .map((c) => c.textContent),
+    ).toContain("1.4 km away");
+  });
+
+  it("keeps the distance line when the distance chip is past the third chip (SVC-536)", () => {
+    // FAILURE CAUGHT: comparing against `provider.why` instead of the chips
+    // that render would hide the line while the chip is sliced away, so the
+    // row would show no distance at all.
+    loaded([sp({ distance_km: 1.4, why: ["One", "Two", "Three", "1.4 km away"] })]);
+    renderSheet();
+    const row = rows()[0];
+
+    expect(within(row).getAllByText("1.4 km away")).toHaveLength(1);
+    expect(
+      within(row)
+        .getAllByTestId("why-chip")
+        .map((c) => c.textContent),
+    ).not.toContain("1.4 km away");
+  });
+
   it("shows at most three why chips, as sent", () => {
     loaded([sp({ why: ["One", "Two", "Three", "Four"] })]);
     renderSheet();

@@ -20,7 +20,11 @@ const cartItems = vi.hoisted(() => ({
 }));
 
 // SVC-419's tile-tap event has its own suite (useTileComingSoonTap.test.tsx).
-vi.mock("@/hooks/useTileComingSoonTap", () => ({ useTileComingSoonTap: () => () => {} }));
+// A priced tile: ADD shows (SVC-536 hides it only on an unbookable tile).
+vi.mock("@/hooks/useTileState", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useTileState")>()),
+  useTileState: () => ({ point: null, state: { kind: "price", amount: 499 }, row: undefined }),
+}));
 vi.mock("@/lib/haptics", () => ({
   hapticImpactLight: (...args: unknown[]) => hapticImpactLight(...args),
 }));
