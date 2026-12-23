@@ -1,4 +1,14 @@
 {
+  "login": {
+    "promiseTitle": "सत्यापित प्रोफ़ेशनल · पहले से बताई कीमतें",
+    "notBooking": "सेवा बुक नहीं कर रहे?",
+    "providerLink": "मैं सर्विस प्रोवाइडर हूँ",
+    "inviteLink": "मेरे पास टीम इनवाइट कोड है",
+    "phoneLabel": "मोबाइल नंबर",
+    "termsLine": "जारी रखकर, आप हमारी {{terms}} और {{privacy}} से सहमत होते हैं",
+    "termsLink": "शर्तों",
+    "privacyLink": "गोपनीयता नीति"
+  },
   "language": {
     "title": "अपनी भाषा चुनें",
     "continue": "आगे बढ़ें",
