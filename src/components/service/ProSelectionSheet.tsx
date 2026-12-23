@@ -530,6 +530,11 @@ function ProRow({
   const initials = initialsFrom(provider.name);
   const unit = priceUnitLabel(provider.price_unit);
   const chips = provider.why.slice(0, MAX_WHY_CHIPS);
+  // SVC-536: under 2 km the backend sends the distance as a why chip, worded
+  // exactly like this line (both from the same round(d, 1)). Show it once: in
+  // the chip when one renders, else here, so a pro 2+ km away keeps it.
+  const distanceText = `${provider.distance_km.toFixed(1)} km away`;
+  const distanceInChips = chips.includes(distanceText);
 
   return (
     <button
@@ -567,9 +572,9 @@ function ProRow({
             {formatRupees(provider.price_amount)}
             {unit && <span className="ml-1 text-xs font-medium text-muted-foreground">{unit}</span>}
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {provider.distance_km.toFixed(1)} km away
-          </span>
+          {!distanceInChips && (
+            <span className="shrink-0 text-xs text-muted-foreground">{distanceText}</span>
+          )}
         </span>
 
         {chips.length > 0 && (

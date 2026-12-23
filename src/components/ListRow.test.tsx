@@ -76,7 +76,42 @@ describe("ListRow", () => {
     const { container } = render(<ListRow label="Row" {...extra} />);
     const row = container.firstElementChild!;
     expect(row).toHaveClass("flex", "items-center", "p-4", "gap-3");
+    // SVC-535: the fixed size is opt-in; the provider screens use this default.
+    expect(row).not.toHaveClass("min-h-14");
     expect(row.className).not.toMatch(/\b(border|bg-card|rounded)/);
+  });
+
+  // FAILURE CAUGHT (SVC-535): the customer profile's rows drifting off the
+  // ticket's 56 px row (`h-14 px-4`), or keeping `p-4` on top of it so a
+  // caption row grows back to 70 px.
+  it.each([
+    ["link", { to: "/x" }],
+    ["button", { onClick: () => {} }],
+    ["static", {}],
+  ] as const)('size="fixed" is a 56 px px-4 row (%s)', (_, extra) => {
+    const { container } = render(<ListRow label="Row" size="fixed" {...extra} />);
+    const row = container.firstElementChild!;
+    expect(row).toHaveClass("flex", "items-center", "gap-3", "min-h-14", "px-4", "py-2");
+    expect(row).not.toHaveClass("p-4");
+  });
+
+  // FAILURE CAUGHT (SVC-535): Log out / Delete account rows not red, or the
+  // destructive tone leaking into the default row every other screen uses.
+  it('tone="destructive" colours the label and icon; the default does not', () => {
+    const { rerender } = render(
+      <ListRow icon={MapPin} label="Logout" onClick={() => {}} tone="destructive" />,
+    );
+    const button = screen.getByRole("button", { name: "Logout" });
+    expect(screen.getByText("Logout")).toHaveClass("text-destructive");
+    expect(screen.getByText("Logout")).not.toHaveClass("text-foreground");
+    expect(button.querySelector("svg.lucide-map-pin")).toHaveClass("text-destructive");
+
+    rerender(<ListRow icon={MapPin} label="Logout" onClick={() => {}} />);
+    expect(screen.getByText("Logout")).toHaveClass("text-foreground");
+    expect(screen.getByText("Logout")).not.toHaveClass("text-destructive");
+    expect(
+      screen.getByRole("button", { name: "Logout" }).querySelector("svg.lucide-map-pin"),
+    ).toHaveClass("text-muted-foreground");
   });
 
   // FAILURE CAUGHT: the caption off the Caption step, or untruncated so a

@@ -100,15 +100,22 @@ describe("a provider", () => {
 });
 
 describe("a consumer", () => {
-  it("gets four tabs, without Profile", () => {
+  it("gets three tabs: Home, Bookings, Cart, without Profile or Activity", () => {
     // Same move as the provider set: Profile is reached from the avatar in the
     // LocationBar now. Leaving the tab in place would put two entry points to
     // one screen on the same view.
+    // FAILURE CAUGHT (SVC-528): the Activity tab coming back. It showed the
+    // same bookings as Bookings, and /activity is only a redirect now.
     at("/", "consumer");
 
     render(<BottomNav />);
 
-    expect(labels()).toEqual(["Home", "Bookings", "Cart", "Activity"]);
+    expect(labels()).toEqual(["Home", "Bookings", "Cart"]);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/",
+      "/bookings",
+      "/cart",
+    ]);
   });
 
   it("keeps Cart, which is not going anywhere", () => {
@@ -161,7 +168,7 @@ describe("a Pro (SVC-322)", () => {
 
     render(<BottomNav />);
 
-    expect(labels()).toEqual(["Home", "Bookings", "Cart", "Activity"]);
+    expect(labels()).toEqual(["Home", "Bookings", "Cart"]);
   });
 });
 
@@ -178,6 +185,27 @@ describe("which tab is lit", () => {
     const home = screen.getByText("Home").closest("a");
     expect(jobs?.className).toContain("text-primary");
     expect(home?.className).not.toContain("text-primary");
+  });
+
+  // SVC-536 V21. FAILURE CAUGHT: a category page lit no tab at all, so the
+  // customer lost where they were. It belongs to Home, where it was opened.
+  // (The provider and Pro home tabs staying exact is pinned above.)
+  it("lights the consumer Home tab on a category page, and nothing else", () => {
+    at("/category/cleaning", "consumer");
+
+    render(<BottomNav />);
+
+    expect(screen.getByText("Home").closest("a")?.className).toContain("text-primary");
+    expect(screen.getByText("Bookings").closest("a")?.className).not.toContain("text-primary");
+    expect(screen.getByText("Cart").closest("a")?.className).not.toContain("text-primary");
+  });
+
+  it("keeps the consumer Home tab dark on Bookings", () => {
+    at("/bookings", "consumer");
+
+    render(<BottomNav />);
+
+    expect(screen.getByText("Home").closest("a")?.className).not.toContain("text-primary");
   });
 
   // SVC-391: a single `layoutId` on the active-tab pill lets framer-motion

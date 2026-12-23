@@ -108,7 +108,7 @@ describe("LanguageProvider", () => {
     const navOnProfile = navFrames.filter((f) => f.pathname === "/profile");
     expect(navOnProfile.length).toBeGreaterThan(0);
     for (const f of navOnProfile) expect(f.text).not.toMatch(/[ऀ-ॿ]/);
-    expect(navOnProfile.at(-1)?.text).toBe("HomeBookingsCartActivity");
+    expect(navOnProfile.at(-1)?.text).toBe("HomeBookingsCart");
   });
 
   it("switches back to Hindi on the way back into the Pro app", async () => {

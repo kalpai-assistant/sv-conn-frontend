@@ -35,8 +35,11 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-// Leaflet does not survive jsdom; the map is irrelevant to the button.
-vi.mock("@/components/tracking/TrackingMap", () => ({ TrackingMap: () => null }));
+// Leaflet does not survive jsdom. A bare marker stands in so the order test
+// can find where the map sits.
+vi.mock("@/components/tracking/TrackingMap", () => ({
+  TrackingMap: () => <div data-testid="tracking-map" />,
+}));
 vi.mock("@/components/tracking/TipSection", () => ({ TipSection: () => null }));
 vi.mock("@/components/ReviewSheet", () => ({
   ReviewSheet: ({
@@ -78,6 +81,15 @@ import { Route } from "@/routes/tracking.$bookingId";
 
 const TrackingPage = (Route as unknown as { component: () => React.ReactElement }).component;
 
+const item = {
+  id: "i1",
+  service_id: "s1",
+  service_name: "Deep Clean",
+  quantity: 1,
+  unit_price: 500,
+  total_price: 500,
+};
+
 // The smallest BookingResponse the mapper accepts, with a Pro assigned.
 const apiBooking = (over: Record<string, unknown> = {}) =>
   ({
@@ -96,16 +108,7 @@ const apiBooking = (over: Record<string, unknown> = {}) =>
       profile_photo_url: null,
       is_self: false,
     },
-    items: [
-      {
-        id: "i1",
-        service_id: "s1",
-        service_name: "Deep Clean",
-        quantity: 1,
-        unit_price: 500,
-        total_price: 500,
-      },
-    ],
+    items: [item],
     ...over,
   }) as unknown as Parameters<typeof mapBooking>[0];
 
@@ -159,17 +162,66 @@ describe("while the booking loads", () => {
     expect(screen.queryByText("Booking not found.")).not.toBeInTheDocument();
   });
 
-  // Found on device: wrapped around the trust strip too, the region's text was
-  // "Background-verified pros / Full refund guarantee / … / Loading…", and
-  // TalkBack read the claims as part of the loading announcement.
-  it("announces only 'Loading…' — the trust strip sits outside the region", () => {
+  // FAILURE CAUGHT: anything besides "Loading…" inside the region (TalkBack
+  // once read the trust strip's claims as part of the announcement), or the
+  // skeleton still drawing the trust strip, which then vanishes when the
+  // booking lands (SVC-534).
+  it("announces only 'Loading…' and draws no trust strip", () => {
     booking.loading = true;
     render(<TrackingPage />);
 
-    const region = screen.getByRole("status");
-    expect(region.textContent).toBe("Loading…");
-    const claim = screen.getByText(/background-verified/i);
-    expect(region).not.toContainElement(claim);
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
+    expect(screen.queryByText(/background-verified/i)).toBeNull();
+  });
+});
+
+// SVC-534: the screen answers "where is my pro?" first.
+describe("what the screen leads with", () => {
+  // FAILURE CAUGHT: the trust strip coming back above the stepper on tracking
+  // (the ticket's acceptance). Home and the service sheet keep theirs.
+  it("opens on the stepper, with no trust strip", () => {
+    show({ status: "completed", payment_status: "paid" });
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(screen.queryByText(/background-verified/i)).toBeNull();
+  });
+
+  // FAILURE CAUGHT: a block moved back out of order: the map or OTP below the
+  // pro card, the pro card below the details, or anything above the stepper.
+  // The OTP sits before the map so it stays on the first screen on EN_ROUTE.
+  it("orders an EN_ROUTE booking stepper, OTP, map, pro card, details, payment", () => {
+    show({ status: "en_route", doorstep_otp: "4821" });
+    const inOrder = [
+      screen.getByText("En Route"),
+      screen.getByText("4821"),
+      screen.getByTestId("tracking-map"),
+      screen.getByText("Rohan Kumar"),
+      screen.getByRole("heading", { name: "Deep Clean" }),
+      screen.getByText("Payment"),
+    ];
+    for (let i = 1; i < inOrder.length; i++) {
+      expect(
+        inOrder[i - 1].compareDocumentPosition(inOrder[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  // FAILURE CAUGHT: the service summary staying a grey caption under the pro
+  // card (so it vanishes whenever the pro card does, e.g. while searching), or
+  // the "+ N more" being dropped and hiding the rest of the cart.
+  it.each([
+    ["completed", "completed"],
+    ["searching", "requested"],
+  ])("titles the details card with the whole cart on a %s booking", (_, status) => {
+    show({
+      status,
+      items: [
+        { ...item, id: "i1" },
+        { ...item, id: "i2", service_id: "s2", service_name: "Sofa Clean" },
+      ],
+    });
+    const title = screen.getByRole("heading", { name: "Deep Clean + 1 more" });
+    expect(title).toHaveClass("text-base", "font-semibold");
+    expect(title.closest("div")).toHaveTextContent("Service Address");
   });
 });
 

@@ -285,3 +285,45 @@ describe("refusals change nothing locally", () => {
     expect(getAccessToken()).toBe("access-1");
   });
 });
+
+// SVC-535: a destructive row on the customer profile, the plain button on the
+// provider screens. Opt-in, so these lock both sides.
+describe("look", () => {
+  // FAILURE CAUGHT: the row variant leaking into the default, which the
+  // provider profile renders.
+  it("defaults to the centred plain button", () => {
+    render(<DeleteAccountButton persona="provider" />);
+    const button = screen.getByRole("button", { name: /delete my account/i });
+    expect(button).toHaveClass("rounded-xl", "justify-center", "p-3", "text-destructive");
+    expect(button).not.toHaveClass("min-h-14");
+  });
+
+  // FAILURE CAUGHT: not drawn as the ticket's destructive row (red label,
+  // 56 px, no chevron), or keeping the centred button shape.
+  it('variant="row" is a destructive list row with no chevron', () => {
+    render(<DeleteAccountButton persona="consumer" variant="row" />);
+    const button = screen.getByRole("button", { name: /delete my account/i });
+    expect(button).toHaveClass("min-h-14", "px-4");
+    expect(button).not.toHaveClass("justify-center");
+    expect(button).not.toHaveClass("rounded-xl");
+    expect(screen.getByText(/delete my account/i)).toHaveClass("text-destructive");
+    expect(button.querySelector("svg.lucide-chevron-right")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the row no longer opening the typed-DELETE dialog — the
+  // store-required delete flow unreachable from the customer profile.
+  it('variant="row" opens the same typed confirm dialog', async () => {
+    const user = userEvent.setup();
+    render(<DeleteAccountButton persona="consumer" variant="row" />);
+    await user.click(screen.getByRole("button", { name: /delete my account/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole("textbox")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /^delete account$/i })).toBeDisabled();
+  });
+
+  // FAILURE CAUGHT: the row variant dropping `disabled` mid-edit.
+  it('variant="row" is disabled mid-edit', () => {
+    render(<DeleteAccountButton persona="consumer" variant="row" disabled />);
+    expect(screen.getByRole("button", { name: /delete my account/i })).toBeDisabled();
+  });
+});

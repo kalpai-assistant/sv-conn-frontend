@@ -1,4 +1,14 @@
 {
+  "login": {
+    "promiseTitle": "सत्यापित प्रोफ़ेशनल · पहले से बताई कीमतें",
+    "notBooking": "सेवा बुक नहीं कर रहे?",
+    "providerLink": "मैं सर्विस प्रोवाइडर हूँ",
+    "inviteLink": "मेरे पास टीम इनवाइट कोड है",
+    "phoneLabel": "मोबाइल नंबर",
+    "termsLine": "जारी रखकर, आप हमारी {{terms}} और {{privacy}} से सहमत होते हैं",
+    "termsLink": "शर्तों",
+    "privacyLink": "गोपनीयता नीति"
+  },
   "language": {
     "title": "अपनी भाषा चुनें",
     "continue": "आगे बढ़ें",
@@ -86,7 +96,6 @@
     "earnings": "कमाई",
     "bookings": "बुकिंग",
     "cart": "कार्ट",
-    "activity": "गतिविधि",
     "withItems_one": "{{label}}, {{count}} आइटम",
     "withItems_other": "{{label}}, {{count}} आइटम"
   },
@@ -241,5 +250,84 @@
     "onlineCaption": "अभी ऐप में भुगतान करें",
     "cash": "सेवा के बाद कैश",
     "cashCaption": "काम पूरा होने पर प्रोफ़ेशनल को भुगतान करें"
+  },
+  "cartFooter": {
+    "viewBill": "बिल देखें",
+    "bookAndPay": "बुक करें और भुगतान करें",
+    "book": "बुक करें"
+  },
+  "cartPill": {
+    "items_one": "{{count}} आइटम",
+    "items_other": "{{count}} आइटम",
+    "choosePro": "प्रो चुनें",
+    "viewCart": "कार्ट देखें"
+  },
+  "myBookings": {
+    "slot": {
+      "today": "आज",
+      "tomorrow": "कल",
+      "yesterday": "कल"
+    },
+    "empty": {
+      "activeTitle": "कोई सक्रिय बुकिंग नहीं",
+      "activeBody": "कोई सेवा बुक करें और उसे यहाँ ट्रैक करें।",
+      "activeAction": "सेवाएँ देखें",
+      "pastTitle": "कोई पिछली बुकिंग नहीं",
+      "pastBody": "बुकिंग पूरी होने पर यहाँ दिखेगी।"
+    },
+    "toast": {
+      "inFlight": "{{service}} के लिए आपकी एक बुकिंग पहले से चल रही है।",
+      "unavailable": "यह सेवा अब उपलब्ध नहीं है।",
+      "browseSimilar": "मिलती-जुलती देखें",
+      "skipped": "{{name}} अब उपलब्ध नहीं है — छोड़ दिया गया।"
+    }
+  },
+  "profile": {
+    "group": {
+      "account": "अकाउंट",
+      "work": "काम",
+      "help": "मदद और कानूनी"
+    },
+    "openPro": "Pro ऐप खोलें",
+    "openProCaption": "{{team}} के साथ आपके काम",
+    "openProTeamFallback": "आपकी टीम",
+    "invite": "इनवाइट कोड है?",
+    "inviteCaption": "किसी सर्विस प्रोवाइडर की टीम में शामिल हों",
+    "addresses": "सेव किए गए पते",
+    "addressesLoading": "लोड हो रहा है…",
+    "addressesFailed": "पते लोड नहीं हो सके",
+    "addressesNone": "अभी कोई नहीं — एक जोड़ें",
+    "addressesCountInUse": "{{n}} सेव · {{label}} इस्तेमाल में",
+    "addressesCount": "{{n}} सेव",
+    "serviceAlerts": "सर्विस अलर्ट",
+    "serviceAlertsActive": "{{n}} चालू",
+    "serviceAlertsNone": "कोई नहीं",
+    "support": "मदद और सपोर्ट",
+    "about": "हमारे बारे में",
+    "title": "प्रोफ़ाइल",
+    "setupTitle": "प्रोफ़ाइल सेट करें",
+    "edit": "प्रोफ़ाइल बदलें",
+    "cancelEdit": "बदलाव रद्द करें",
+    "signedOut": "कृपया लॉग इन करें।",
+    "form": {
+      "name": "पूरा नाम",
+      "namePlaceholder": "अपना नाम लिखें",
+      "email": "ईमेल",
+      "optional": "(वैकल्पिक)",
+      "emailPlaceholder": "अपना ईमेल लिखें",
+      "save": "प्रोफ़ाइल सेव करें",
+      "nameRequired": "नाम ज़रूरी है।",
+      "saveFailed": "प्रोफ़ाइल सेव नहीं हो सकी। कृपया फिर से कोशिश करें।"
+    }
+  },
+  "serviceSheet": {
+    "sections": {
+      "label": "सेक्शन",
+      "options": "विकल्प",
+      "reviews": "रिव्यू",
+      "included": "क्या शामिल है",
+      "steps": "कैसे होता है",
+      "faq": "सवाल-जवाब"
+    }
   }
 }

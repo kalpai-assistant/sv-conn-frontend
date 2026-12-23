@@ -1,17 +1,16 @@
 /**
  * Placeholder for `tracking.$bookingId.tsx` while the booking loads.
  *
- * The header and the trust strip are real: they don't depend on the
- * booking, so they render as-is and the page keeps its frame when data lands.
- * Below them come the three cards every booking has — stepper, address,
- * payment. The status-dependent blocks (searching, OTP, who's coming, map) are
- * left out: guessing one and swapping it for another would be worse than
- * leaving the space empty.
+ * The header is real: it doesn't depend on the booking, so it renders as-is
+ * and the page keeps its frame when data lands. Below it come the three cards
+ * every booking has — stepper, details, payment. The status-dependent blocks
+ * (searching, OTP, map, who's coming) are left out: guessing one and swapping
+ * it for another would be worse than leaving the space empty. No trust strip:
+ * the screen has none (SVC-534), so the skeleton must not flash one.
  */
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TrustStrip } from "@/components/TrustStrip";
 import { LoadingRegion } from "./LoadingRegion";
 
 const STEPS = 4;
@@ -30,10 +29,8 @@ export function TrackingSkeleton() {
       </div>
 
       <div className="px-4 pt-6">
-        <TrustStrip variant="full" className="mb-4" />
-
-        {/* Only the cards are the loading region. Wrapped around the trust
-            strip too, TalkBack read its three claims as part of "Loading…". */}
+        {/* Only the cards are the loading region: TalkBack reads everything
+            inside it as part of "Loading…". */}
         <LoadingRegion>
           {/* StatusStepper: h-7 dot + connector on the left, a text-sm label
             (20px line, pt-1) on the right. */}
@@ -51,8 +48,9 @@ export function TrackingSkeleton() {
             ))}
           </div>
 
-          {/* Address: text-xs label, text-sm line. */}
+          {/* Details: text-base title, then a text-xs label and a text-sm line. */}
           <div className="mb-4 rounded-xl border border-border bg-card p-4">
+            <Skeleton className="mb-3 h-5 w-40" />
             <Skeleton className="mb-1 h-3 w-24" />
             <Skeleton className="my-0.5 h-4 w-4/5" />
           </div>

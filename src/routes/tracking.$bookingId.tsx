@@ -9,7 +9,6 @@ import { ReviewSheet } from "@/components/ReviewSheet";
 import { TrackingMap } from "@/components/tracking/TrackingMap";
 import { TipSection } from "@/components/tracking/TipSection";
 import { WhoIsComingCard } from "@/components/booking/WhoIsComing";
-import { TrustStrip } from "@/components/TrustStrip";
 import {
   useBooking,
   useCancelBooking,
@@ -228,10 +227,11 @@ function TrackingPage() {
       </div>
 
       <div className="px-4 pt-6">
-        {/* SVC-387: persistent trust strip. Tracking is the post-booking
-            surface since no dedicated confirmation route exists today —
-            cart flows directly to tracking after Razorpay returns. */}
-        <TrustStrip variant="full" className="mb-4" />
+        {/* SVC-534: status first. The question here is "where is my pro?",
+            so the order is stepper → status message → OTP → map → pro card →
+            details → payment. The trust strip (SVC-387) stays on Home and the
+            service sheet, not here. The OTP sits above the map so it is on
+            the first screen while the pro is on the way. */}
 
         {/* Status Stepper */}
         <div className="rounded-xl border border-border bg-card p-4 mb-4">
@@ -314,28 +314,6 @@ function TrackingPage() {
           </div>
         )}
 
-        {/* Who is coming (SVC-325): the Pro, and their business when it
-            isn't just them. The summary line renders the full cart
-            ("Deep Clean + 2 more"), matching PR #77's push-body summariser.
-            REQUESTED keeps the searching block above.
-
-            Call dials the assigned Pro directly (SVC-360, interim until a
-            masked call path). The backend sends provider_phone only while a
-            Pro is assigned and the job is live; otherwise it is null and
-            there is no button at all. A Pro declining shows up on the next
-            4s poll. The number lives only in the href, never as text.
-
-            SVC-386: WhoIsComingCard now delegates the "assigned" branch to
-            ProTrustCard, which owns the call button internally. We just
-            pass `phoneNumber` through — no `action` prop. */}
-        {!isSearching && (
-          <WhoIsComingCard
-            booking={booking}
-            summary={summariseServices(booking.items, booking.service.name)}
-            phoneNumber={booking.service.provider?.phone ?? null}
-          />
-        )}
-
         {/* Map — real OSM tiles centred on the customer address.
             Replaces the previous decorative dot-pattern placeholder.
             Live provider-position tracking (via the WebSocket at
@@ -357,8 +335,33 @@ function TrackingPage() {
           </div>
         )}
 
-        {/* Address */}
+        {/* Who is coming (SVC-325): the Pro, and their business when it
+            isn't just them. REQUESTED keeps the searching block above.
+
+            Call dials the assigned Pro directly (SVC-360, interim until a
+            masked call path). The backend sends provider_phone only while a
+            Pro is assigned and the job is live; otherwise it is null and
+            there is no button at all. A Pro declining shows up on the next
+            4s poll. The number lives only in the href, never as text.
+
+            SVC-386: WhoIsComingCard now delegates the "assigned" branch to
+            ProTrustCard, which owns the call button internally. We just
+            pass `phoneNumber` through — no `action` prop. */}
+        {!isSearching && (
+          <WhoIsComingCard
+            booking={booking}
+            phoneNumber={booking.service.provider?.phone ?? null}
+          />
+        )}
+
+        {/* Booking details. SVC-534: the full cart ("Deep Clean + 2 more",
+            matching PR #77's push-body summariser) is this card's title, on
+            every status — it used to be a grey caption under the pro card,
+            so it vanished whenever the pro card did. */}
         <div className="rounded-xl border border-border bg-card p-4 mb-4">
+          <h2 className="text-base font-semibold text-foreground mb-3">
+            {summariseServices(booking.items, booking.service.name)}
+          </h2>
           <p className="text-xs text-muted-foreground mb-1">Service Address</p>
           <p className="text-sm text-foreground">{booking.address?.full || "Saved Address"}</p>
         </div>
@@ -572,7 +575,7 @@ function TrackingPage() {
   );
 }
 
-/** Short one-line summary of a booking's items for the provider card.
+/** Short one-line summary of a booking's items: the details card's title.
  *  Matches the ``_summarise_service_names`` helper in
  *  ``backend/app/services/booking_service.py`` so the tracking header
  *  and the incoming-request push body use the same phrasing.
