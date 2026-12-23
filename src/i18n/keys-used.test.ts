@@ -57,6 +57,9 @@ const files = globSync(
     "routes/profile.tsx",
     // SVC-532: the floating cart pill.
     "components/cart/CartFab.tsx",
+    // SVC-537: the login screen's promise, terms line, links and field label
+    // (its headings and the OTP step are still literals).
+    "components/AuthFlow.tsx",
     // SVC-533: the service sheet's section chips.
     "components/service/SectionChips.tsx",
   ],

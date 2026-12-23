@@ -1,4 +1,14 @@
 {
+  "login": {
+    "promiseTitle": "Verified pros · Upfront prices",
+    "notBooking": "Not booking a service?",
+    "providerLink": "I'm a service provider",
+    "inviteLink": "I have a team invite code",
+    "phoneLabel": "Mobile number",
+    "termsLine": "By continuing, you agree to our {{terms}} and {{privacy}}",
+    "termsLink": "Terms",
+    "privacyLink": "Privacy Policy"
+  },
   "language": {
     "title": "Choose your language",
     "continue": "Continue",
