@@ -1,5 +1,5 @@
 /**
- * Where the bottom nav lives, and where the cart FAB stands in for it.
+ * Where the bottom nav lives, and where the cart pill floats.
  *
  * Both answers used to be written out twice — once in `BottomNav`, once in
  * `CartFab` under a comment claiming "same hide list as BottomNav". They had
@@ -13,7 +13,7 @@
 
 /**
  * Routes that render no bottom nav: full-screen flows whose own CTA owns the
- * bottom of the screen, admin, and the public legal pages a logged-out
+ * bottom of the screen, and the public legal pages a logged-out
  * visitor can land on.
  *
  * `/cart` is deliberately NOT in this list. It used to be — the nav and the
@@ -27,7 +27,6 @@ export function isBottomNavHidden(pathname: string): boolean {
   return (
     pathname.startsWith("/tracking") ||
     pathname.startsWith("/service/") ||
-    pathname.startsWith("/admin") ||
     pathname.startsWith("/provider/onboarding") ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
@@ -67,18 +66,23 @@ export function isProRoute(pathname: string): boolean {
 }
 
 /**
- * Where the floating cart bar shows.
+ * Where the floating cart pill shows (when the cart has items; see
+ * `useCartPillVisible`).
  *
- * It exists to carry the cart signal where the nav's Cart tab cannot. Service
- * detail is the one browsing surface with no nav, and it is precisely where
- * items get added — a user who taps "Add" there would otherwise get no
- * confirmation that anything landed in the cart.
+ * The browsing screens, where items get added: Home and the category page
+ * (SVC-532). On them the pill sits above the nav, alongside the Cart tab's
+ * badge. This reverses the earlier rule that the two never share a screen:
+ * after an Add on a category page, a red "1" on the tab was the only feedback,
+ * which is the gap SVC-532 closes.
  *
- * Invariant: every route this returns true for must be one
- * `isBottomNavHidden` also returns true for. Showing both at once puts two
- * cart entry points on one screen, which is the redundancy the Cart tab was
- * added to remove.
+ * `/service/*` stays in: since SVC-290 it's a deep-link stub that opens the
+ * service sheet and replaces the URL with `/`, which shows the pill too, so
+ * the pill doesn't exit and re-enter during that redirect.
+ *
+ * Rule: never on a screen whose own footer owns the bottom (the cart's Book &
+ * pay, tracking), never on the provider, Pro or admin apps, and never on the
+ * other tab screens (bookings, profile).
  */
 export function showsCartFab(pathname: string): boolean {
-  return pathname.startsWith("/service/");
+  return pathname === "/" || pathname.startsWith("/category/") || pathname.startsWith("/service/");
 }

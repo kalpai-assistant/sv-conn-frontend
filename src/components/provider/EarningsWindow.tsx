@@ -7,7 +7,7 @@
  * Earnings tab's header explains: a failed window shows a retry and no figure,
  * never ₹0.
  */
-import { AlertCircle, Receipt } from "lucide-react";
+import { AlertCircle, ReceiptIndianRupee } from "lucide-react";
 
 import { WeekEarningsChart } from "@/components/provider/WeekEarningsChart";
 import { MonthEarningsChart } from "@/components/provider/MonthEarningsChart";
@@ -125,7 +125,7 @@ export function EarningsWindow({
         // reads as a failed fetch; saying it plainly is the difference between
         // "you have earned nothing yet" and "something went wrong".
         <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border py-10 text-center">
-          <Receipt className="h-6 w-6 text-muted-foreground" />
+          <ReceiptIndianRupee className="h-6 w-6 text-muted-foreground" />
           <p className="text-sm font-medium text-foreground">{active.empty}</p>
           <p className="px-8 text-xs text-muted-foreground">
             {emptyHint ?? t("earnings.emptyHint")}

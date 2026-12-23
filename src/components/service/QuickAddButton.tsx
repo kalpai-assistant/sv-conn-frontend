@@ -26,8 +26,17 @@
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useProSelection } from "@/lib/pro-selection-context";
-import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
+import { isTileUnbookable, useTileState } from "@/hooks/useTileState";
 import type { Service } from "@/lib/mock-data";
+
+/**
+ * SVC-531: every target here is a 36 px box whose `::after` sticks out 4 px
+ * a side, so the hit area is 44×44 while the control still looks 36 px.
+ * `pressable` gives the Spec's press feedback and drops it under
+ * prefers-reduced-motion (styles.css).
+ */
+const STEP_BUTTON =
+  "pressable relative flex h-9 w-9 items-center justify-center hover:bg-primary/85 after:absolute after:-inset-1 after:content-['']";
 
 interface QuickAddButtonProps {
   service: Service;
@@ -39,9 +48,9 @@ interface QuickAddButtonProps {
 export function QuickAddButton({ service, compact = false }: QuickAddButtonProps) {
   const cart = useCart();
   const { openProSelection } = useProSelection();
-  // SVC-419: ADD on an offline / coming-soon tile. Called before the
-  // early return below so the hook order never changes.
-  const trackComingSoonTap = useTileComingSoonTap(service);
+  // SVC-536: read before the early return below so the hook order never
+  // changes. An offline / coming-soon tile shows Notify me, not ADD.
+  const tile = useTileState(service);
 
   if (service.variants.length === 0) return null;
 
@@ -54,7 +63,6 @@ export function QuickAddButton({ service, compact = false }: QuickAddButtonProps
     // handler.
     event.stopPropagation();
     event.preventDefault();
-    trackComingSoonTap();
     // SVC-398's "that landed" haptic fires in the sheet, when an SP is picked
     // and the line actually lands. Opening the sheet adds nothing.
     openProSelection(service, service.variants[0].id);
@@ -73,13 +81,19 @@ export function QuickAddButton({ service, compact = false }: QuickAddButtonProps
   };
 
   if (qty === 0) {
+    // SVC-536: no ADD where the tile can't be booked; NotifyMeButton shows
+    // there on the same condition. SVC-419's tile_coming_soon_tapped now
+    // comes only from the tile tap: ADD exists only on priced tiles. Once
+    // the service is in the cart the stepper below stays in every state, so
+    // the customer can still take it out.
+    if (isTileUnbookable(tile)) return null;
     return (
       <button
         type="button"
         onClick={handleAdd}
         aria-label={`Add ${service.name} to cart`}
-        className={`flex items-center justify-center gap-1 rounded-lg border border-primary bg-primary/5 font-semibold text-primary transition-colors hover:bg-primary/10 ${
-          compact ? "h-8 w-8" : "h-8 px-3 text-xs"
+        className={`pressable relative flex h-9 items-center justify-center gap-1 rounded-lg border border-primary bg-primary/5 font-semibold text-primary after:absolute after:-inset-1 after:content-[''] hover:bg-primary/10 ${
+          compact ? "w-9" : "min-w-[72px] px-3 text-xs"
         }`}
       >
         {compact ? (
@@ -98,24 +112,25 @@ export function QuickAddButton({ service, compact = false }: QuickAddButtonProps
     <div
       // Fixed width so incrementing 1→10 doesn't jitter the surrounding
       // layout on rails where every pixel of width is fought over.
-      className={`flex h-8 items-center justify-between rounded-lg bg-primary text-primary-foreground ${
-        compact ? "w-20" : "w-24"
+      // No overflow-hidden here: it would clip the −/+ hit-area pads.
+      className={`flex h-9 items-center justify-between rounded-lg bg-primary text-primary-foreground ${
+        compact ? "w-24" : "w-28"
       }`}
     >
       <button
         type="button"
         onClick={handleDecrement}
         aria-label={qty === 1 ? `Remove ${service.name} from cart` : `Decrease quantity`}
-        className="flex h-full w-8 items-center justify-center rounded-l-lg hover:bg-primary/85"
+        className={`${STEP_BUTTON} rounded-l-lg`}
       >
         <Minus className="h-4 w-4" />
       </button>
-      <span className="text-sm font-semibold tabular-nums">{qty}</span>
+      <span className="min-w-6 text-center text-sm font-semibold tabular-nums">{qty}</span>
       <button
         type="button"
         onClick={handleIncrement}
         aria-label={`Increase quantity`}
-        className="flex h-full w-8 items-center justify-center rounded-r-lg hover:bg-primary/85"
+        className={`${STEP_BUTTON} rounded-r-lg`}
       >
         <Plus className="h-4 w-4" />
       </button>
