@@ -225,6 +225,8 @@ function CurrentJob({
     );
   }
 
+  const due = dueIn(current, undefined, tc, lang);
+
   return (
     <section className="mt-6" aria-label={t("home.yourJob")}>
       <div className="overflow-hidden rounded-xl border border-primary/40 bg-card">
@@ -232,16 +234,15 @@ function CurrentJob({
           <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc, { pro: true })}
           </span>
-          {dueIn(current, undefined, tc, lang) && (
-            <span className="text-xs text-primary-foreground/85">
-              {dueIn(current, undefined, tc, lang)}
-            </span>
-          )}
         </div>
         <div className="p-4">
           {/* The details link to the job; the next action sits below, outside
               the link, so tapping it never also opens the job. */}
           <Link to="/pro/jobs/$bookingId" params={{ bookingId: current.id }} className="block">
+            {/* The slot time is the screen's one display element (SVC-541,
+                Spec E1-5): Pro home shows no money, so the time is the number
+                that matters. No slot time, no line. */}
+            {due && <p className="mb-1 text-2xl font-bold text-foreground">{due}</p>}
             <p className="text-sm font-semibold text-foreground">{current.service.name}</p>
             {current.address.full && (
               <span className="mt-2 flex items-start gap-2 rounded-lg bg-secondary/60 p-2.5">
@@ -296,8 +297,12 @@ function CurrentJob({
 
 /** The next step for the job in hand, as on Provider Home (SVC-274). */
 function NextAction({ job }: { job: Booking }) {
-  if (job.status === "ACCEPTED") return <EnRouteStep bookingId={job.id} compact actor="pro" />;
+  // size="lg" (SVC-541): on Pro home the step is the screen's one next action,
+  // so it's the full-width 48 px CTA. EN_ROUTE is the PIN entry, no button.
+  if (job.status === "ACCEPTED")
+    return <EnRouteStep bookingId={job.id} compact actor="pro" size="lg" />;
   if (job.status === "EN_ROUTE") return <DoorstepOtpStep bookingId={job.id} compact actor="pro" />;
-  if (job.status === "IN_PROGRESS") return <CompleteStep bookingId={job.id} compact actor="pro" />;
+  if (job.status === "IN_PROGRESS")
+    return <CompleteStep bookingId={job.id} compact actor="pro" size="lg" />;
   return null;
 }
