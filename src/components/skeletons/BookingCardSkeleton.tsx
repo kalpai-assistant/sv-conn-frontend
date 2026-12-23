@@ -1,5 +1,5 @@
 /**
- * Placeholder matching the booking row in `bookings.tsx` / `activity.tsx`.
+ * Placeholder matching the booking row in `bookings.tsx`.
  *
  * Dimensions track the real card exactly — `rounded-xl border p-4`, a
  * two-line block on the left with a pill on the right, then a second row —

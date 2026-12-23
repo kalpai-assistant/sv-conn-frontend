@@ -18,6 +18,8 @@ import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
 import { useSelectedAddress } from "@/hooks/useSelectedAddress";
 import { formatRupees } from "@/lib/currency";
+import { formatSlot } from "@/lib/format-slot";
+import { useT } from "@/i18n/LanguageProvider";
 import { prepareRebook } from "@/lib/rebook";
 import { setRebookAddressConfirm } from "@/lib/rebook-address-confirm";
 
@@ -41,6 +43,12 @@ export function BookingsPage() {
   const { addresses } = useSelectedAddress();
   const { addMany } = useCart();
   const navigate = useNavigate();
+  const { t } = useT();
+  const slotWords = {
+    today: t("myBookings.slot.today"),
+    tomorrow: t("myBookings.slot.tomorrow"),
+    yesterday: t("myBookings.slot.yesterday"),
+  };
 
   const bookings: Booking[] = allBookings || [];
   const active = bookings.filter((b) => activeStatuses.includes(b.status as BookingStatus));
@@ -61,7 +69,7 @@ export function BookingsPage() {
     });
 
     if (outcome.kind === "in-flight") {
-      toast.info(`You already have an active booking for ${outcome.serviceName}.`);
+      toast.info(t("myBookings.toast.inFlight", { service: outcome.serviceName }));
       return;
     }
 
@@ -69,14 +77,14 @@ export function BookingsPage() {
       // Browse-similar when we can place the category; a cold catalogue
       // (nothing cached) is the degraded case — toast and stay put.
       if (outcome.categoryId) {
-        toast("This service is no longer available.", {
+        toast(t("myBookings.toast.unavailable"), {
           action: {
-            label: "Browse similar",
+            label: t("myBookings.toast.browseSimilar"),
             onClick: () => void navigate({ to: `/category/${outcome.categoryId}` }),
           },
         });
       } else {
-        toast("This service is no longer available.");
+        toast(t("myBookings.toast.unavailable"));
       }
       return;
     }
@@ -84,7 +92,7 @@ export function BookingsPage() {
     // outcome.kind === "ok" — act on it.
     addMany(outcome.items);
     for (const dropped of outcome.skipped) {
-      toast.message(`${dropped.name} is no longer available — skipped.`);
+      toast.message(t("myBookings.toast.skipped", { name: dropped.name }));
     }
     if (outcome.address.fellBack) {
       // Hand the cart the context it needs to render the sticky
@@ -138,13 +146,15 @@ export function BookingsPage() {
         ) : list.length === 0 ? (
           <EmptyState
             illustration={<BookingsEmptyIllustration />}
-            title={tab === "active" ? "No active bookings" : "No past bookings"}
-            description={
-              tab === "active"
-                ? "Book a service and track it here."
-                : "Once a booking is completed it'll show up here."
+            title={
+              tab === "active" ? t("myBookings.empty.activeTitle") : t("myBookings.empty.pastTitle")
             }
-            action={tab === "active" ? { label: "Browse services", to: "/" } : undefined}
+            description={
+              tab === "active" ? t("myBookings.empty.activeBody") : t("myBookings.empty.pastBody")
+            }
+            action={
+              tab === "active" ? { label: t("myBookings.empty.activeAction"), to: "/" } : undefined
+            }
           />
         ) : (
           list.map((b) => (
@@ -164,13 +174,20 @@ export function BookingsPage() {
                   </div>
                   <StatusPill status={b.status} audience="customer" />
                 </div>
-                <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>
-                    {new Date(b.scheduledAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
+                {/* SVC-530: the slot in IST. Start only: a booking carries no
+                    duration (the catalogue's is today's value, not what was
+                    booked). Upcoming slots are what the customer plans around,
+                    so the active tab gives them body weight; past ones are a
+                    caption. */}
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span
+                    className={
+                      tab === "active"
+                        ? "text-sm font-medium text-foreground"
+                        : "text-xs text-muted-foreground"
+                    }
+                  >
+                    {formatSlot(b.scheduledAt, undefined, { words: slotWords })}
                   </span>
                   <span className="tabular-nums font-semibold text-foreground">
                     {formatRupees(b.totalAmount)}

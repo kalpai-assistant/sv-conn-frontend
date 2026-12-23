@@ -16,6 +16,14 @@ interface ListRowBase {
   trailing?: ReactNode;
   /** The "opens something" arrow. Defaults to on for tappable rows. */
   chevron?: boolean;
+  /**
+   * SVC-535, opt-in. `"fixed"`: the customer profile's 56 px row
+   * (`min-h-14 px-4`; a caption row fits in it too). The default `p-4` is
+   * what every other screen, the provider profile included, renders.
+   */
+  size?: "default" | "fixed";
+  /** SVC-535, opt-in. `"destructive"`: label and icon in the destructive colour (Log out, Delete account). */
+  tone?: "default" | "destructive";
   className?: string;
 }
 
@@ -40,6 +48,7 @@ type ListRowProps = ListRowBase &
  */
 export function ListRow(props: ListRowProps) {
   const { icon: Icon, iconClassName, label, caption, trailing, className } = props;
+  const destructive = props.tone === "destructive";
   const tappable = props.to != null || props.onClick != null;
   const chevron = props.chevron ?? tappable;
 
@@ -48,11 +57,22 @@ export function ListRow(props: ListRowProps) {
       {Icon && (
         <Icon
           aria-hidden="true"
-          className={cn("h-5 w-5 shrink-0 text-muted-foreground", iconClassName)}
+          className={cn(
+            "h-5 w-5 shrink-0",
+            destructive ? "text-destructive" : "text-muted-foreground",
+            iconClassName,
+          )}
         />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-foreground">{label}</span>
+        <span
+          className={cn(
+            "block text-sm font-medium",
+            destructive ? "text-destructive" : "text-foreground",
+          )}
+        >
+          {label}
+        </span>
         {caption != null && (
           <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">
             {caption}
@@ -67,8 +87,10 @@ export function ListRow(props: ListRowProps) {
   );
 
   const classes = cn(
-    "flex w-full items-center gap-3 p-4 text-left",
-    tappable && "pressable hover:bg-secondary/50 disabled:opacity-50",
+    "flex w-full items-center gap-3 text-left",
+    props.size === "fixed" ? "min-h-14 px-4 py-2" : "p-4",
+    tappable && "pressable disabled:opacity-50",
+    tappable && (destructive ? "hover:bg-destructive/10" : "hover:bg-secondary/50"),
     // Inset ring: ListGroup's overflow-hidden would clip the browser's own
     // outline, which is drawn outside the row, so keyboard focus vanished.
     tappable &&

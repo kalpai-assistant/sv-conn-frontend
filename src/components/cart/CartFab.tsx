@@ -1,71 +1,61 @@
 /**
- * Floating "N items · ₹X · View Cart" bar.
+ * The floating cart pill: "N items · ₹X" and "View cart", one link to /cart.
  *
- * Narrower in scope than it used to be. The bottom nav now carries a Cart
- * tab with a count badge, so on every route that has a nav this bar was the
- * second cart entry point on one screen. It now shows only where the nav
- * cannot: service detail, which is full-screen and is exactly where items get
- * added — see `showsCartFab`.
+ * Shows on the browsing screens, Home and the category page, where items get
+ * added (SVC-532), and sits 8 px above the bottom nav. After an Add there, the
+ * Cart tab's badge alone was too quiet a signal. Where and when it shows is
+ * `useCartPillVisible`, which the pages also pad from, so the last card always
+ * scrolls clear of it.
  *
- * Still renders nothing when the cart is empty: a persistent "View cart" with
- * zero inside is confusing negative-space signal, and the tab badge is the
- * thing that carries state now.
+ * Renders nothing when the cart is empty: a "View cart" with nothing inside
+ * leads nowhere useful. No progress bar or "add ₹X more": there's no minimum
+ * order.
  */
-import { Link, useLocation } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "framer-motion";
-import { ShoppingCart } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
-import { showsCartFab } from "@/lib/nav-visibility";
-import { PAGE_CTA_HEIGHT_VAR } from "@/hooks/usePageCtaHeight";
+import { CART_PILL_BOTTOM, useCartPillVisible } from "@/hooks/useCartPillVisible";
 import { formatRupees } from "@/lib/currency";
+import { useT } from "@/i18n/LanguageProvider";
 
 export function CartFab() {
   const { totalQuantity, subtotal, needsProCount } = useCart();
-  const location = useLocation();
+  const shouldShow = useCartPillVisible();
+  const reduceMotion = useReducedMotion();
+  const { t } = useT();
 
-  // An allow-list now, not a hide-list. The old one had to be kept in sync
-  // with BottomNav's by hand and wasn't; see `nav-visibility.ts` for what that
-  // drift went on to hide.
-  const shouldShow = totalQuantity > 0 && showsCartFab(location.pathname);
+  // Under reduced motion it fades in place instead of springing up.
+  const hidden = reduceMotion ? { opacity: 0 } : { y: 100, opacity: 0 };
 
   return (
     <AnimatePresence>
       {shouldShow && (
         <motion.div
           key="cart-fab"
-          initial={{ y: 100, opacity: 0 }}
+          initial={hidden}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
+          exit={hidden}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
-          // Sits above whatever occupies the bottom of the screen. The 4rem
-          // fallback is the BottomNav's height, which is the case on every
-          // tab route. Pages with their own taller sticky CTA publish its
-          // measured height via `usePageCtaHeight` — service detail does,
-          // because its CTA is ~88px or ~140px depending on whether the item
-          // is already in the cart, and a fixed offset collides with one of
-          // those. The adjustment still lives here, so the CTA doesn't need
-          // to know the FAB exists.
-          style={{ bottom: `calc(var(${PAGE_CTA_HEIGHT_VAR}, 4rem) + 0.5rem)` }}
-          className="fixed left-0 right-0 z-30 mx-auto max-w-md px-4 pb-2 safe-bottom"
+          style={{ bottom: CART_PILL_BOTTOM }}
+          // Under the sheets (z-50) that open over Home; capped like the app.
+          className="fixed inset-x-0 z-30 mx-auto max-w-md px-4"
         >
           <Link
             to="/cart"
-            className="flex items-center justify-between rounded-2xl bg-primary px-4 py-3 text-primary-foreground shadow-lg"
+            className="flex h-14 items-center justify-between gap-3 rounded-2xl bg-primary px-4 text-primary-foreground shadow-lg transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
           >
-            <div className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5" />
-              <div>
-                <p className="text-sm font-semibold leading-tight">
-                  {totalQuantity} {totalQuantity === 1 ? "item" : "items"}
-                </p>
-                <p className="tabular-nums text-xs text-primary-foreground/85 leading-tight">
-                  {/* SVC-417: a line without a pro has no price yet, so any
-                      total here would be wrong (all-unpriced reads as ₹0). */}
-                  {needsProCount > 0 ? "Choose a pro" : formatRupees(subtotal)}
-                </p>
-              </div>
-            </div>
-            <span className="text-sm font-semibold">View cart →</span>
+            <span className="min-w-0 truncate text-sm font-semibold tabular-nums">
+              <span>{t("cartPill.items", { count: totalQuantity })}</span>
+              {" · "}
+              {/* SVC-417: a line without a pro has no price yet, so any total
+                  here would be wrong (all-unpriced reads as ₹0). */}
+              <span>{needsProCount > 0 ? t("cartPill.choosePro") : formatRupees(subtotal)}</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
+              {t("cartPill.viewCart")}
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </span>
           </Link>
         </motion.div>
       )}

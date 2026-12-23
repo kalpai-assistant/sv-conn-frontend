@@ -17,8 +17,8 @@
  * arrays; its own tests cover null / [] / missing).
  */
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Service } from "@/lib/mock-data";
 import type { UI_ServiceDetail } from "@/hooks/useApi";
 
@@ -70,12 +70,14 @@ const withDetail = (partial: Partial<UI_ServiceDetail>): UI_ServiceDetail => ({
 });
 
 let detail: UI_ServiceDetail | undefined;
+// SVC-533: the chip tests need a service with options; the rest use SERVICE.
+let currentService: Service = SERVICE;
 let servicesLoading = false;
 let fromPrices: { service_id: string; from_price: number | null; served: boolean }[] | undefined;
 
 vi.mock("@/hooks/useApi", () => ({
   useServices: () => ({
-    data: servicesLoading ? undefined : [SERVICE, RELATED],
+    data: servicesLoading ? undefined : [currentService, RELATED],
     isLoading: servicesLoading,
     isError: false,
     refetch: vi.fn(),
@@ -132,6 +134,7 @@ const renderSheet = () => render(<ServiceSheet serviceId="s1" onClose={vi.fn()} 
 
 beforeEach(() => {
   detail = undefined;
+  currentService = SERVICE;
   servicesLoading = false;
   fromPrices = undefined;
   // The sheet resets its scroll on every service swap; jsdom has no layout.
@@ -339,5 +342,284 @@ describe("while the service loads", () => {
     expect(region).toHaveTextContent("Loading…");
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /choose a pro/i })).not.toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SVC-533: one name, section chips, the new order.
+// ---------------------------------------------------------------------------
+
+const OPTIONS: Service["variants"] = [
+  { id: "v1", label: "1 room", subcategory: null, price: 4999, payout: 4000 },
+  { id: "v2", label: "2 rooms", subcategory: null, price: 8999, payout: 7000 },
+];
+const RICH = () =>
+  withDetail({ steps: STEPS, exclusions: EXCLUSIONS, includedItems: INCLUDED, faqs: FAQS });
+
+const chipNav = () => screen.queryByRole("navigation", { name: "Sections" });
+const chips = () => within(chipNav()!).getAllByRole("button");
+const chipNames = () => chips().map((b) => b.textContent);
+const chip = (name: string) => within(chipNav()!).getByRole("button", { name });
+const activeChips = () =>
+  chips()
+    .filter((b) => b.getAttribute("aria-current") === "true")
+    .map((b) => b.textContent);
+
+// What each chip must land on, by the section's own heading.
+const TARGET: Record<string, (el: HTMLElement) => HTMLElement> = {
+  Options: (el) => within(el).getByRole("group", { name: /choose an option/i }),
+  Reviews: (el) => within(el).getByRole("heading", { name: /recent reviews/i }),
+  Included: (el) => within(el).getByRole("heading", { name: /what's covered/i }),
+  "How it works": (el) => within(el).getByRole("heading", { name: /here's what we'll do/i }),
+  FAQ: (el) => within(el).getByRole("heading", { name: /frequently asked/i }),
+};
+
+type FakeObserver = {
+  cb: (entries: Partial<IntersectionObserverEntry>[]) => void;
+  options?: IntersectionObserverInit;
+  targets: Element[];
+};
+let observers: FakeObserver[] = [];
+const lastObserver = () => observers[observers.length - 1];
+/** The observed section that holds `heading`. */
+const observedSection = (heading: RegExp) =>
+  lastObserver().targets.find((t) =>
+    within(t as HTMLElement).queryByRole("heading", { name: heading }),
+  )!;
+const intersect = (heading: RegExp) =>
+  act(() => lastObserver().cb([{ target: observedSection(heading), isIntersecting: true }]));
+
+let scrollIntoView: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  observers = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      rec: FakeObserver;
+      constructor(cb: FakeObserver["cb"], options?: IntersectionObserverInit) {
+        this.rec = { cb, options, targets: [] };
+        observers.push(this.rec);
+      }
+      observe(el: Element) {
+        this.rec.targets.push(el);
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() {
+        return [];
+      }
+    },
+  );
+  scrollIntoView = vi.fn();
+  Element.prototype.scrollIntoView = scrollIntoView as unknown as Element["scrollIntoView"];
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("SVC-533 one name", () => {
+  // FAILURE CAUGHT: the name under the banner coming back (the header
+  // already shows it), or the header losing it instead of the body copy.
+  it("shows the service name once, as the sheet header", () => {
+    detail = RICH();
+    renderSheet();
+    expect(screen.getAllByText(SERVICE.name)).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 2, name: SERVICE.name })).toBeInTheDocument();
+  });
+});
+
+describe("SVC-533 section chips", () => {
+  // FAILURE CAUGHT: a chip for a section that rendered nothing, a section
+  // with no chip, or a chip wired to its neighbour's section — the chips and
+  // the sections drifting apart instead of reading one set of flags.
+  it("rich detail with options: five chips in body order, each landing on its own section", () => {
+    currentService = { ...SERVICE, variants: OPTIONS };
+    detail = RICH();
+    renderSheet();
+
+    expect(chipNames()).toEqual(["Options", "Reviews", "Included", "How it works", "FAQ"]);
+    for (const name of chipNames()) {
+      scrollIntoView.mockClear();
+      fireEvent.click(chip(name!));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      const target = scrollIntoView.mock.contexts[0] as HTMLElement;
+      expect(TARGET[name!](target)).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  it("bare detail, one option: only the sections that always render (Reviews, FAQ)", () => {
+    detail = emptyDetail();
+    renderSheet();
+    expect(chipNames()).toEqual(["Reviews", "FAQ"]);
+  });
+
+  it("before the detail lands: no Included / How it works chip", () => {
+    currentService = { ...SERVICE, variants: OPTIONS };
+    detail = undefined;
+    renderSheet();
+    expect(chipNames()).toEqual(["Options", "Reviews", "FAQ"]);
+  });
+
+  // FAILURE CAUGHT: the jump animating for a user who asked for reduced motion.
+  it("jumps without smooth scrolling under reduced motion", () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion"),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    detail = RICH();
+    renderSheet();
+    fireEvent.click(chip("FAQ"));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+  });
+
+  // FAILURE CAUGHT: observing the viewport instead of the sheet body (the
+  // body is the scroller, so the highlight would never move), or the
+  // highlight not following the section in view.
+  it("highlights the first chip at the top, then the section the body scrolls to", () => {
+    currentService = { ...SERVICE, variants: OPTIONS };
+    detail = RICH();
+    renderSheet();
+
+    expect(activeChips()).toEqual(["Options"]);
+    const root = lastObserver().options?.root as HTMLElement;
+    expect(root).toBeInstanceOf(HTMLElement);
+    expect(root.className).toContain("overflow-y-auto");
+    expect(root).toContainElement(chipNav());
+
+    intersect(/what's covered/i);
+    expect(activeChips()).toEqual(["Included"]);
+  });
+
+  // FAILURE CAUGHT: FAQ never highlighting on a short sheet, where it can't
+  // scroll up to the band under the chips.
+  it("highlights the last chip when the body is scrolled to the bottom", () => {
+    detail = RICH();
+    renderSheet();
+    const root = lastObserver().options?.root as HTMLElement;
+    Object.defineProperty(root, "scrollHeight", { configurable: true, value: 2000 });
+    Object.defineProperty(root, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(root, "scrollTop", { configurable: true, value: 1400 });
+    fireEvent.scroll(root);
+    expect(activeChips()).toEqual(["FAQ"]);
+  });
+
+  // FAILURE CAUGHT: on a short sheet, tapping "How it works" scrolls to the
+  // bottom and the bottom rule steals the highlight for FAQ.
+  it("keeps a tapped chip at the bottom while its section is on screen", () => {
+    detail = RICH();
+    renderSheet();
+    const root = lastObserver().options?.root as HTMLElement;
+    fireEvent.click(chip("How it works"));
+
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    root.getBoundingClientRect = () => rect(0, 600);
+    observedSection(/here's what we'll do/i).getBoundingClientRect = () => rect(200, 420);
+    Object.defineProperty(root, "scrollHeight", { configurable: true, value: 2000 });
+    Object.defineProperty(root, "clientHeight", { configurable: true, value: 600 });
+    Object.defineProperty(root, "scrollTop", { configurable: true, value: 1400 });
+    fireEvent(root, new Event("scrollend"));
+    expect(activeChips()).toEqual(["How it works"]);
+
+    // Scrolled away and back without a tap: the bottom goes to the last chip.
+    observedSection(/here's what we'll do/i).getBoundingClientRect = () => rect(-900, -700);
+    fireEvent.scroll(root);
+    expect(activeChips()).toEqual(["FAQ"]);
+  });
+
+  // FAILURE CAUGHT: the highlight moving to a chip past the right edge of a
+  // 360 px row (five chips are ~470 px wide), so nothing looks active.
+  it("scrolls the chip row sideways to show the active chip", () => {
+    currentService = { ...SERVICE, variants: OPTIONS };
+    detail = RICH();
+    renderSheet();
+    const nav = chipNav()!;
+    const navScroll = vi.fn();
+    nav.scrollTo = navScroll as unknown as Element["scrollTo"];
+    Object.defineProperty(nav, "clientWidth", { configurable: true, value: 360 });
+    const faq = chip("FAQ");
+    Object.defineProperty(faq, "offsetLeft", { configurable: true, value: 420 });
+    Object.defineProperty(faq, "offsetWidth", { configurable: true, value: 60 });
+
+    intersect(/frequently asked/i);
+    expect(activeChips()).toEqual(["FAQ"]);
+    expect(navScroll).toHaveBeenCalledWith({ left: 270, behavior: "smooth" });
+  });
+
+  // FAILURE CAUGHT: the highlight flickering through every section the
+  // smooth scroll passes after a tap, or staying stuck after it ends.
+  it("keeps the tapped chip while its scroll runs, then follows the body again", () => {
+    detail = RICH();
+    renderSheet();
+
+    fireEvent.click(chip("FAQ"));
+    expect(activeChips()).toEqual(["FAQ"]);
+    intersect(/what's covered/i);
+    expect(activeChips()).toEqual(["FAQ"]);
+
+    fireEvent(lastObserver().options?.root as HTMLElement, new Event("scrollend"));
+    expect(activeChips()).toEqual(["Included"]);
+  });
+
+  it("releases the tap lock after 800 ms when scrollend never comes", () => {
+    vi.useFakeTimers();
+    detail = RICH();
+    renderSheet();
+
+    fireEvent.click(chip("FAQ"));
+    intersect(/what's covered/i);
+    expect(activeChips()).toEqual(["FAQ"]);
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(activeChips()).toEqual(["Included"]);
+  });
+
+  // FAILURE CAUGHT: a tap lock surviving a related-service swap, so the new
+  // service's highlight is frozen until a stale timer fires.
+  it("a service swap clears the tap lock: the observer works at once on the new service", () => {
+    detail = RICH();
+    const { rerender } = renderSheet();
+    fireEvent.click(chip("FAQ"));
+
+    rerender(<ServiceSheet serviceId={RELATED.id} onClose={vi.fn()} />);
+    expect(activeChips()).toEqual(["Reviews"]);
+    intersect(/what's covered/i);
+    expect(activeChips()).toEqual(["Included"]);
+  });
+});
+
+describe("SVC-533 body order", () => {
+  // FAILURE CAUGHT: Reviews sliding back under FAQ (the ticket's acceptance
+  // line), or Options / the trust strip leaving their slots.
+  it("options → reviews → trust strip → covered → steps → FAQ", () => {
+    currentService = { ...SERVICE, variants: OPTIONS };
+    detail = RICH();
+    renderSheet();
+
+    const order = [
+      chipNav()!,
+      screen.getByRole("group", { name: /choose an option/i }),
+      screen.getByRole("heading", { name: /recent reviews/i }),
+      screen.getByLabelText("Service guarantees"),
+      screen.getByRole("heading", { name: /what's covered/i }),
+      screen.getByRole("heading", { name: /here's what we'll do/i }),
+      screen.getByRole("heading", { name: /frequently asked/i }),
+    ];
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(
+        order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 });

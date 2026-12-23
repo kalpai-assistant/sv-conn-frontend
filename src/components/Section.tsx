@@ -54,15 +54,24 @@ export function ListGroup({ children, className }: { children: ReactNode; classN
  *
  * `list` wraps every child in a `ListGroup`. When a section mixes rows with a
  * component that brings its own card, use `ListGroup` inside it directly.
+ *
+ * `titleVariant="label"` (SVC-535, the customer profile's groups) draws the
+ * title as a small muted label at the Caption step, 8 px above the content,
+ * instead of the Title step. Still the `h2` that names the region. Opt-in:
+ * the default is what the provider screens render. Sentence case, not the
+ * ticket's `uppercase tracking-wide`: the design lint bans both (SVC-527 F2,
+ * captions are sentence case).
  */
 export function Section({
   title,
+  titleVariant = "title",
   action,
   list = false,
   children,
   className,
 }: {
   title?: ReactNode;
+  titleVariant?: "title" | "label";
   action?: ReactNode;
   list?: boolean;
   children: ReactNode;
@@ -71,15 +80,23 @@ export function Section({
   const id = useId();
   const hasTitle = title != null && title !== false;
   const hasHeader = hasTitle || action != null;
+  const isLabel = titleVariant === "label";
   return (
     <section
       aria-labelledby={hasTitle ? id : undefined}
-      className={cn("flex flex-col gap-3", className)}
+      className={cn("flex flex-col", isLabel ? "gap-2" : "gap-3", className)}
     >
       {hasHeader && (
         <div className="flex items-center justify-between gap-3">
           {hasTitle && (
-            <h2 id={id} className="text-base font-semibold text-foreground">
+            <h2
+              id={id}
+              className={
+                isLabel
+                  ? "px-1 text-xs font-medium text-muted-foreground"
+                  : "text-base font-semibold text-foreground"
+              }
+            >
               {title}
             </h2>
           )}

@@ -16,7 +16,7 @@ import {
   Banknote,
   Loader2,
 } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
 import { CartEmptyIllustration } from "@/components/EmptyStateIllustrations";
@@ -306,6 +306,27 @@ export function CartPage() {
   const cartSpIds = new Set(items.map((i) => i.spId).filter(Boolean));
   const everyLineHasThePro = items.length > 0 && needsProCount === 0 && cartSpIds.size === 1;
   const canBook = everyLineHasThePro && unavailableIds.size === 0 && !!selectedAddress && !isBusy;
+
+  // SVC-417: no total while a line has no price, or can't be booked.
+  const showBill = unavailableIds.size === 0 && needsProCount === 0;
+  // SVC-551: the footer carries the total only when Book would book: with two
+  // pros the bill shows, but the button still asks for one pro, as today.
+  const showFooterTotal = showBill && everyLineHasThePro;
+  const [billOpen, setBillOpen] = useState(false);
+  const billRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  // The bill used to own its open state, so it came back closed after it
+  // unmounted. Keep that now that the cart holds the state.
+  useEffect(() => {
+    if (!showBill) setBillOpen(false);
+  }, [showBill]);
+  const viewBill = () => {
+    setBillOpen(true);
+    billRef.current?.scrollIntoView({
+      block: "start",
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
 
   const [conflict, setConflict] = useState<CartConflict | null>(null);
 
@@ -602,18 +623,24 @@ export function CartPage() {
       */}
       {/* SVC-417: no total while a line has no price, or can't be booked. A
           subtotal of only the other lines would read as the bill. */}
-      {unavailableIds.size > 0 || needsProCount > 0 ? (
+      {!showBill ? (
         <p className="mx-4 mt-4 rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
           {unavailableIds.size > 0
             ? "Remove unavailable services to see your total."
             : "Choose a pro for each service to see your total."}
         </p>
       ) : (
-        <PricingBreakdown
-          subtotal={subtotal}
-          discount={bill.discount}
-          couponCode={coupon?.code ?? null}
-        />
+        // SVC-551: "View bill" scrolls here; scroll-mt-16 clears the sticky
+        // h-14 cart header.
+        <div ref={billRef} className="scroll-mt-16">
+          <PricingBreakdown
+            subtotal={subtotal}
+            discount={bill.discount}
+            couponCode={coupon?.code ?? null}
+            open={billOpen}
+            onOpenChange={setBillOpen}
+          />
+        </div>
       )}
 
       {/* Cancellation policy notice */}
@@ -635,25 +662,51 @@ export function CartPage() {
         seen in its own active state — so the CTA moves up by the nav's
         height (h-16) plus the safe-area inset the nav also reserves.
       */}
+      {/*
+        SVC-551: with a total, one row: the total over "View bill" (one
+        button, so the 12 px link still gets a 44 px target) and Book, which
+        no longer repeats the amount. Without one, today's full-width button.
+      */}
       <div
+        data-testid="cart-footer"
         style={{ bottom: "calc(4rem + env(safe-area-inset-bottom, 0px))" }}
         className="fixed left-0 right-0 z-40 mx-auto max-w-md border-t border-border bg-card p-4"
       >
-        <button
-          onClick={handleBookAndPay}
-          disabled={!canBook}
-          className="tabular-nums flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
-        >
-          {isBusy ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : unavailableIds.size > 0 ? (
-            REMOVE_UNAVAILABLE
-          ) : !everyLineHasThePro ? (
-            CHOOSE_PRO_FOR_EACH
-          ) : (
-            `Book${paymentMethod === "online" ? " & Pay" : ""} · ${formatRupees(bill.total)}`
+        <div className="flex items-center gap-3">
+          {showFooterTotal && (
+            <button
+              type="button"
+              onClick={viewBill}
+              aria-label={`${formatRupees(bill.total)}, ${t("cartFooter.viewBill")}`}
+              className="flex min-h-11 shrink-0 flex-col items-start justify-center rounded-lg px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span
+                data-testid="cart-footer-total"
+                className="tabular-nums text-base font-semibold text-foreground"
+              >
+                {formatRupees(bill.total)}
+              </span>
+              <span className="text-xs font-medium text-primary">{t("cartFooter.viewBill")}</span>
+            </button>
           )}
-        </button>
+          <button
+            onClick={handleBookAndPay}
+            disabled={!canBook}
+            className="tabular-nums flex h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {isBusy ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : unavailableIds.size > 0 ? (
+              REMOVE_UNAVAILABLE
+            ) : !everyLineHasThePro ? (
+              CHOOSE_PRO_FOR_EACH
+            ) : paymentMethod === "online" ? (
+              t("cartFooter.bookAndPay")
+            ) : (
+              t("cartFooter.book")
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Sheets */}
