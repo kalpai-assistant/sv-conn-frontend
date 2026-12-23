@@ -11,14 +11,14 @@
  *
  * - If BOTH lists are empty, render nothing — this surface is for services
  *   that have scope copy, not every service.
- * - If only one list has items, render just that column full-width. A lone
- *   "Not included" column at half-width reads as "something's missing".
- * - Success / muted token classes do the semantic colouring; no literal
- *   greens or greys. The app's success is `oklch(0.65 0.17 165)` — a real
- *   green — so the included column reads as checked-off, not as brand blue.
+ * - SVC-533 (SS4): the two lists stack in one column. Side by side they were
+ *   ~150 px each at 339 px and wrapped a word per line.
+ * - Colour sits on the icons only: ✓ `text-success`, ✕ `text-destructive`.
+ *   Item text is `text-foreground`; no literal greens or reds.
+ * - SVC-533 (F2): the two sub-headings are `text-sm font-medium` muted, so
+ *   they sit under the h4 "What's covered" (text-sm semibold), not over it.
  */
 import { Check, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export function IncludedExcludedSection({
   included,
@@ -29,14 +29,12 @@ export function IncludedExcludedSection({
 }) {
   if (included.length === 0 && excluded.length === 0) return null;
 
-  const bothSides = included.length > 0 && excluded.length > 0;
-
   return (
     <section aria-labelledby="covered-heading" className="px-4 pt-5">
       <h4 id="covered-heading" className="mb-3 text-sm font-semibold text-foreground">
         What&apos;s covered
       </h4>
-      <div className={cn("grid gap-3", bothSides ? "grid-cols-2" : "grid-cols-1")}>
+      <div className="grid grid-cols-1 gap-3">
         {included.length > 0 && <IncludedList items={included} />}
         {excluded.length > 0 && <ExcludedList items={excluded} />}
       </div>
@@ -47,13 +45,13 @@ export function IncludedExcludedSection({
 function IncludedList({ items }: { items: string[] }) {
   return (
     <div className="rounded-xl border border-success/20 bg-success/5 p-4">
-      <h5 className="mb-3 text-xs font-medium text-success">What&apos;s included</h5>
+      <h5 className="mb-3 text-sm font-medium text-muted-foreground">What&apos;s included</h5>
       <ul className="flex flex-col gap-2.5">
         {items.map((item, i) => (
-          <li key={i} className="flex items-start gap-2 text-xs leading-snug text-foreground">
+          <li key={i} className="flex items-start gap-2 text-sm leading-snug text-foreground">
             <Check
               aria-hidden="true"
-              className="mt-0.5 size-3.5 shrink-0 text-success"
+              className="mt-0.5 size-4 shrink-0 text-success"
               strokeWidth={3}
             />
             <span>{item}</span>
@@ -67,13 +65,13 @@ function IncludedList({ items }: { items: string[] }) {
 function ExcludedList({ items }: { items: string[] }) {
   return (
     <div className="rounded-xl border border-border bg-muted p-4">
-      <h5 className="mb-3 text-xs font-medium text-muted-foreground">Not included</h5>
+      <h5 className="mb-3 text-sm font-medium text-muted-foreground">Not included</h5>
       <ul className="flex flex-col gap-2.5">
         {items.map((item, i) => (
-          <li key={i} className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">
+          <li key={i} className="flex items-start gap-2 text-sm leading-snug text-foreground">
             <X
               aria-hidden="true"
-              className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+              className="mt-0.5 size-4 shrink-0 text-destructive"
               strokeWidth={2.5}
             />
             <span>{item}</span>

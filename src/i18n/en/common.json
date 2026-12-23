@@ -294,5 +294,15 @@
     "serviceAlertsNone": "None",
     "support": "Help & Support",
     "about": "About"
+  },
+  "serviceSheet": {
+    "sections": {
+      "label": "Sections",
+      "options": "Options",
+      "reviews": "Reviews",
+      "included": "Included",
+      "steps": "How it works",
+      "faq": "FAQ"
+    }
   }
 }

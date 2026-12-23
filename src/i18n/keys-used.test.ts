@@ -57,6 +57,8 @@ const files = globSync(
     "routes/profile.tsx",
     // SVC-532: the floating cart pill.
     "components/cart/CartFab.tsx",
+    // SVC-533: the service sheet's section chips.
+    "components/service/SectionChips.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );
