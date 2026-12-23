@@ -36,8 +36,9 @@ const OTHER_WAY_IN =
 
 /**
  * The roles a signup can create. Derived from `UserRole` rather than spelled
- * out so the two cannot drift, but narrowed: admins sign in through the
- * dedicated /admin/login flow (SVC-345), not here. `/auth/verify-otp` rejects
+ * out so the two cannot drift, but narrowed: admins sign in to the separate
+ * admin console (email, password and TOTP, SVC-422), not here; the app has no
+ * admin screens and signs out a stored admin session. `/auth/verify-otp` rejects
  * `role=admin` with a 422, and the backend's role gate on the consumer path
  * refuses an admin phone with ROLE_MISMATCH — both deliberate, so this flow
  * stays scoped to the consumer / provider role picker.

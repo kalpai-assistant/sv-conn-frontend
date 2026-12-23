@@ -8,10 +8,10 @@
  * in; the nine sticky headers and the four provider screens with no header at
  * all are covered without being touched.
  *
- * That only holds while *every* branch carries it. `AppGate` returns from six
- * places — public routes, the restoring splash, the admin login (SVC-345),
- * the consumer/provider login flow, the admin shell, and the normal shell —
- * and some are easy to overlook because they render no header of their own.
+ * That only holds while *every* branch carries it. `AppGate` returns from four
+ * places — public routes, the restoring splash, the consumer/provider login
+ * flow (which a stale admin session also sees while it is signed out), and the
+ * normal shell — and some are easy to overlook because they render no header of their own.
  * A branch added later without the class reintroduces the bug on whichever
  * screens route through it.
  *
@@ -54,11 +54,11 @@ function contentWrappers(): string[] {
 }
 
 describe("AppGate", () => {
-  it("returns from the six branches this rule covers", () => {
+  it("returns from the four branches this rule covers", () => {
     // A guard on the guard. If a branch is added or removed, the count moves
     // and this fails — so the next person reads the rule rather than finding
     // the new branch silently uncovered.
-    expect(contentWrappers()).toHaveLength(6);
+    expect(contentWrappers()).toHaveLength(4);
   });
 
   it("gives every full-height wrapper the top inset", () => {

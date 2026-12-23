@@ -7,7 +7,7 @@
  * label the customer sees. `point` is the unrounded tile point; useFromPrices
  * (and the alert PUT) round it with the same `round4`.
  */
-import { useFromPrices, type API_ServiceFromPrice } from "@/hooks/useApi";
+import { useFromPrices, useServices, type API_ServiceFromPrice } from "@/hooks/useApi";
 import { useTilePoint, type TilePoint } from "@/hooks/useTilePoint";
 import { hideComingSoon, tilePriceState, type TilePriceState } from "@/lib/tile-price-state";
 import type { Service } from "@/lib/mock-data";
@@ -51,4 +51,31 @@ export function useAvailableServices<S extends Pick<Service, "id" | "price">>(
   const point = useTilePoint();
   const { data } = useFromPrices(point);
   return { services: hideComingSoon(services ?? [], data), hiding: !!data };
+}
+
+/** SVC-529: fewer bookable services than this and Home goes sparse. */
+const SPARSE_HOME_BELOW = 3;
+
+/**
+ * SVC-529: true when fewer than 3 services can be booked at the customer's
+ * point. Home then drops Popular and shows the category grid in 3 columns.
+ * "Bookable" is isTileUnbookable's opposite, the condition that keeps a
+ * tile's ADD, so Home's count matches what the tiles offer. Everything is
+ * the cached services and from-prices queries Popular already reads.
+ * Normal while services load or fail (Popular shows the skeleton or the
+ * Retry), and without a point or from-prices data (every tile reads as a
+ * price then).
+ */
+export function useSparseHome(): boolean {
+  const { data: services, isLoading, isError } = useServices();
+  const point = useTilePoint();
+  const { data: rows } = useFromPrices(point);
+  if (isLoading || isError || !services) return false;
+  const byId = new Map((rows ?? []).map((r) => [r.service_id, r]));
+  let bookable = 0;
+  for (const s of services) {
+    const state = tilePriceState(byId.get(s.id), s.price);
+    if (!isTileUnbookable({ point, state }) && ++bookable >= SPARSE_HOME_BELOW) return false;
+  }
+  return true;
 }

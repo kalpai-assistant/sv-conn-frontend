@@ -14,13 +14,14 @@ import { render, screen } from "@testing-library/react";
 
 import { TrustStrip, trustClaims } from "@/components/TrustStrip";
 
-// jsdom doesn't ship matchMedia. The hook inside TrustStrip subscribes to it,
-// so a missing implementation would throw on render in every test here.
+// A phone 360 px wide: every `max-width` query at or above 360 px matches.
+// The compact strip used to hide its icons under 400 px; this stub makes that
+// switch fire if it ever comes back.
 beforeAll(() => {
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: false,
+      matches: /max-width:\s*(\d+)px/.test(query) && Number(RegExp.$1) >= 360,
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -38,11 +39,32 @@ afterEach(() => {
 
 describe("what it ships by default", () => {
   it("renders the three legitimately-backed claims", () => {
-    render(<TrustStrip />);
+    render(<TrustStrip variant="full" />);
 
     expect(screen.getByText("Background-verified pros")).toBeInTheDocument();
     expect(screen.getByText("Full refund guarantee")).toBeInTheDocument();
     expect(screen.getByText("Support 10am–10pm")).toBeInTheDocument();
+  });
+
+  // FAILURE CAUGHT: Home's strip back on the long labels, which need about
+  // 440 px on one line (Inter 500, 12 px at font scale 0.9) and so wrapped
+  // to two or three lines on a 339 px phone.
+  it("compact (Home) uses the short labels", () => {
+    render(<TrustStrip variant="compact" />);
+
+    expect(screen.getByText("Verified pros")).toBeInTheDocument();
+    expect(screen.getByText("Refund guarantee")).toBeInTheDocument();
+    expect(screen.getByText("Help 10am–10pm")).toBeInTheDocument();
+    expect(screen.queryByText("Background-verified pros")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the short labels leaking into the service sheet, which
+  // has the room for the full claims.
+  it("full keeps the long labels", () => {
+    render(<TrustStrip variant="full" />);
+
+    expect(screen.queryByText("Verified pros")).toBeNull();
+    expect(screen.queryByText("Help 10am–10pm")).toBeNull();
   });
 
   it("does NOT ship the ₹10,000 damage-cover claim", () => {
@@ -56,13 +78,25 @@ describe("what it ships by default", () => {
 });
 
 describe("variants carry their layout contract", () => {
-  it("compact variant stays within the 32px Home budget", () => {
-    // The ticket pins this at 32px vertical for the Home surface. The
-    // utility used — `min-h-8` — is a 32px floor; changing it is a design
-    // change that needs sign-off, not a drive-by.
+  it("compact variant is the 36px Home band", () => {
+    // SVC-529 option A (Tushar): one 36 px line on Home. `min-h-9` is that
+    // floor; changing it is a design change that needs sign-off.
     const { container } = render(<TrustStrip variant="compact" />);
 
-    expect(container.firstChild).toHaveClass("min-h-8");
+    expect(container.firstChild).toHaveClass("min-h-9");
+  });
+
+  // FAILURE CAUGHT: the below-400 px text-only switch coming back, which hid
+  // the icons on every phone narrower than 400 px, i.e. nearly all of them.
+  it("compact shows all three icons on a 360 px phone", () => {
+    const { container } = render(<TrustStrip variant="compact" />);
+
+    const icons = container.querySelectorAll("svg");
+    expect(icons).toHaveLength(3);
+    for (const icon of icons) {
+      expect(icon).toHaveClass("size-3.5", "text-primary");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   it("full variant uses rounded-xl banner styling for detail + tracking surfaces (SVC-526)", () => {
@@ -79,7 +113,7 @@ describe("caller-supplied claims", () => {
     // A regression where the component merges caller claims with the
     // defaults would silently show stale copy on a surface the caller
     // meant to pare down.
-    render(<TrustStrip claims={trustClaims.slice(0, 2)} />);
+    render(<TrustStrip variant="full" claims={trustClaims.slice(0, 2)} />);
 
     expect(screen.getByText("Background-verified pros")).toBeInTheDocument();
     expect(screen.getByText("Full refund guarantee")).toBeInTheDocument();
@@ -112,7 +146,7 @@ describe("a word wider than its claim box wraps inside it (SVC-536)", () => {
     // where stacking an icon would break the height budget.
     render(<TrustStrip variant="compact" />);
 
-    const claim = screen.getByText("Background-verified pros").parentElement!;
+    const claim = screen.getByText("Verified pros").parentElement!;
     expect(claim).not.toHaveClass("flex-col");
     expect(claim).not.toHaveClass("hyphens-auto");
     expect(claim).not.toHaveClass("wrap-anywhere");
@@ -120,22 +154,37 @@ describe("a word wider than its claim box wraps inside it (SVC-536)", () => {
 });
 
 describe("claims fit the strip at the type scale (SVC-525)", () => {
-  it.each(["compact", "full"] as const)(
-    "%s: each claim may shrink and wrap instead of running off-screen",
-    (variant) => {
-      // FAILURE CAUGHT: whitespace-nowrap / flex-none coming back on a claim.
-      // On a 339 px phone at text-xs the three single-line claims measured
-      // 413 px in a 305 px strip and the third ran past the screen edge.
-      // jsdom has no layout, so the real proof is the device re-check; this
-      // only stops the classes that caused it from returning.
-      render(<TrustStrip variant={variant} />);
+  it("full: each claim may shrink and wrap instead of running off-screen", () => {
+    // FAILURE CAUGHT: whitespace-nowrap / flex-none coming back on a claim.
+    // On a 339 px phone at text-xs the three single-line claims measured
+    // 413 px in a 305 px strip and the third ran past the screen edge.
+    // jsdom has no layout, so the real proof is the device re-check; this
+    // only stops the classes that caused it from returning.
+    render(<TrustStrip variant="full" />);
 
-      for (const label of ["Background-verified pros", "Full refund guarantee"]) {
-        const claim = screen.getByText(label).parentElement!;
-        expect(claim).toHaveClass("min-w-0", "flex-1", "text-center");
-        expect(claim).not.toHaveClass("whitespace-nowrap");
-        expect(claim).not.toHaveClass("flex-none");
-      }
-    },
-  );
+    for (const label of ["Background-verified pros", "Full refund guarantee"]) {
+      const claim = screen.getByText(label).parentElement!;
+      expect(claim).toHaveClass("min-w-0", "flex-1", "text-center");
+      expect(claim).not.toHaveClass("whitespace-nowrap");
+      expect(claim).not.toHaveClass("flex-none");
+    }
+  });
+
+  it("compact: a label never wraps; at large font a whole claim moves to a second row", () => {
+    // FAILURE CAUGHT: SVC-529 option A asks for one-line labels. With
+    // `min-w-0` beside `whitespace-nowrap` a claim could shrink below its
+    // text, which then runs into the next claim; without the row's
+    // `flex-wrap` the strip runs off-screen instead. Measured in Inter 500
+    // 12 px: the short claims need about 354 px at font scale 1.0 (fits
+    // 360 px) but about 440 px at 1.3, where the third claim takes a second
+    // row rather than overlapping. The device is the real proof.
+    const { container } = render(<TrustStrip variant="compact" />);
+
+    expect(container.firstChild).toHaveClass("flex-wrap");
+    for (const label of ["Verified pros", "Refund guarantee", "Help 10am–10pm"]) {
+      const claim = screen.getByText(label).parentElement!;
+      expect(claim).toHaveClass("whitespace-nowrap");
+      expect(claim).not.toHaveClass("min-w-0");
+    }
+  });
 });
