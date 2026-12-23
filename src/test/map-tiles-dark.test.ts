@@ -41,6 +41,30 @@ describe("dark map tiles (SVC-552)", () => {
     expect(leaflet.map((r) => r.selector)).toEqual([".dark .leaflet-tile-pane"]);
   });
 
+  // FAILURE CAUGHT (device pass, F1): Leaflet's own container background
+  // (light grey) showing through the sub-pixel gaps between darkened tiles
+  // as light seams, and as a light flash before tiles load.
+  it("gives the map container a dark token background under .dark", () => {
+    const rule = rules.find((r) => r.selector === ".dark .leaflet-container");
+    expect(rule?.body).toMatch(/background-color:\s*var\(--background\)/);
+  });
+
+  // FAILURE CAUGHT (device pass, F2): the attribution chip left as Leaflet's
+  // 80 % white over now-dark tiles, where its links measured ~3.4:1. On the
+  // card token with the primary token for links it reads ≥ 4.5:1 (the pair
+  // styles.contrast.test.ts pins in dark).
+  it("puts the attribution on the card, muted and primary tokens under .dark", () => {
+    const chip = rules.find(
+      (r) => r.selector === ".dark .leaflet-container .leaflet-control-attribution",
+    );
+    expect(chip?.body).toMatch(/background-color:\s*var\(--card\)/);
+    expect(chip?.body).toMatch(/(^|[;\s])color:\s*var\(--muted-foreground\)/);
+    const link = rules.find(
+      (r) => r.selector === ".dark .leaflet-container .leaflet-control-attribution a",
+    );
+    expect(link?.body).toMatch(/(^|[;\s])color:\s*var\(--primary\)/);
+  });
+
   // FAILURE CAUGHT: the parser matching nothing (a renamed file, a changed
   // comment style), which would let the test above pass vacuously.
   it("actually parses the stylesheet", () => {
