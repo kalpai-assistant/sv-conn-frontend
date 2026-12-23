@@ -12,6 +12,42 @@ import type { ReactNode } from "react";
 import { categoryIcon } from "@/lib/category-icons";
 import { categoryImage } from "@/lib/category-images";
 
+const MIN_LETTERS = 10;
+const MIN_SIDE = 4;
+// A word as letters with optional punctuation around it ("Electrician,").
+// Letters only: a word with digits, marks (Devanagari) or inner punctuation
+// doesn't match and is left alone.
+const WORD = /^(\P{L}*)(\p{L}+)(\P{L}*)$/u;
+
+/**
+ * The label with a soft hyphen near the middle of each word of 10+ letters
+ * (SVC-529 F1). Chromium's `hyphens: auto` skips capitalised words, so a word
+ * too long for the tile fell to `break-words` and split mid-letter
+ * ("Miscellaneou / s"). A soft hyphen shows only where the line breaks, so a
+ * word that fits looks the same.
+ *
+ * The hyphen is drawn by CSS (`::before` content), in an empty aria-hidden
+ * span between two text nodes, so it is never in the DOM text: the button's
+ * accessible name, the label's text and `textContent` all stay the plain
+ * name. A word that already has a break (`-`, `/`, a soft hyphen) is left
+ * alone.
+ */
+function hyphenate(name: string): ReactNode[] {
+  return name.split(/(\s+)/).flatMap((token, i): ReactNode[] => {
+    const m = WORD.exec(token);
+    if (!m || /[-/\u00AD]/.test(token) || m[2].length < MIN_LETTERS) return [token];
+    const [, before, word, after] = m;
+    const at = Math.min(Math.max(Math.floor(word.length / 2), MIN_SIDE), word.length - MIN_SIDE);
+    return [
+      before + word.slice(0, at),
+      // U+00AD as generated content. A JSX attribute, not a JS string: the
+      // backslash must reach Tailwind's source scan as one character.
+      <span key={i} aria-hidden="true" data-shy="" className="before:content-['\00ad']" />,
+      word.slice(at) + after,
+    ];
+  });
+}
+
 export function CategoryTile({
   name,
   slug,
@@ -55,7 +91,7 @@ export function CategoryTile({
           labelSize === "sm" ? "text-sm" : "text-xs"
         }`}
       >
-        {name}
+        {hyphenate(name)}
       </span>
       {badge}
     </button>
