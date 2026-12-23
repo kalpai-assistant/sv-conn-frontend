@@ -90,7 +90,7 @@
     "withItems_other": "{{label}}, {{count}} items"
   },
   "logout": {
-    "button": "Logout",
+    "button": "Log out",
     "stillOnline": "Signed out, but you may still show as online",
     "stillOnlineDetail": "Sign in again when you have a connection to fix this.",
     "onlineTitle": "You're online",

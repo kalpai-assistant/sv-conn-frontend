@@ -43,7 +43,7 @@ describe("consumer", () => {
     const user = userEvent.setup();
     render(<LogoutButton />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
 
     await waitFor(() => expect(logout).toHaveBeenCalled());
     // No is_online concept for a consumer — calling it would 403 or worse.
@@ -54,7 +54,7 @@ describe("consumer", () => {
   it("is disabled mid-edit so unsaved profile changes aren't lost", async () => {
     render(<LogoutButton disabled />);
 
-    expect(screen.getByRole("button", { name: /logout/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^log out$/i })).toBeDisabled();
   });
 });
 
@@ -63,7 +63,7 @@ describe("provider — offline already", () => {
     const user = userEvent.setup();
     render(<LogoutButton isOnline={false} />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
 
     await waitFor(() => expect(logout).toHaveBeenCalled());
     // Nothing to change, and nothing to warn about — they are already offline.
@@ -76,7 +76,7 @@ describe("provider — online", () => {
     const user = userEvent.setup();
     render(<LogoutButton isOnline />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
     expect(await screen.findByText(/You're online/i)).toBeInTheDocument();
     expect(screen.getByText(/stop job requests/i)).toBeInTheDocument();
 
@@ -99,7 +99,7 @@ describe("provider — online", () => {
     const user = userEvent.setup();
     render(<LogoutButton isOnline />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
     await user.click(await screen.findByRole("button", { name: /^sign out$/i }));
 
     await waitFor(() => expect(logout).toHaveBeenCalled());
@@ -114,7 +114,7 @@ describe("provider — online", () => {
     const user = userEvent.setup();
     render(<LogoutButton isOnline />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
     await user.click(await screen.findByRole("button", { name: /^sign out$/i }));
 
     await waitFor(() => expect(logout).toHaveBeenCalled());
@@ -129,7 +129,7 @@ describe("provider — online", () => {
     const user = userEvent.setup();
     render(<LogoutButton isOnline />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
     await user.click(await screen.findByRole("button", { name: /^sign out$/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
@@ -145,7 +145,7 @@ describe("look", () => {
   // provider profile renders — its outlined button would move.
   it("defaults to the outlined button", () => {
     render(<LogoutButton />);
-    const button = screen.getByRole("button", { name: /logout/i });
+    const button = screen.getByRole("button", { name: /^log out$/i });
     expect(button).toHaveClass("rounded-xl", "border", "border-destructive", "justify-center");
     expect(button).not.toHaveClass("min-h-14");
   });
@@ -154,11 +154,11 @@ describe("look", () => {
   // ticket's destructive row (red label, 56 px, no chevron: nothing opens).
   it('variant="row" is a destructive list row with no outline box and no chevron', () => {
     render(<LogoutButton variant="row" />);
-    const button = screen.getByRole("button", { name: /logout/i });
+    const button = screen.getByRole("button", { name: /^log out$/i });
     expect(button).toHaveClass("min-h-14", "px-4");
     expect(button).not.toHaveClass("border-destructive");
     expect(button).not.toHaveClass("rounded-xl");
-    expect(screen.getByText(/logout/i)).toHaveClass("text-destructive");
+    expect(screen.getByText(/^log out$/i)).toHaveClass("text-destructive");
     expect(button.querySelector("svg.lucide-chevron-right")).toBeNull();
   });
 
@@ -168,7 +168,7 @@ describe("look", () => {
     const user = userEvent.setup();
     render(<LogoutButton variant="row" />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
 
     await waitFor(() => expect(logout).toHaveBeenCalled());
     expect(navigate).toHaveBeenCalledWith({ to: "/", replace: true });
@@ -178,7 +178,7 @@ describe("look", () => {
   // mid-edit and the unsaved name is lost.
   it('variant="row" is disabled mid-edit', () => {
     render(<LogoutButton variant="row" disabled />);
-    expect(screen.getByRole("button", { name: /logout/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^log out$/i })).toBeDisabled();
   });
 
   // FAILURE CAUGHT: the row variant skipping the online warning, or not
@@ -190,10 +190,10 @@ describe("look", () => {
     const user = userEvent.setup();
     render(<LogoutButton variant="row" isOnline />);
 
-    await user.click(screen.getByRole("button", { name: /logout/i }));
+    await user.click(screen.getByRole("button", { name: /^log out$/i }));
     await user.click(await screen.findByRole("button", { name: /^sign out$/i }));
 
-    const row = await screen.findByRole("button", { name: /logout/i });
+    const row = await screen.findByRole("button", { name: /^log out$/i });
     await waitFor(() => expect(row).toBeDisabled());
     expect(row.querySelector("svg.animate-spin")).not.toBeNull();
 

@@ -17,6 +17,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogOut, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useT } from "@/i18n/LanguageProvider";
 import { useAuth } from "@/lib/auth-context";
 import { initialsFrom } from "@/lib/initials";
 import { displayVersion } from "@/lib/version";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/admin/profile")({
 function AdminProfilePage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { t } = useT();
   const initials = initialsFrom(user?.name);
 
   const signOut = () => {
@@ -66,7 +68,8 @@ function AdminProfilePage() {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive p-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
         >
           <LogOut className="h-4 w-4" />
-          Logout
+          {/* SVC-552: the shared key, so the three profiles say the same. */}
+          {t("logout.button")}
         </button>
       </div>
 
