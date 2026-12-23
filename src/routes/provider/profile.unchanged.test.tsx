@@ -100,7 +100,7 @@ describe("provider profile look (unchanged by SVC-535)", () => {
   // so the provider loses the outlined Logout box and the centred Delete.
   it("keeps the outlined Logout button and the centred Delete button", () => {
     render(<Page />);
-    const logout = screen.getByRole("button", { name: /logout/i });
+    const logout = screen.getByRole("button", { name: /^log out$/i });
     expect(logout).toHaveClass("rounded-xl", "border-destructive", "justify-center");
     expect(logout).not.toHaveClass("min-h-14");
     const del = screen.getByRole("button", { name: /delete my account/i });

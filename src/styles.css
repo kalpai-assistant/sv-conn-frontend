@@ -296,3 +296,44 @@
     }
   }
 }
+
+/**
+ * Map tiles in dark mode (SVC-552).
+ *
+ * The three maps (tracking, the address picker, the provider's job strip)
+ * draw plain OSM raster tiles, which stayed light inside a dark screen.
+ * Inverting them and turning the hue back 180° gives a dark map whose
+ * water, parks and roads keep roughly their colour family; the brightness
+ * and contrast trims take the edge off the inverted white roads.
+ *
+ * Tile pane ONLY. Pins and their white halos (marker pane), the route line
+ * (overlay pane), popups and the attribution (control container) are its
+ * siblings, so they keep their own colours. Put the filter on the container
+ * or the map pane and they would be inverted too.
+ * `src/test/map-tiles-dark.test.ts` pins both.
+ */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+
+/* The container's own background (Leaflet's light grey) shows through the
+   sub-pixel gaps between tiles on a fractional pixel ratio, and before tiles
+   load. Invisible on light tiles; light seams on the darkened ones (seen on
+   device, DPR 2.125). */
+.dark .leaflet-container {
+  background-color: var(--background);
+}
+
+/* Leaflet's attribution chip is 80 % white, laid over the tiles: over the
+   darkened tiles its links fell to ~3.4:1. On the card token, with the muted
+   and primary tokens, it follows the theme (primary on card ≥ 4.65:1 in dark,
+   pinned by styles.contrast.test.ts). `.leaflet-container` in the selector
+   outranks Leaflet's own `.leaflet-container .leaflet-control-attribution`,
+   which loads after this file. */
+.dark .leaflet-container .leaflet-control-attribution {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+}
+.dark .leaflet-container .leaflet-control-attribution a {
+  color: var(--primary);
+}

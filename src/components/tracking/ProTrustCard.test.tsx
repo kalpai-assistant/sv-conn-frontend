@@ -139,3 +139,41 @@ describe("solo SPs", () => {
     expect(screen.getByText("Rohan Kumar")).toBeInTheDocument();
   });
 });
+
+// SVC-552: the 44 px call button sat in the same flex row as the name, so a
+// solo Pro's 24 px name row grew to the button's height and left ~18 px of
+// empty space before the chip. jsdom has no layout, so these pin the
+// structure that makes the row sized by its text: the button is a column of
+// its own beside the text, and the chip comes straight after the name block.
+describe("call button does not size the name row (SVC-552)", () => {
+  const solo = { ...base, businessName: undefined, ratingAverage: 0, ratingCount: 0 };
+
+  // FAILURE CAUGHT: the call button moved back into the name row (or into
+  // the text column at all), re-opening the gap under a solo Pro's name.
+  it("keeps the call button out of the text column, beside it in the card row", () => {
+    render(<ProTrustCard {...solo} phoneNumber="+919876500001" />);
+    const call = screen.getByRole("link", { name: "Call Rohan Kumar" });
+    const chip = screen.getByText("New pro");
+    const textColumn = chip.parentElement as HTMLElement;
+    expect(textColumn).toContainElement(screen.getByRole("heading", { name: "Rohan Kumar" }));
+    expect(textColumn).not.toContainElement(call);
+    // Same row as the avatar (its initials fallback) and the text column.
+    expect(call.parentElement).toContainElement(screen.getByText("RK"));
+    expect(call.parentElement).toBe(textColumn.parentElement);
+    // The tap target stays 44 px.
+    expect(call).toHaveClass("size-11", "shrink-0");
+  });
+
+  // FAILURE CAUGHT: a wrapper (row, spacer) put back between the name block
+  // and the chip — with or without the business line — which is what let
+  // the button's height in between them.
+  it.each([
+    ["a solo Pro", undefined],
+    ["a team Pro", "Sparkle Home"],
+  ])("puts the chip straight after the name block for %s", (_label, businessName) => {
+    render(<ProTrustCard {...solo} businessName={businessName} phoneNumber="+919876500001" />);
+    const nameBlock = screen.getByRole("heading", { name: "Rohan Kumar" }).parentElement;
+    expect(screen.getByText("New pro").previousElementSibling).toBe(nameBlock);
+    expect(nameBlock?.querySelector("a, button")).toBeNull();
+  });
+});
