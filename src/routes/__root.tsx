@@ -19,8 +19,6 @@ import { useAddresses, useBookings, useProviderProfile } from "@/hooks/useApi";
 import { isTeamPro, useProMe } from "@/hooks/usePro";
 import { useProHeartbeatHost } from "@/hooks/useProHeartbeat";
 import { syncPendingInvite } from "@/lib/invite";
-import { adminGate } from "@/lib/admin";
-import { AdminMenu } from "@/components/admin/AdminMenu";
 import {
   consumesLanding,
   nextLandedFor,
@@ -100,11 +98,10 @@ export const Route = createRootRoute({
 });
 
 function AppGate({ children }: { children: React.ReactNode }) {
-  const { user, isAuthenticated, isNewUser, isRestoring } = useAuth();
+  const { user, isAuthenticated, isNewUser, isRestoring, logout } = useAuth();
   const routerState = useRouterState();
   const pathname = routerState.location.pathname;
   const isProfileRoute = pathname.startsWith("/profile");
-  const isAdminRoute = pathname.startsWith("/admin");
   const isProviderRoute = pathname.startsWith("/provider");
   const isProviderOnboardingRoute = pathname.startsWith("/provider/onboarding");
   // The gate sends providers here for the full map + radius picker, so it must
@@ -124,6 +121,14 @@ function AppGate({ children }: { children: React.ReactNode }) {
     pathname === "/download";
   const role = user?.role ?? null;
   const isProvider = isAuthenticated && role === "provider";
+  // The app has no admin screens: admins use the admin console, which signs
+  // in with email + password + TOTP (SVC-422). The app's old phone-OTP admin
+  // login is gone from the backend (410). A session still stored with
+  // role=admin is signed out here, so it lands on the normal sign-in screen.
+  const isStaleAdmin = isAuthenticated && role === "admin";
+  useEffect(() => {
+    if (isStaleAdmin) logout();
+  }, [isStaleAdmin, logout]);
 
   // Only fetch the provider profile (drives the onboarding gate below) once
   // we know they're actually a provider — otherwise every consumer would fire
@@ -236,7 +241,7 @@ function AppGate({ children }: { children: React.ReactNode }) {
   // invitee. Mirrors the branch conditions; keep the two in step.
   const needsProfileSetup = !!user && (isNewUser || !user.name) && !isProfileRoute;
   const reachesProGate =
-    isConsumer && !isRestoring && !isPublicRoute && !isAdminRoute && !needsProfileSetup;
+    isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
   useEffect(() => {
     landedFor.current = nextLandedFor(landedFor.current, {
       userId: user?.id,
@@ -251,7 +256,7 @@ function AppGate({ children }: { children: React.ReactNode }) {
   // on home yet, and the first time they land on "/" after setup is their
   // real cold-launch landing.
   const reachesBookingLanding =
-    isConsumer && !isRestoring && !isPublicRoute && !isAdminRoute && !needsProfileSetup;
+    isConsumer && !isRestoring && !isPublicRoute && !needsProfileSetup;
   useEffect(() => {
     bookingLandedForRef.current = nextBookingLandedFor(bookingLandedForRef.current, {
       userId: user?.id,
@@ -316,28 +321,9 @@ function AppGate({ children }: { children: React.ReactNode }) {
     return <div className="safe-top mx-auto max-w-md min-h-screen bg-background" />;
   }
 
-  // SVC-345: admin login is its own entry point, handled before the consumer
-  // AuthFlow fallback below. An unauthenticated user hitting any other
-  // /admin/* route is redirected here (not into AuthFlow — that lands them on
-  // the consumer home after signin and never on the admin surface). An
-  // already-signed-in admin arriving here hops onto /admin/kyc, so a stale
-  // bookmark doesn't force a redundant login screen. /admin/login is the only
-  // /admin/* route reachable without auth, kept apart from `isPublicRoute`
-  // because it is still role-aware. A signed-in admin anywhere outside /admin
-  // also goes to /admin/kyc, as a provider is kept under /provider. The rules
-  // live in `adminGate` (SVC-329).
-  const adminVerdict = adminGate(pathname, isAuthenticated, role);
-  if (adminVerdict === "to-kyc") {
-    return <Navigate to="/admin/kyc" replace />;
-  }
-  if (adminVerdict === "login-page") {
-    return <div className="safe-top min-h-screen bg-background">{children}</div>;
-  }
-  if (adminVerdict === "to-login") {
-    return <Navigate to="/admin/login" replace />;
-  }
-
-  if (!isAuthenticated) {
+  // A stale admin session shows sign-in while the effect above signs it out,
+  // never the consumer home for one frame.
+  if (!isAuthenticated || isStaleAdmin) {
     return (
       <div className="safe-top mx-auto max-w-md min-h-screen bg-background relative">
         <AuthFlow onComplete={() => {}} invite={isInviteRoute} />
@@ -420,8 +406,8 @@ function AppGate({ children }: { children: React.ReactNode }) {
         );
       }
     }
-  } else if (role !== "admin") {
-    // Consumer path — bounce them out of /provider/*, force through profile
+  } else {
+    // Consumer path (a stale admin session returned earlier) — bounce them out of /provider/*, force through profile
     // setup for fresh registrations (name missing).
     if (isProviderRoute) {
       return <Navigate to="/" replace />;
@@ -562,17 +548,6 @@ function AppGate({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Admin pages render full-width; consumer/provider keep the max-w-md mobile shell.
-  // The admin menu sits here, once, so every admin page has it (SVC-329); the
-  // login page returns earlier and never shows it.
-  if (isAdminRoute) {
-    return (
-      <div className="safe-top min-h-screen bg-background">
-        <AdminMenu />
-        {children}
-      </div>
-    );
-  }
   return (
     <div className="safe-top mx-auto max-w-md min-h-screen bg-background pb-20">
       {children}
