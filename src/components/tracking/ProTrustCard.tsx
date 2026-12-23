@@ -89,23 +89,16 @@ export function ProTrustCard({
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate text-base font-bold leading-6">{proName}</h2>
-              {businessName && (
-                <p className="truncate text-sm leading-5 text-muted-foreground">
-                  Professional at {businessName}
-                </p>
-              )}
-            </div>
-            {phoneNumber && (
-              <a
-                href={`tel:${phoneNumber}`}
-                aria-label={`Call ${proName}`}
-                className="-mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background text-primary shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                <Phone aria-hidden="true" className="size-4.5" />
-              </a>
+          {/* SVC-552: the name block is the row, sized by its text. The call
+              button used to share a flex row with it, and its 44 px set that
+              row's height, leaving ~18 px of empty space under a solo Pro's
+              24 px name. It now sits beside the whole text column. */}
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold leading-6">{proName}</h2>
+            {businessName && (
+              <p className="truncate text-sm leading-5 text-muted-foreground">
+                Professional at {businessName}
+              </p>
             )}
           </div>
 
@@ -157,6 +150,16 @@ export function ProTrustCard({
             </div>
           )}
         </div>
+
+        {phoneNumber && (
+          <a
+            href={`tel:${phoneNumber}`}
+            aria-label={`Call ${proName}`}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background text-primary shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <Phone aria-hidden="true" className="size-4.5" />
+          </a>
+        )}
       </div>
     </article>
   );
