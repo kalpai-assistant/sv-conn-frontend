@@ -108,7 +108,7 @@ function ProfilePage() {
 
   const handleSave = async () => {
     if (!editName.trim()) {
-      setErrorMsg("Name is required.");
+      setErrorMsg(t("profile.form.nameRequired"));
       return;
     }
 
@@ -133,7 +133,7 @@ function ProfilePage() {
       }
     } catch (e) {
       console.error(e);
-      setErrorMsg("Failed to save profile. Please try again.");
+      setErrorMsg(t("profile.form.saveFailed"));
     } finally {
       setIsSaving(false);
     }
@@ -142,7 +142,7 @@ function ProfilePage() {
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <p className="text-muted-foreground">Please log in.</p>
+        <p className="text-muted-foreground">{t("profile.signedOut")}</p>
       </div>
     );
   }
@@ -161,15 +161,16 @@ function ProfilePage() {
               be redirected straight back. */}
           {!isSetupMode && <BackButton fallbackTo="/" />}
           <h1 className="truncate text-xl font-semibold text-foreground">
-            {isSetupMode ? "Setup Profile" : "Profile"}
+            {isSetupMode ? t("profile.setupTitle") : t("profile.title")}
           </h1>
         </div>
         {!isSetupMode && !isEditing && (
           <button
             onClick={() => setIsEditing(true)}
+            aria-label={t("profile.edit")}
             className="p-2 text-primary hover:bg-secondary rounded-full transition-colors"
           >
-            <Edit className="h-4 w-4" />
+            <Edit className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
         {isEditing && !isSetupMode && (
@@ -180,9 +181,10 @@ function ProfilePage() {
               setEditName(user.name || "");
               setEditEmail(user.email || "");
             }}
+            aria-label={t("profile.cancelEdit")}
             className="p-2 text-muted-foreground hover:bg-secondary rounded-full transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -203,27 +205,28 @@ function ProfilePage() {
                 {errorMsg && <p className="text-xs text-destructive">{errorMsg}</p>}
                 <div>
                   <label className="text-xs font-medium text-muted-foreground ml-1">
-                    Full Name
+                    {t("profile.form.name")}
                   </label>
                   <input
                     type="text"
                     disabled={isSaving}
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    placeholder="Enter your name"
+                    placeholder={t("profile.form.namePlaceholder")}
                     className="w-full mt-1 p-2 bg-secondary rounded-lg border border-border text-sm focus:ring-1 focus:ring-primary focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-muted-foreground ml-1">
-                    Email <span className="text-muted-foreground/60">(Optional)</span>
+                    {t("profile.form.email")}{" "}
+                    <span className="text-muted-foreground/60">{t("profile.form.optional")}</span>
                   </label>
                   <input
                     type="email"
                     disabled={isSaving}
                     value={editEmail}
                     onChange={(e) => setEditEmail(e.target.value)}
-                    placeholder="Enter your email"
+                    placeholder={t("profile.form.emailPlaceholder")}
                     className="w-full mt-1 p-2 bg-secondary rounded-lg border border-border text-sm focus:ring-1 focus:ring-primary focus:outline-none"
                   />
                 </div>
@@ -238,7 +241,7 @@ function ProfilePage() {
                     ) : (
                       <Save className="h-4 w-4" />
                     )}
-                    Save Profile
+                    {t("profile.form.save")}
                   </button>
                 </div>
               </div>

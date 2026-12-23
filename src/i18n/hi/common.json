@@ -293,6 +293,21 @@
     "serviceAlertsActive": "{{n}} चालू",
     "serviceAlertsNone": "कोई नहीं",
     "support": "मदद और सपोर्ट",
-    "about": "हमारे बारे में"
+    "about": "हमारे बारे में",
+    "title": "प्रोफ़ाइल",
+    "setupTitle": "प्रोफ़ाइल सेट करें",
+    "edit": "प्रोफ़ाइल बदलें",
+    "cancelEdit": "बदलाव रद्द करें",
+    "signedOut": "कृपया लॉग इन करें।",
+    "form": {
+      "name": "पूरा नाम",
+      "namePlaceholder": "अपना नाम लिखें",
+      "email": "ईमेल",
+      "optional": "(वैकल्पिक)",
+      "emailPlaceholder": "अपना ईमेल लिखें",
+      "save": "प्रोफ़ाइल सेव करें",
+      "nameRequired": "नाम ज़रूरी है।",
+      "saveFailed": "प्रोफ़ाइल सेव नहीं हो सकी। कृपया फिर से कोशिश करें।"
+    }
   }
 }

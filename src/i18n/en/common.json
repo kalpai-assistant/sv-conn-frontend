@@ -293,6 +293,21 @@
     "serviceAlertsActive": "{{n}} active",
     "serviceAlertsNone": "None",
     "support": "Help & Support",
-    "about": "About"
+    "about": "About",
+    "title": "Profile",
+    "setupTitle": "Setup Profile",
+    "edit": "Edit profile",
+    "cancelEdit": "Cancel editing",
+    "signedOut": "Please log in.",
+    "form": {
+      "name": "Full Name",
+      "namePlaceholder": "Enter your name",
+      "email": "Email",
+      "optional": "(Optional)",
+      "emailPlaceholder": "Enter your email",
+      "save": "Save Profile",
+      "nameRequired": "Name is required.",
+      "saveFailed": "Failed to save profile. Please try again."
+    }
   }
 }
