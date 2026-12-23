@@ -150,7 +150,8 @@ describe("the amount on a row", () => {
     render(<Page />);
     await openPast();
 
-    expect(screen.getByText(/You earn ₹700/)).toBeInTheDocument();
+    // SVC-539: a completed job reads in the past tense (earn-line.test.tsx).
+    expect(screen.getByText(/You earned ₹700/)).toBeInTheDocument();
   });
 });
 

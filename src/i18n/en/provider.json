@@ -64,6 +64,7 @@
     "emptyPastTitle": "No past jobs yet",
     "emptyPastSubtitle": "Jobs you finish will be listed here.",
     "youEarn": "You earn {{amount}}",
+    "youEarned": "You earned {{amount}}",
     "showingRecent": "Showing your {{count}} most recent jobs of {{total}}."
   },
   "jobDetail": {
