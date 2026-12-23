@@ -17,7 +17,11 @@ const cartItems = vi.hoisted(() => ({
   current: [] as Array<{ serviceId: string; quantity: number }>,
 }));
 
-vi.mock("@/hooks/useTileComingSoonTap", () => ({ useTileComingSoonTap: () => () => {} }));
+// A priced tile: ADD shows (SVC-536 hides it only on an unbookable tile).
+vi.mock("@/hooks/useTileState", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useTileState")>()),
+  useTileState: () => ({ point: null, state: { kind: "price", amount: 499 }, row: undefined }),
+}));
 vi.mock("@/lib/cart-context", () => ({
   useCart: () => ({ items: cartItems.current, add: vi.fn(), updateQuantity }),
 }));

@@ -309,5 +309,15 @@
       "nameRequired": "Name is required.",
       "saveFailed": "Failed to save profile. Please try again."
     }
+  },
+  "serviceSheet": {
+    "sections": {
+      "label": "Sections",
+      "options": "Options",
+      "reviews": "Reviews",
+      "included": "Included",
+      "steps": "How it works",
+      "faq": "FAQ"
+    }
   }
 }

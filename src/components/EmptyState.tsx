@@ -44,8 +44,11 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, description, icon, illustration, action }: EmptyStateProps) {
   return (
+    // pt-8 (SVC-536): every caller gets the same 32 px above the art, so no
+    // screen shows it flush against its header. A caller whose wrapper
+    // already pads the top drops that padding instead (the sub-category sheet).
     <section
-      className="flex flex-col items-center px-6 text-center"
+      className="flex flex-col items-center px-6 pt-8 text-center"
       aria-labelledby="empty-state-title"
     >
       {illustration ?? (

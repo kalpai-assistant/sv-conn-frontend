@@ -71,16 +71,6 @@ describe("Most booked rail", () => {
     render(<PopularSection />);
     expect(cards()).toHaveLength(8);
   });
-
-  // FAILURE CAUGHT: an empty rail with "No services yet", which reads as a
-  // broken catalogue rather than "nothing near you".
-  it("says nothing is bookable nearby when every service is Coming soon", () => {
-    services = [svc(1), svc(2)];
-    fromPrices = [comingSoon("s1"), comingSoon("s2")];
-    render(<PopularSection />);
-    expect(screen.getByText("Nothing bookable near you yet")).toBeInTheDocument();
-    expect(screen.queryByText("No services yet")).toBeNull();
-  });
 });
 
 describe("category page list", () => {

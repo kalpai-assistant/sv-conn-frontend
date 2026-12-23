@@ -146,7 +146,10 @@ function CategoryPage() {
           className="flex h-8 w-8 items-center justify-center rounded-lg"
           style={{ backgroundColor: tint + "18" }}
         >
-          <Icon className="h-4 w-4" style={{ color: tint }} />
+          {/* SVC-536: text-foreground, not the tint. A dark tint on the navy
+              header read as blue-on-navy in dark mode; the tinted tile behind
+              it still carries the category colour. */}
+          <Icon className="h-4 w-4 text-foreground" />
         </div>
         <h1 className="truncate text-base font-semibold text-foreground">{category.name}</h1>
       </div>

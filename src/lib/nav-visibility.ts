@@ -13,7 +13,7 @@
 
 /**
  * Routes that render no bottom nav: full-screen flows whose own CTA owns the
- * bottom of the screen, admin, and the public legal pages a logged-out
+ * bottom of the screen, and the public legal pages a logged-out
  * visitor can land on.
  *
  * `/cart` is deliberately NOT in this list. It used to be — the nav and the
@@ -27,7 +27,6 @@ export function isBottomNavHidden(pathname: string): boolean {
   return (
     pathname.startsWith("/tracking") ||
     pathname.startsWith("/service/") ||
-    pathname.startsWith("/admin") ||
     pathname.startsWith("/provider/onboarding") ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
