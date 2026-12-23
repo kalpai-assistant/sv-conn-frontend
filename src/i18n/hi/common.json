@@ -266,7 +266,7 @@
     "slot": {
       "today": "आज",
       "tomorrow": "कल",
-      "yesterday": "बीता कल"
+      "yesterday": "कल"
     },
     "empty": {
       "activeTitle": "कोई सक्रिय बुकिंग नहीं",
