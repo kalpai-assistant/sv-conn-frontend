@@ -56,10 +56,11 @@ const STRIP_HEIGHT_PX = 160;
 // token, written as `var()` in the inline style (SVC-524): divIcon's
 // HTML is real DOM under :root, so the browser resolves it, and
 // re-resolves it when the OS theme flips — no re-render needed.
-// The halo stays white in both themes on purpose: the OSM tiles have no
-// dark filter, so the pin always sits on a light map, and the white is
-// what separates it from the tiles. A token here (--primary-foreground,
-// --card) would turn it into a dark blot in dark mode.
+// The halo stays white in both themes on purpose: it separates the pin
+// from the light tiles, and from the darkened ones in dark mode (SVC-552
+// filters the tile pane only, so the pin keeps its colours). A token here
+// (--primary-foreground, --card) would turn it into a dark blot on the
+// dark map.
 const CUSTOMER_ICON = divIcon({
   className: "sc-marker-customer",
   html: `<div style="
@@ -78,7 +79,7 @@ const CUSTOMER_ICON = divIcon({
 
 // Provider pin: inverted — filled brand blue with a white dot — so the
 // two pins never look identical on a glance. White border and dot in
-// both themes, for the same light-tiles reason as the customer pin.
+// both themes, for the same reason as the customer pin.
 // Deliberately NOT the MapPicker/Navigate chevron icon (reserved for
 // the "where I'm going" signal in other surfaces).
 const PROVIDER_ICON = divIcon({

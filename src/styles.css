@@ -296,3 +296,22 @@
     }
   }
 }
+
+/**
+ * Map tiles in dark mode (SVC-552).
+ *
+ * The three maps (tracking, the address picker, the provider's job strip)
+ * draw plain OSM raster tiles, which stayed light inside a dark screen.
+ * Inverting them and turning the hue back 180° gives a dark map whose
+ * water, parks and roads keep roughly their colour family; the brightness
+ * and contrast trims take the edge off the inverted white roads.
+ *
+ * Tile pane ONLY. Pins and their white halos (marker pane), the route line
+ * (overlay pane), popups and the attribution (control container) are its
+ * siblings, so they keep their own colours. Put the filter on the container
+ * or the map pane and they would be inverted too.
+ * `src/test/map-tiles-dark.test.ts` pins both.
+ */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
