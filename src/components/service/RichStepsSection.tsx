@@ -10,8 +10,8 @@
  *
  * Nested scroll inside the sheet's vertical scroll works fine as long as
  * each inner container has a defined width and `overflow-x`; browsers
- * route the two axes to the correct scroller. The repo's `CategoryRail`
- * and `PromoCarousel` already use the same `snap-x snap-mandatory
+ * route the two axes to the correct scroller. The repo's `PromoCarousel`
+ * and `BookAgainRow` already use the same `snap-x snap-mandatory
  * overflow-x-auto scrollbar-none` pattern on the home page, inside the
  * app's vertical page scroll. Same pattern here.
  *
