@@ -36,6 +36,11 @@ const proTabs = [
   { to: "/pro/jobs", icon: CalendarDays, label: "nav.jobs" },
 ] as const;
 
+/** SVC-536: the paths the consumer Home tab lights on. */
+function isConsumerHomePath(pathname: string): boolean {
+  return pathname === "/" || pathname.startsWith("/category/") || pathname.startsWith("/service/");
+}
+
 export function BottomNav() {
   const location = useLocation();
   const { user } = useAuth();
@@ -71,8 +76,17 @@ export function BottomNav() {
           // exactly so nested paths don't keep the Home tab lit while
           // the user is on e.g. /provider/bookings/xyz. Non-home tabs
           // match by prefix.
+          //
+          // SVC-536: the consumer Home tab also owns the screens opened from
+          // Home, a category page and a service deep link, which lit no tab
+          // at all. The provider and Pro home roots stay exact.
           const isHome = to === "/" || to === "/provider" || to === "/pro";
-          const active = isHome ? location.pathname === to : location.pathname.startsWith(to);
+          const active =
+            to === "/"
+              ? isConsumerHomePath(location.pathname)
+              : isHome
+                ? location.pathname === to
+                : location.pathname.startsWith(to);
           const cartCount = to === "/cart" ? totalQuantity : 0;
           return (
             <Link

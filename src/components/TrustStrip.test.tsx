@@ -87,6 +87,38 @@ describe("caller-supplied claims", () => {
   });
 });
 
+describe("a word wider than its claim box wraps inside it (SVC-536)", () => {
+  it("full: the icon sits above the label and long words break inside the box", () => {
+    // FAILURE CAUGHT: the full strip losing its stacked, breakable claims. On a
+    // 339 px phone at font scale 1.3, "Background-" is 95 px in a 91 px claim
+    // box; side by side with its icon the claim overran both edges and its text
+    // ran into the next claim's icon. jsdom has no layout: the device re-check
+    // is the proof, this stops the classes from going away.
+    render(<TrustStrip variant="full" />);
+
+    for (const label of ["Background-verified pros", "Full refund guarantee"]) {
+      const claim = screen.getByText(label).parentElement!;
+      expect(claim).toHaveClass("flex-col", "hyphens-auto", "wrap-anywhere");
+      // break-words sets the same property and comes later in the built CSS,
+      // so beside wrap-anywhere it wins: on the device the claim then still
+      // overran by 2 px each side at 1.3, as "Background" does not hyphenate
+      // next to its hard hyphen.
+      expect(claim).not.toHaveClass("break-words");
+    }
+  });
+
+  it("compact: Home's single-row claims are left as they were", () => {
+    // FAILURE CAUGHT: the full-variant fix leaking into the 32 px Home band,
+    // where stacking an icon would break the height budget.
+    render(<TrustStrip variant="compact" />);
+
+    const claim = screen.getByText("Background-verified pros").parentElement!;
+    expect(claim).not.toHaveClass("flex-col");
+    expect(claim).not.toHaveClass("hyphens-auto");
+    expect(claim).not.toHaveClass("wrap-anywhere");
+  });
+});
+
 describe("claims fit the strip at the type scale (SVC-525)", () => {
   it.each(["compact", "full"] as const)(
     "%s: each claim may shrink and wrap instead of running off-screen",
