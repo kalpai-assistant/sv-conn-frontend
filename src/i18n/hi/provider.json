@@ -57,7 +57,7 @@
     "emptyPastTitle": "अभी तक कोई पुराना काम नहीं",
     "emptyPastSubtitle": "आपके पूरे किए हुए काम यहाँ दिखेंगे।",
     "youEarn": "आपकी कमाई {{amount}}",
-    "youEarned": "आपने कमाए {{amount}}",
+    "youEarned": "आपने {{amount}} कमाए",
     "showingRecent": "{{total}} में से आपके सबसे नए {{count}} काम दिखाए जा रहे हैं।"
   },
   "jobDetail": {
