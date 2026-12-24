@@ -8,7 +8,7 @@
  * Pure logic lives in `rebook.test.ts`; this file wires the button to the
  * cart + navigation path.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -70,6 +70,7 @@ vi.mock("sonner", () => ({ toast: toastSpies.toast }));
 
 import { BookingsPage } from "@/routes/bookings";
 import { getRebookAddressConfirm } from "@/lib/rebook-address-confirm";
+import { FixedLanguage } from "@/i18n/LanguageProvider";
 
 const SERVICE = {
   id: "svc-1",
@@ -123,6 +124,60 @@ beforeEach(() => {
   window.sessionStorage.clear();
   services.mockReturnValue([SERVICE]);
   addresses.mockReturnValue([ADDRESS_HOME]);
+});
+
+describe("slot line (SVC-530)", () => {
+  // Only Date is faked: userEvent needs real timers to type and click.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-18T10:00:00+05:30"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the IST slot on an active card in the body style", () => {
+    // FAILURE CAUGHT: the card still prints the bare toLocaleDateString date
+    // ("19 Dec 2026", no time), or the active line keeps the muted caption
+    // style the ticket reserves for the past tab.
+    bookings.mockReturnValue([
+      completedBooking({ status: "ACCEPTED", scheduledAt: "2026-12-19T04:30:00Z" }),
+    ]);
+    render(<BookingsPage />);
+
+    const line = screen.getByText("Tomorrow, 10:00 AM");
+    expect(line.className).toContain("text-sm");
+    expect(line.className).toContain("font-medium");
+    expect(line.className).toContain("text-foreground");
+  });
+
+  it("shows the slot on a past card in the muted caption style", async () => {
+    // FAILURE CAUGHT: the past tab styled like the active one, or the slot
+    // computed in UTC (10:00Z is 3:30 PM in IST).
+    bookings.mockReturnValue([completedBooking({ scheduledAt: "2026-10-01T10:00:00Z" })]);
+    render(<BookingsPage />);
+
+    await userEvent.click(screen.getByRole("radio", { name: /^past$/i }));
+
+    const line = screen.getByText("Thu, 1 Oct, 3:30 PM");
+    expect(line.className).toContain("text-xs");
+    expect(line.className).toContain("text-muted-foreground");
+  });
+
+  it("takes the day word from the screen's language", () => {
+    // FAILURE CAUGHT: the page calls formatSlot without its t() words, so the
+    // English default shows inside a Marathi screen once I18N_MODE is on.
+    bookings.mockReturnValue([
+      completedBooking({ status: "ACCEPTED", scheduledAt: "2026-12-19T04:30:00Z" }),
+    ]);
+    render(
+      <FixedLanguage lang="mr">
+        <BookingsPage />
+      </FixedLanguage>,
+    );
+
+    expect(screen.getByText("उद्या, 10:00 AM")).toBeTruthy();
+  });
 });
 
 describe("Book again CTA", () => {

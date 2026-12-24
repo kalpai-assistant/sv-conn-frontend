@@ -32,7 +32,7 @@ import { Bell, BellRing, Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { TilePoint } from "@/hooks/useTilePoint";
-import { useTileState } from "@/hooks/useTileState";
+import { isTileUnbookable, useTileState } from "@/hooks/useTileState";
 import {
   useCancelServiceAlert,
   useSaveServiceAlert,
@@ -53,9 +53,10 @@ interface NotifyMeButtonProps {
 }
 
 export function NotifyMeButton({ service, className }: NotifyMeButtonProps) {
-  const { point, state } = useTileState(service);
-  if (state.kind === "price" || !point) return null;
-  return <NotifyMe serviceId={service.id} point={point} className={className} />;
+  const tile = useTileState(service);
+  // The same condition hides QuickAddButton's ADD (SVC-536).
+  if (!isTileUnbookable(tile) || !tile.point) return null;
+  return <NotifyMe serviceId={service.id} point={tile.point} className={className} />;
 }
 
 interface NotifyMeProps {

@@ -10,6 +10,7 @@
  * `/auth/verify-otp` — not what the screen says. The heading swap is the part a
  * human would notice regressing; the role field is the part they would not.
  */
+import type React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,19 @@ vi.mock("@/lib/api", async () => {
     ...actual,
     API_BASE_URL: "/api/v1",
     apiFetch: (...args: unknown[]) => apiFetch(...args),
+  };
+});
+
+// AuthFlow's terms line uses router Link, which needs a RouterProvider;
+// render it as a plain anchor.
+vi.mock("@tanstack/react-router", async () => {
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return {
+    ...actual,
+    Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
+      <a href={to}>{children}</a>
+    ),
   };
 });
 
@@ -96,7 +110,7 @@ describe("AuthFlow role selection", () => {
     render(<AuthFlow onComplete={() => {}} />);
 
     // The only entry point into provider signup.
-    await user.click(screen.getByRole("button", { name: /are you a service provider/i }));
+    await user.click(screen.getByRole("button", { name: /i'm a service provider/i }));
 
     // The commitment is restated in front of the user while they type the
     // number it will bind — that framing is the reason this is a link and not
@@ -119,7 +133,7 @@ describe("AuthFlow role selection", () => {
     const user = userEvent.setup();
     render(<AuthFlow onComplete={() => {}} />);
 
-    await user.click(screen.getByRole("button", { name: /are you a service provider/i }));
+    await user.click(screen.getByRole("button", { name: /i'm a service provider/i }));
     await user.click(screen.getByRole("button", { name: /switch to booking a service/i }));
 
     expect(screen.getByText(/enter your phone number/i)).toBeInTheDocument();
@@ -148,7 +162,7 @@ describe("AuthFlow role selection", () => {
       const user = userEvent.setup();
       render(<AuthFlow onComplete={() => {}} />);
 
-      await user.click(screen.getByRole("button", { name: /are you a service provider/i }));
+      await user.click(screen.getByRole("button", { name: /i'm a service provider/i }));
       await user.type(screen.getByPlaceholderText("98765 43210"), PHONE);
       await user.click(screen.getByRole("button", { name: /send otp/i }));
       await screen.findByText(/verify otp/i);
@@ -238,7 +252,7 @@ describe("AuthFlow role selection", () => {
     const user = userEvent.setup();
     render(<AuthFlow onComplete={() => {}} />);
 
-    await user.click(screen.getByRole("button", { name: /are you a service provider/i }));
+    await user.click(screen.getByRole("button", { name: /i'm a service provider/i }));
     await user.type(screen.getByPlaceholderText("98765 43210"), PHONE);
     await user.click(screen.getByRole("button", { name: /send otp/i }));
 
@@ -270,7 +284,7 @@ describe("AuthFlow on /invite (SVC-322)", () => {
     render(<AuthFlow onComplete={() => {}} invite />);
     expect(screen.getByRole("heading", { name: /sign in to join your team/i })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /are you a service provider/i }),
+      screen.queryByRole("button", { name: /i'm a service provider/i }),
     ).not.toBeInTheDocument();
   });
 

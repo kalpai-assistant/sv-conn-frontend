@@ -1,8 +1,8 @@
 /**
  * The "we could not load this" screen, with a retry.
  *
- * Consolidates a block that was duplicated across bookings, activity,
- * admin.kyc and admin.payouts.
+ * Consolidates a block that was duplicated across bookings, admin.kyc and
+ * admin.payouts.
  *
  * ⚠️ Render order matters, and is the reason this component exists:
  *

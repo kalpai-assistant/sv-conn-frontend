@@ -220,13 +220,13 @@ describe("WhoIsComingCard", () => {
   // SVC-386: the "assigned" branch delegates to ProTrustCard, which owns the
   // visual trust surface (photo, badges, call button). The assertions below
   // only pin what WhoIsComingCard still OWNS: the state resolution, the
-  // "finding" placeholder, that the summary line sits alongside the card, and
+  // "finding" placeholder, that nothing hangs under the card (SVC-534), and
   // (SVC-396) that the Pro's trust fields reach the card. Deeper visual
   // contract (99+ bounding, chip styling) is pinned in ProTrustCard's own
   // test file — pinning it twice would couple two files to the same decisions.
 
   it("shows a reviewed Pro's rating, job count and background check", () => {
-    render(<WhoIsComingCard booking={who({ professional: reviewed })} summary="x" />);
+    render(<WhoIsComingCard booking={who({ professional: reviewed })} />);
     expect(screen.getByText("4.8")).toBeInTheDocument();
     expect(screen.getByText("99+ bookings")).toBeInTheDocument();
     expect(screen.getByText("Background verified")).toBeInTheDocument();
@@ -234,7 +234,7 @@ describe("WhoIsComingCard", () => {
   });
 
   it("reads 'New pro' with no badge when the Pro has no reviews and no check", () => {
-    render(<WhoIsComingCard booking={who()} summary="x" />);
+    render(<WhoIsComingCard booking={who()} />);
     expect(screen.getByText("New pro")).toBeInTheDocument();
     expect(screen.queryByText("Background verified")).not.toBeInTheDocument();
   });
@@ -242,7 +242,7 @@ describe("WhoIsComingCard", () => {
   it("never claims verification for a Pro cached before the fields existed", () => {
     const { id, displayName, photoUrl, isSelf } = rohan;
     const stale = { id, displayName, photoUrl, isSelf } as Booking["professional"];
-    render(<WhoIsComingCard booking={who({ professional: stale })} summary="x" />);
+    render(<WhoIsComingCard booking={who({ professional: stale })} />);
     expect(screen.getByText("New pro")).toBeInTheDocument();
     expect(screen.queryByText("Background verified")).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/NaN|undefined/);
@@ -250,49 +250,40 @@ describe("WhoIsComingCard", () => {
 
   it("lets an explicit prop override the Pro's values", () => {
     render(
-      <WhoIsComingCard
-        booking={who({ professional: reviewed })}
-        summary="x"
-        isBackgroundVerified={false}
-      />,
+      <WhoIsComingCard booking={who({ professional: reviewed })} isBackgroundVerified={false} />,
     );
     expect(screen.queryByText("Background verified")).not.toBeInTheDocument();
     expect(screen.getByText("4.8")).toBeInTheDocument();
   });
 
-  it("renders the Pro, business line and the summary on an assigned job", () => {
-    render(<WhoIsComingCard booking={who()} summary="Deep Clean + 1 more" />);
+  // SVC-534: the service summary is now the title of the tracking screen's
+  // details card; the card itself is only "who".
+  it("renders the Pro and business line on an assigned job, with no caption under it", () => {
+    const { container } = render(<WhoIsComingCard booking={who()} />);
     expect(screen.getByText("Rohan Kumar")).toBeInTheDocument();
     expect(screen.getByText("RK")).toBeInTheDocument();
     expect(screen.getByText(/Sparkle Home/)).toBeInTheDocument();
-    expect(screen.getByText("Deep Clean + 1 more")).toBeInTheDocument();
+    expect(container.firstElementChild!.children).toHaveLength(1);
   });
 
   it("drops the business line entirely on a solo job", () => {
     // One name only: "Rohan · Rohan" would be noise, and no business logo
     // should sneak in to re-create the two-identity feel.
-    render(
-      <WhoIsComingCard
-        booking={who({ professional: { ...rohan, isSelf: true } })}
-        summary="Deep Clean"
-      />,
-    );
+    render(<WhoIsComingCard booking={who({ professional: { ...rohan, isSelf: true } })} />);
     expect(screen.getByText("Rohan Kumar")).toBeInTheDocument();
     expect(screen.queryByText(/Sparkle Home/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Professional at/)).not.toBeInTheDocument();
   });
 
   it("shows the finding state during a re-pick, never a stale name", () => {
-    render(<WhoIsComingCard booking={who({ professional: null })} summary="x" />);
+    render(<WhoIsComingCard booking={who({ professional: null })} />);
     expect(screen.getByText("Finding a professional for you")).toBeInTheDocument();
     expect(screen.queryByText("Rohan Kumar")).not.toBeInTheDocument();
     expect(screen.queryByText(/Sparkle Home/)).not.toBeInTheDocument();
   });
 
   it("renders nothing for an older backend that doesn't send `professional`", () => {
-    const { container } = render(
-      <WhoIsComingCard booking={who({ professional: undefined })} summary="x" />,
-    );
+    const { container } = render(<WhoIsComingCard booking={who({ professional: undefined })} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -333,7 +324,6 @@ describe("a deleted Pro or SP", () => {
           professional: { ...rohan, displayName: "Deleted professional", photoUrl: null },
           serviceProvider: { ...sparkle, businessName: "Deleted provider", businessImageUrl: null },
         })}
-        summary="Deep Clean"
       />,
     );
     expect(screen.getByText("Deleted professional")).toBeInTheDocument();
@@ -348,7 +338,7 @@ describe("a deleted Pro or SP", () => {
       professional: { ...rohan, displayName: null as unknown as string },
       serviceProvider: { ...sparkle, businessName: null, businessImageUrl: null },
     });
-    render(<WhoIsComingCard booking={booking} summary="Deep Clean" />);
+    render(<WhoIsComingCard booking={booking} />);
     render(<WhoIsComingLine booking={booking} />);
     expect(screen.getAllByText("Your professional").length).toBeGreaterThan(0);
     expect(document.body).not.toHaveTextContent(/null|undefined/);

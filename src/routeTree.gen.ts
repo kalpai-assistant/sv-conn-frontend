@@ -23,11 +23,6 @@ import { Route as RefundRouteImport } from './routes/refund'
 import { Route as ServiceAlertsRouteImport } from './routes/service-alerts'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
-import { Route as AdminKycRouteImport } from './routes/admin.kyc'
-import { Route as AdminLoginRouteImport } from './routes/admin.login'
-import { Route as AdminPayoutsRouteImport } from './routes/admin.payouts'
-import { Route as AdminProfileRouteImport } from './routes/admin.profile'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ProIndexRouteImport } from './routes/pro/index'
 import { Route as ProKycRouteImport } from './routes/pro/kyc'
@@ -42,8 +37,6 @@ import { Route as ProviderRequestServiceRouteImport } from './routes/provider/re
 import { Route as ProviderServiceRequestsRouteImport } from './routes/provider/service-requests'
 import { Route as ServiceServiceIdRouteImport } from './routes/service.$serviceId'
 import { Route as TrackingBookingIdRouteImport } from './routes/tracking.$bookingId'
-import { Route as AdminTeamsIndexRouteImport } from './routes/admin.teams.index'
-import { Route as AdminTeamsSpUserIdRouteImport } from './routes/admin.teams.$spUserId'
 import { Route as ProJobsIndexRouteImport } from './routes/pro/jobs/index'
 import { Route as ProJobsBookingIdRouteImport } from './routes/pro/jobs/$bookingId'
 import { Route as ProviderBookingsIndexRouteImport } from './routes/provider/bookings/index'
@@ -122,31 +115,6 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminBookingsRoute = AdminBookingsRouteImport.update({
-  id: '/admin/bookings',
-  path: '/admin/bookings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminKycRoute = AdminKycRouteImport.update({
-  id: '/admin/kyc',
-  path: '/admin/kyc',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminLoginRoute = AdminLoginRouteImport.update({
-  id: '/admin/login',
-  path: '/admin/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminPayoutsRoute = AdminPayoutsRouteImport.update({
-  id: '/admin/payouts',
-  path: '/admin/payouts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminProfileRoute = AdminProfileRouteImport.update({
-  id: '/admin/profile',
-  path: '/admin/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CategorySlugRoute = CategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
@@ -217,16 +185,6 @@ const TrackingBookingIdRoute = TrackingBookingIdRouteImport.update({
   path: '/tracking/$bookingId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminTeamsIndexRoute = AdminTeamsIndexRouteImport.update({
-  id: '/admin/teams/',
-  path: '/admin/teams/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminTeamsSpUserIdRoute = AdminTeamsSpUserIdRouteImport.update({
-  id: '/admin/teams/$spUserId',
-  path: '/admin/teams/$spUserId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ProJobsIndexRoute = ProJobsIndexRouteImport.update({
   id: '/pro/jobs/',
   path: '/pro/jobs/',
@@ -280,11 +238,6 @@ export interface FileRoutesByFullPath {
   '/service-alerts': typeof ServiceAlertsRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
-  '/admin/bookings': typeof AdminBookingsRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/payouts': typeof AdminPayoutsRoute
-  '/admin/profile': typeof AdminProfileRoute
   '/category/$slug': typeof CategorySlugRoute
   '/pro/kyc': typeof ProKycRoute
   '/provider/earnings': typeof ProviderEarningsRoute
@@ -299,11 +252,9 @@ export interface FileRoutesByFullPath {
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro/': typeof ProIndexRoute
   '/provider/': typeof ProviderIndexRoute
-  '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
-  '/admin/teams/': typeof AdminTeamsIndexRoute
   '/pro/jobs/': typeof ProJobsIndexRoute
   '/provider/bookings/': typeof ProviderBookingsIndexRoute
   '/provider/team/': typeof ProviderTeamIndexRoute
@@ -324,11 +275,6 @@ export interface FileRoutesByTo {
   '/service-alerts': typeof ServiceAlertsRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
-  '/admin/bookings': typeof AdminBookingsRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/payouts': typeof AdminPayoutsRoute
-  '/admin/profile': typeof AdminProfileRoute
   '/category/$slug': typeof CategorySlugRoute
   '/pro/kyc': typeof ProKycRoute
   '/provider/earnings': typeof ProviderEarningsRoute
@@ -343,11 +289,9 @@ export interface FileRoutesByTo {
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro': typeof ProIndexRoute
   '/provider': typeof ProviderIndexRoute
-  '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
-  '/admin/teams': typeof AdminTeamsIndexRoute
   '/pro/jobs': typeof ProJobsIndexRoute
   '/provider/bookings': typeof ProviderBookingsIndexRoute
   '/provider/team': typeof ProviderTeamIndexRoute
@@ -369,11 +313,6 @@ export interface FileRoutesById {
   '/service-alerts': typeof ServiceAlertsRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
-  '/admin/bookings': typeof AdminBookingsRoute
-  '/admin/kyc': typeof AdminKycRoute
-  '/admin/login': typeof AdminLoginRoute
-  '/admin/payouts': typeof AdminPayoutsRoute
-  '/admin/profile': typeof AdminProfileRoute
   '/category/$slug': typeof CategorySlugRoute
   '/pro/kyc': typeof ProKycRoute
   '/provider/earnings': typeof ProviderEarningsRoute
@@ -388,11 +327,9 @@ export interface FileRoutesById {
   '/tracking/$bookingId': typeof TrackingBookingIdRoute
   '/pro/': typeof ProIndexRoute
   '/provider/': typeof ProviderIndexRoute
-  '/admin/teams/$spUserId': typeof AdminTeamsSpUserIdRoute
   '/pro/jobs/$bookingId': typeof ProJobsBookingIdRoute
   '/provider/bookings/$bookingId': typeof ProviderBookingsBookingIdRoute
   '/provider/team/invite': typeof ProviderTeamInviteRoute
-  '/admin/teams/': typeof AdminTeamsIndexRoute
   '/pro/jobs/': typeof ProJobsIndexRoute
   '/provider/bookings/': typeof ProviderBookingsIndexRoute
   '/provider/team/': typeof ProviderTeamIndexRoute
@@ -415,11 +352,6 @@ export interface FileRouteTypes {
     | '/service-alerts'
     | '/support'
     | '/terms'
-    | '/admin/bookings'
-    | '/admin/kyc'
-    | '/admin/login'
-    | '/admin/payouts'
-    | '/admin/profile'
     | '/category/$slug'
     | '/pro/kyc'
     | '/provider/earnings'
@@ -434,11 +366,9 @@ export interface FileRouteTypes {
     | '/tracking/$bookingId'
     | '/pro/'
     | '/provider/'
-    | '/admin/teams/$spUserId'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
-    | '/admin/teams/'
     | '/pro/jobs/'
     | '/provider/bookings/'
     | '/provider/team/'
@@ -459,11 +389,6 @@ export interface FileRouteTypes {
     | '/service-alerts'
     | '/support'
     | '/terms'
-    | '/admin/bookings'
-    | '/admin/kyc'
-    | '/admin/login'
-    | '/admin/payouts'
-    | '/admin/profile'
     | '/category/$slug'
     | '/pro/kyc'
     | '/provider/earnings'
@@ -478,11 +403,9 @@ export interface FileRouteTypes {
     | '/tracking/$bookingId'
     | '/pro'
     | '/provider'
-    | '/admin/teams/$spUserId'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
-    | '/admin/teams'
     | '/pro/jobs'
     | '/provider/bookings'
     | '/provider/team'
@@ -503,11 +426,6 @@ export interface FileRouteTypes {
     | '/service-alerts'
     | '/support'
     | '/terms'
-    | '/admin/bookings'
-    | '/admin/kyc'
-    | '/admin/login'
-    | '/admin/payouts'
-    | '/admin/profile'
     | '/category/$slug'
     | '/pro/kyc'
     | '/provider/earnings'
@@ -522,11 +440,9 @@ export interface FileRouteTypes {
     | '/tracking/$bookingId'
     | '/pro/'
     | '/provider/'
-    | '/admin/teams/$spUserId'
     | '/pro/jobs/$bookingId'
     | '/provider/bookings/$bookingId'
     | '/provider/team/invite'
-    | '/admin/teams/'
     | '/pro/jobs/'
     | '/provider/bookings/'
     | '/provider/team/'
@@ -548,11 +464,6 @@ export interface RootRouteChildren {
   ServiceAlertsRoute: typeof ServiceAlertsRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
-  AdminBookingsRoute: typeof AdminBookingsRoute
-  AdminKycRoute: typeof AdminKycRoute
-  AdminLoginRoute: typeof AdminLoginRoute
-  AdminPayoutsRoute: typeof AdminPayoutsRoute
-  AdminProfileRoute: typeof AdminProfileRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProKycRoute: typeof ProKycRoute
   ProviderEarningsRoute: typeof ProviderEarningsRoute
@@ -567,11 +478,9 @@ export interface RootRouteChildren {
   TrackingBookingIdRoute: typeof TrackingBookingIdRoute
   ProIndexRoute: typeof ProIndexRoute
   ProviderIndexRoute: typeof ProviderIndexRoute
-  AdminTeamsSpUserIdRoute: typeof AdminTeamsSpUserIdRoute
   ProJobsBookingIdRoute: typeof ProJobsBookingIdRoute
   ProviderBookingsBookingIdRoute: typeof ProviderBookingsBookingIdRoute
   ProviderTeamInviteRoute: typeof ProviderTeamInviteRoute
-  AdminTeamsIndexRoute: typeof AdminTeamsIndexRoute
   ProJobsIndexRoute: typeof ProJobsIndexRoute
   ProviderBookingsIndexRoute: typeof ProviderBookingsIndexRoute
   ProviderTeamIndexRoute: typeof ProviderTeamIndexRoute
@@ -678,41 +587,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/bookings': {
-      id: '/admin/bookings'
-      path: '/admin/bookings'
-      fullPath: '/admin/bookings'
-      preLoaderRoute: typeof AdminBookingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/kyc': {
-      id: '/admin/kyc'
-      path: '/admin/kyc'
-      fullPath: '/admin/kyc'
-      preLoaderRoute: typeof AdminKycRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/login': {
-      id: '/admin/login'
-      path: '/admin/login'
-      fullPath: '/admin/login'
-      preLoaderRoute: typeof AdminLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/payouts': {
-      id: '/admin/payouts'
-      path: '/admin/payouts'
-      fullPath: '/admin/payouts'
-      preLoaderRoute: typeof AdminPayoutsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/profile': {
-      id: '/admin/profile'
-      path: '/admin/profile'
-      fullPath: '/admin/profile'
-      preLoaderRoute: typeof AdminProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/category/$slug': {
       id: '/category/$slug'
       path: '/category/$slug'
@@ -811,20 +685,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackingBookingIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/teams/': {
-      id: '/admin/teams/'
-      path: '/admin/teams'
-      fullPath: '/admin/teams/'
-      preLoaderRoute: typeof AdminTeamsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/teams/$spUserId': {
-      id: '/admin/teams/$spUserId'
-      path: '/admin/teams/$spUserId'
-      fullPath: '/admin/teams/$spUserId'
-      preLoaderRoute: typeof AdminTeamsSpUserIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pro/jobs/': {
       id: '/pro/jobs/'
       path: '/pro/jobs'
@@ -892,11 +752,6 @@ const rootRouteChildren: RootRouteChildren = {
   ServiceAlertsRoute: ServiceAlertsRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
-  AdminBookingsRoute: AdminBookingsRoute,
-  AdminKycRoute: AdminKycRoute,
-  AdminLoginRoute: AdminLoginRoute,
-  AdminPayoutsRoute: AdminPayoutsRoute,
-  AdminProfileRoute: AdminProfileRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProKycRoute: ProKycRoute,
   ProviderEarningsRoute: ProviderEarningsRoute,
@@ -911,11 +766,9 @@ const rootRouteChildren: RootRouteChildren = {
   TrackingBookingIdRoute: TrackingBookingIdRoute,
   ProIndexRoute: ProIndexRoute,
   ProviderIndexRoute: ProviderIndexRoute,
-  AdminTeamsSpUserIdRoute: AdminTeamsSpUserIdRoute,
   ProJobsBookingIdRoute: ProJobsBookingIdRoute,
   ProviderBookingsBookingIdRoute: ProviderBookingsBookingIdRoute,
   ProviderTeamInviteRoute: ProviderTeamInviteRoute,
-  AdminTeamsIndexRoute: AdminTeamsIndexRoute,
   ProJobsIndexRoute: ProJobsIndexRoute,
   ProviderBookingsIndexRoute: ProviderBookingsIndexRoute,
   ProviderTeamIndexRoute: ProviderTeamIndexRoute,

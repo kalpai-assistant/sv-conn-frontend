@@ -14,7 +14,7 @@
  * one someone read.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronRight, FileText, Receipt, Shield } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, ReceiptIndianRupee, Shield } from "lucide-react";
 import { APP_VERSION } from "@/lib/version";
 
 export const Route = createFileRoute("/about")({
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/about")({
 const LEGAL = [
   { to: "/terms", icon: FileText, label: "Terms of Service" },
   { to: "/privacy", icon: Shield, label: "Privacy Policy" },
-  { to: "/refund", icon: Receipt, label: "Refund Policy" },
+  { to: "/refund", icon: ReceiptIndianRupee, label: "Refund Policy" },
 ] as const;
 
 function AboutPage() {

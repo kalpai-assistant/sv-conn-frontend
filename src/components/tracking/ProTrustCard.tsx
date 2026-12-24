@@ -65,6 +65,8 @@ export function ProTrustCard({
   variant = "warm",
 }: ProTrustCardProps) {
   const hasRating = ratingCount > 0;
+  const hasBadge =
+    isBackgroundVerified || yearsOfExperience !== undefined || areaBookingsCount !== undefined;
   const initials = initialsFrom(proName);
 
   return (
@@ -76,7 +78,9 @@ export function ProTrustCard({
           : "border-border bg-card",
       )}
     >
-      <div className="flex min-h-37 items-start gap-3 p-4">
+      {/* SVC-534: sized by its content. A fixed min height (148 px) left an
+          empty band under a Pro with no badge, the common card on beta. */}
+      <div className="flex items-start gap-3 p-4">
         <Avatar className="size-18 shrink-0">
           {photoUrl && <AvatarImage src={photoUrl} alt="" />}
           <AvatarFallback className="bg-primary text-xl font-semibold text-primary-foreground">
@@ -85,23 +89,16 @@ export function ProTrustCard({
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate text-base font-bold leading-6">{proName}</h2>
-              {businessName && (
-                <p className="truncate text-sm leading-5 text-muted-foreground">
-                  Professional at {businessName}
-                </p>
-              )}
-            </div>
-            {phoneNumber && (
-              <a
-                href={`tel:${phoneNumber}`}
-                aria-label={`Call ${proName}`}
-                className="-mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background text-primary shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                <Phone aria-hidden="true" className="size-4.5" />
-              </a>
+          {/* SVC-552: the name block is the row, sized by its text. The call
+              button used to share a flex row with it, and its 44 px set that
+              row's height, leaving ~18 px of empty space under a solo Pro's
+              24 px name. It now sits beside the whole text column. */}
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold leading-6">{proName}</h2>
+            {businessName && (
+              <p className="truncate text-sm leading-5 text-muted-foreground">
+                Professional at {businessName}
+              </p>
             )}
           </div>
 
@@ -121,36 +118,48 @@ export function ProTrustCard({
             </Badge>
           )}
 
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {isBackgroundVerified && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <ShieldCheck aria-hidden="true" className="size-3.5 text-primary" />
-                Background verified
-              </Badge>
-            )}
-            {yearsOfExperience !== undefined && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
-                {yearsOfExperience} yrs experience
-              </Badge>
-            )}
-            {areaBookingsCount !== undefined && (
-              <Badge
-                variant="outline"
-                className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
-              >
-                <MapPin aria-hidden="true" className="size-3.5" />
-                Serviced your area {areaBookingsCount} times
-              </Badge>
-            )}
-          </div>
+          {hasBadge && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {isBackgroundVerified && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-primary/20 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <ShieldCheck aria-hidden="true" className="size-3.5 text-primary" />
+                  Background verified
+                </Badge>
+              )}
+              {yearsOfExperience !== undefined && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <BriefcaseBusiness aria-hidden="true" className="size-3.5" />
+                  {yearsOfExperience} yrs experience
+                </Badge>
+              )}
+              {areaBookingsCount !== undefined && (
+                <Badge
+                  variant="outline"
+                  className="gap-1 rounded-full border-border/70 bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  <MapPin aria-hidden="true" className="size-3.5" />
+                  Serviced your area {areaBookingsCount} times
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
+
+        {phoneNumber && (
+          <a
+            href={`tel:${phoneNumber}`}
+            aria-label={`Call ${proName}`}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background text-primary shadow-sm transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <Phone aria-hidden="true" className="size-4.5" />
+          </a>
+        )}
       </div>
     </article>
   );

@@ -33,7 +33,34 @@ describe("Section", () => {
     render(<Section title="Your work">x</Section>);
     const heading = screen.getByRole("heading", { level: 2, name: "Your work" });
     expect(heading).toHaveClass("text-base", "font-semibold");
-    expect(screen.getByRole("region", { name: "Your work" })).toContainElement(heading);
+    // SVC-535: the small label is opt-in; the provider screens use this default.
+    expect(heading).not.toHaveClass("uppercase");
+    expect(heading).not.toHaveClass("text-xs");
+    const region = screen.getByRole("region", { name: "Your work" });
+    expect(region).toContainElement(heading);
+    expect(region).toHaveClass("gap-3");
+    expect(region).not.toHaveClass("gap-2");
+  });
+
+  // FAILURE CAUGHT (SVC-535): the customer profile's group labels drawn as
+  // Title-step headings, losing the heading role / region name, or keeping
+  // the 12 px gap instead of the ticket's 8 px (`mb-2`). Sentence case at
+  // the Caption step: the design lint bans uppercase (SVC-527 F2).
+  it('titleVariant="label" renders a small muted label, 8 px above the content', () => {
+    render(
+      <Section title="Account" titleVariant="label" list>
+        <p>row</p>
+      </Section>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Account" });
+    expect(heading).toHaveClass("px-1", "text-xs", "font-medium", "text-muted-foreground");
+    for (const cls of ["text-base", "font-semibold", "text-foreground"]) {
+      expect(heading).not.toHaveClass(cls);
+    }
+    const region = screen.getByRole("region", { name: "Account" });
+    expect(region).toContainElement(heading);
+    expect(region).toHaveClass("gap-2");
+    expect(region).not.toHaveClass("gap-3");
   });
 
   // FAILURE CAUGHT: the action rendered into the content instead of the

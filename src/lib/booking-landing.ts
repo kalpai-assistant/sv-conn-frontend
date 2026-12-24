@@ -4,7 +4,7 @@
  *
  * A customer who taps "Book" and then closes the app comes back to look at the
  * tracker — the ETA, the Pro's name, the OTP. Landing them on home instead
- * means a tap into Activity, finding the live booking in a list, then a tap
+ * means a tap into Bookings, finding the live booking in a list, then a tap
  * into tracking: three screens between the app opening and the information
  * they opened it for.
  *

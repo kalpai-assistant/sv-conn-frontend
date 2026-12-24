@@ -123,7 +123,7 @@ export function HeroBannerView({ banner }: { banner: HeroBannerConfig }) {
   const frameStyle = { aspectRatio: "2 / 1" } as const;
   const frameClass = "relative block overflow-hidden rounded-2xl";
   // Press-feedback only when there is somewhere to go: the shared `pressable`
-  // utility (styles.css, SVC-526 F3), as on CategoryRail tiles, so the
+  // utility (styles.css, SVC-526 F3), as on CategoryGrid tiles, so the
   // affordance reads as a tap target.
   const interactiveClass = "pressable";
 

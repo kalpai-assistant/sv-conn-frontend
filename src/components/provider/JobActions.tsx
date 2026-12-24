@@ -64,6 +64,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { hapticImpactLight } from "@/lib/haptics";
 import {
   useCancelBooking,
@@ -81,6 +82,16 @@ import { useT } from "@/i18n/LanguageProvider";
 
 /** Whose endpoints a step calls: the SP's own, or a team Pro's (SVC-322). */
 export type JobActor = "provider" | "pro";
+
+/**
+ * How much weight a step's action carries. "lg" is the Spec's primary CTA
+ * (full width, 48 px, Title-step text), used only where the step is the
+ * screen's one next action: Pro home (SVC-541). SP home and the job screens
+ * keep the default.
+ */
+export type StepSize = "default" | "lg";
+
+const LG_ACTION = "h-12 rounded-lg text-base font-semibold";
 
 // `job.wrongPin` is the wording SVC-71 asks for, verbatim. It is the only
 // message a provider should ever see for a wrong PIN — anything vaguer and they
@@ -101,10 +112,12 @@ export function EnRouteStep({
   bookingId,
   compact = false,
   actor = "provider",
+  size = "default",
 }: {
   bookingId: string;
   compact?: boolean;
   actor?: JobActor;
+  size?: StepSize;
 }) {
   // Picked once from `actor`, which is fixed for a mounted step — every caller
   // passes a literal — so the hook order never changes between renders.
@@ -116,7 +129,7 @@ export function EnRouteStep({
     <div>
       {!compact && <p className="text-sm text-muted-foreground">{t("job.enRouteHint")}</p>}
       <Button
-        className={compact ? "w-full" : "mt-4 w-full"}
+        className={cn(compact ? "w-full" : "mt-4 w-full", size === "lg" && LG_ACTION)}
         disabled={markEnRoute.isPending}
         onClick={() =>
           markEnRoute.mutate(
@@ -138,7 +151,7 @@ export function EnRouteStep({
         {t("job.onMyWay")}
       </Button>
       {actor === "pro" ? (
-        <DeclineProJob bookingId={bookingId} />
+        <DeclineProJob bookingId={bookingId} size={size} />
       ) : (
         <GiveBackJob bookingId={bookingId} />
       )}
@@ -345,10 +358,12 @@ export function CompleteStep({
   bookingId,
   compact = false,
   actor = "provider",
+  size = "default",
 }: {
   bookingId: string;
   compact?: boolean;
   actor?: JobActor;
+  size?: StepSize;
 }) {
   const useComplete = actor === "pro" ? useProComplete : useCompleteBooking;
   const completeBooking = useComplete();
@@ -415,7 +430,7 @@ export function CompleteStep({
         </>
       )}
       <Button
-        className={compact ? "w-full" : "mt-4 w-full"}
+        className={cn(compact ? "w-full" : "mt-4 w-full", size === "lg" && LG_ACTION)}
         disabled={completeBooking.isPending}
         onClick={start}
       >

@@ -44,7 +44,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useT } from "@/i18n/LanguageProvider";
 
-export function NotificationsRow() {
+/**
+ * `size="fixed"` (SVC-535, opt-in): the customer profile's 56 px row, with the
+ * status at the ticket's value step (`text-sm`). The default is what the
+ * provider screens render.
+ */
+export function NotificationsRow({ size = "default" }: { size?: "default" | "fixed" } = {}) {
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   // Permission can be granted while registration still failed (bad VAPID key,
@@ -234,11 +239,16 @@ export function NotificationsRow() {
         label={t("notifications.row")}
         trailing={
           <>
-            <span className={`text-xs font-medium ${statusColor}`}>{isBusy ? "" : status}</span>
+            <span
+              className={`${size === "fixed" ? "text-sm" : "text-xs font-medium"} ${statusColor}`}
+            >
+              {isBusy ? "" : status}
+            </span>
             {isBusy && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </>
         }
         chevron={!isBusy && !isOn}
+        size={size}
       />
     </>
   );
