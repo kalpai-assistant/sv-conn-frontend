@@ -595,6 +595,11 @@ export interface UI_ServiceDetail {
   ratingAverage: number | null;
   ratingCount: number | null;
   bookingsThisWeek: number | null;
+  /** SVC-545: every photo and video, in sort_order. Unlike the list (and
+   *  `mapMedia`), a missing field stays `undefined`, so a backend without
+   *  SVC-542 stays distinguishable from one with nothing uploaded (`[]`).
+   *  The banner treats both alike (R6 A9: the old banner until uploads). */
+  media?: UI_Media[];
 }
 
 const mapRelatedEntry = (e: API_RelatedEntry): UI_RelatedServiceEntry => ({
@@ -696,6 +701,7 @@ export const useServiceDetail = (serviceId: string | undefined) => {
           typeof data.bookings_this_week === "number" && data.bookings_this_week > 0
             ? data.bookings_this_week
             : null,
+        media: Array.isArray(data.media) ? mapMedia(data.media) : undefined,
       };
     },
   });

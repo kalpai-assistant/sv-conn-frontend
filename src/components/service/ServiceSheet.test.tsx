@@ -32,7 +32,16 @@ const SERVICE: Service = {
   payout: 4000,
   duration: "6 hrs",
   variants: [],
+  // SVC-548: the Reviews section (and its chip) render only with a real
+  // snippet from the list. Most tests here pin the full sheet, so the default
+  // service has one; the no-snippet cases clear it.
+  reviewSnippet: {
+    text: "Even coats, no drips.",
+    reviewerFirstName: "Kavya",
+    createdAt: "2026-12-01T10:00:00Z",
+  },
 };
+const NO_SNIPPET: Service = { ...SERVICE, reviewSnippet: null };
 
 // A related-service tap swaps the sheet's `serviceId` on the same mounted
 // instance (service-sheet-context renders it without a key).
@@ -178,7 +187,7 @@ describe("section-level empty-state hiding", () => {
     expect(screen.getByRole("heading", { name: /what's covered/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /here's what we'll do/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /frequently asked/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /recent reviews/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^reviews$/i })).toBeInTheDocument();
     for (const item of INCLUDED) expect(screen.getByText(item)).toBeInTheDocument();
     for (const item of EXCLUSIONS) expect(screen.getByText(item)).toBeInTheDocument();
   });
@@ -208,15 +217,26 @@ describe("section-level empty-state hiding", () => {
     expect(screen.queryByRole("heading", { name: /before.*after/i })).not.toBeInTheDocument();
   });
 
-  it("still renders FAQ and Reviews even on an otherwise-empty detail", () => {
-    // FAQ falls back to universal copy when the backend sends none, and
-    // Reviews ship with illustrative placeholders — both are deliberately
-    // persistent surfaces so the sheet never feels incomplete.
+  it("still renders FAQ (and Reviews, given a snippet) on an otherwise-empty detail", () => {
+    // FAQ falls back to universal copy when the backend sends none. Reviews
+    // depend on the list's snippet only, not on the detail (SVC-548).
     detail = emptyDetail();
     renderSheet();
 
     expect(screen.getByRole("heading", { name: /frequently asked/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /recent reviews/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^reviews$/i })).toBeInTheDocument();
+  });
+
+  // FAILURE CAUGHT (SVC-548): an empty Reviews heading on every service below
+  // the backend's 10-review gate — all of beta today.
+  it("no snippet: no Reviews section at all, FAQ still renders", () => {
+    currentService = NO_SNIPPET;
+    detail = withDetail({ ratingAverage: 4.9, ratingCount: 120 });
+    renderSheet();
+
+    expect(screen.getByRole("heading", { name: /frequently asked/i })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^reviews$/i })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/illustrative|recent reviews/i);
   });
 
   // SVC-415: the header uses the shared tile label, always with "from".
@@ -389,7 +409,7 @@ const activeChips = () =>
 // What each chip must land on, by the section's own heading.
 const TARGET: Record<string, (el: HTMLElement) => HTMLElement> = {
   Options: (el) => within(el).getByRole("group", { name: /choose an option/i }),
-  Reviews: (el) => within(el).getByRole("heading", { name: /recent reviews/i }),
+  Reviews: (el) => within(el).getByRole("heading", { name: /^reviews$/i }),
   Included: (el) => within(el).getByRole("heading", { name: /what's covered/i }),
   "How it works": (el) => within(el).getByRole("heading", { name: /here's what we'll do/i }),
   FAQ: (el) => within(el).getByRole("heading", { name: /frequently asked/i }),
@@ -483,6 +503,22 @@ describe("SVC-533 section chips", () => {
     detail = undefined;
     renderSheet();
     expect(chipNames()).toEqual(["Options", "Reviews", "FAQ"]);
+  });
+
+  // FAILURE CAUGHT (SVC-548): a Reviews chip that scrolls to nothing because
+  // the chip kept the old always-true flag while the section went away.
+  it("no snippet: no Reviews chip, the rest unchanged", () => {
+    currentService = { ...NO_SNIPPET, variants: OPTIONS };
+    detail = RICH();
+    renderSheet();
+    expect(chipNames()).toEqual(["Options", "Included", "How it works", "FAQ"]);
+  });
+
+  it("no snippet on a bare sheet: FAQ alone, so no chip row", () => {
+    currentService = NO_SNIPPET;
+    detail = emptyDetail();
+    renderSheet();
+    expect(chipNav()).toBeNull();
   });
 
   // FAILURE CAUGHT: the jump animating for a user who asked for reduced motion.
@@ -631,7 +667,7 @@ describe("SVC-533 body order", () => {
     const order = [
       chipNav()!,
       screen.getByRole("group", { name: /choose an option/i }),
-      screen.getByRole("heading", { name: /recent reviews/i }),
+      screen.getByRole("heading", { name: /^reviews$/i }),
       screen.getByLabelText("Service guarantees"),
       screen.getByRole("heading", { name: /what's covered/i }),
       screen.getByRole("heading", { name: /here's what we'll do/i }),

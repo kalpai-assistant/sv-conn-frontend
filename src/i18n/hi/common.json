@@ -328,6 +328,15 @@
       "included": "क्या शामिल है",
       "steps": "कैसे होता है",
       "faq": "सवाल-जवाब"
+    },
+    "gallery": {
+      "label": "फ़ोटो और वीडियो",
+      "slide": "{{count}} में से {{index}}",
+      "play": "वीडियो चलाएँ"
+    },
+    "reviews": {
+      "summary": "{{average}} · {{count}} रिव्यू",
+      "anonymous": "ग्राहक"
     }
   }
 }
