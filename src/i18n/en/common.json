@@ -328,6 +328,11 @@
       "included": "Included",
       "steps": "How it works",
       "faq": "FAQ"
+    },
+    "gallery": {
+      "label": "Photos and videos",
+      "slide": "{{index}} of {{count}}",
+      "play": "Play video"
     }
   }
 }

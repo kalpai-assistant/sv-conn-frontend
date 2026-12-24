@@ -1,158 +1,226 @@
 /**
- * SVC-293: the banner slot at the top of the service sheet.
+ * SVC-293 / SVC-545: the banner slot at the top of the service sheet.
  *
- * Five-state fallback chain, top wins:
+ * Three branches, picked by `bannerSource` (lib/banner-source.ts):
  *
- *   1. `service.bannerVideoUrl`  →  autoplaying muted looped `<video>`
- *   2. `service.bannerImageUrl`  →  `<img>`
- *   3. Parent sub-category tile  →  `subcategoryImage(l2.slug)` (SVC-286 v2)
- *   4. L1 category tile          →  `categoryImage(l1.slug)`   (SVC-286 v2)
- *   5. Colour block              →  `categoryColor(l1.sortOrder)`
+ *   gallery — the service's photos and videos (`GET /services/{id}` media),
+ *             swipeable with CSS scroll-snap, dots for 2+ items. Images go
+ *             through `MediaThumb`, videos through `GalleryVideo`.
+ *   legacy  — the deprecated `bannerVideoUrl` → `bannerImageUrl`, only for a
+ *             backend whose detail has no `media` field, then the art below.
+ *   art     — sub-category art → L1 art → the `MediaThumb` placeholder.
  *
- * The chain is designed so partial coverage renders intentionally: a
- * service without curated media still shows something branded (its parent
- * tile), and a category without a tile falls to its palette colour rather
- * than a broken image slot. Only state 5 is guaranteed to render — every
- * other branch depends on either curated content or SVC-286 v2 assets.
+ * Never a grey or colour block: the frame has no background of its own, and
+ * every rung draws on `bg-accent` (a token with its own dark value). The old
+ * terminal state, a `categoryColor` tint block, is gone.
  *
- * Runtime video / image errors fall through the chain via local error
- * state: a 404 on an uploaded MP4 doesn't leave the user staring at a
- * broken player, it drops one rung to the image or sub-cat tile.
+ * A runtime error drops one rung (legacy / art), or turns one slide into the
+ * placeholder (gallery) without touching the others.
  *
- * Full-width 40:17 aspect ratio (~2.35:1). The ticket called for 2:1
- * originally, but Grok's realistic-style video output carries a
- * bottom-right watermark that a straight 2:1 crop didn't fully clear.
- * Shrinking the container from the bottom (2:1 → 2:0.85 ≡ 40:17) plus
- * anchoring the video to the container's top edge (`object-top`) pushes
- * all cropping onto the bottom of the source — ~23% of video height is
- * shaved off the bottom, which reliably clips the watermark without
- * touching any of the useful subject matter above.
+ * Full-width 40:17 (~2.35:1). The SVC-293 note still holds: the video sits on
+ * `object-top`, so all cropping comes off the bottom of the source, where
+ * generated clips carry their watermark. Images keep MediaThumb's centred
+ * cover crop.
  *
- * The sheet is `max-w-md` (448px), so a banner is ~448×190 at max.
+ * The frame is the destination of the card → sheet shared hero (SVC-399):
+ * `layoutId` sits on the frame, not on a slide, so closing after a swipe
+ * morphs back from the box on screen. Dropped under reduced motion.
  */
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import type { Category, Service } from "@/lib/mock-data";
-import { categoryColor } from "@/lib/category-icons";
+import type { LucideIcon } from "lucide-react";
+import { MediaThumb } from "@/components/MediaThumb";
+import { GalleryVideo } from "@/components/service/GalleryVideo";
+import { useT } from "@/i18n/LanguageProvider";
+import { bannerSource, type BannerDetail } from "@/lib/banner-source";
 import { categoryImage } from "@/lib/category-images";
-import { subcategoryImage } from "@/lib/subcategory-images";
+import { serviceIcon } from "@/lib/media";
+import type { Category, Media, Service } from "@/lib/mock-data";
 import { serviceHeroLayoutId } from "@/lib/shared-hero";
+import { subcategoryImage } from "@/lib/subcategory-images";
 
 interface ServiceBannerProps {
   service: Service;
   categories: Category[] | undefined;
+  /** The `useServiceDetail` data: undefined until it lands. */
+  detail: BannerDetail | undefined;
 }
 
-export function ServiceBanner({ service, categories }: ServiceBannerProps) {
-  // Reset runtime error state when the source changes — the sheet is now a
-  // single component that swaps content (SVC-292), so a video that failed
-  // for service A must not stay "failed" when the sheet lands on service B.
-  const [videoError, setVideoError] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const [subCatImageError, setSubCatImageError] = useState(false);
-  const [l1ImageError, setL1ImageError] = useState(false);
+type Rung = { kind: "video"; src: string } | { kind: "image"; src: string; art: boolean };
 
-  useEffect(() => {
-    setVideoError(false);
-    setImageError(false);
-    setSubCatImageError(false);
-    setL1ImageError(false);
-  }, [service.id]);
-
-  // Resolve the L2 (sub-category the service points at) and L1 (its parent).
-  // A service whose category is itself L1 (Miscellaneous case) has no L2 —
-  // the sub-cat branch of the chain is skipped and we go straight to the L1
-  // tile.
-  const l2 = categories?.find((c) => c.id === service.categoryId) ?? null;
-  const l1 = l2 && l2.parentId ? (categories?.find((c) => c.id === l2.parentId) ?? null) : l2;
-
-  const subCatImg = l2 && l2.parentId ? subcategoryImage(l2.slug) : undefined;
-  const l1Img = l1 ? categoryImage(l1.slug) : undefined;
-  const tint = categoryColor(l1?.sortOrder ?? 0);
-
-  const showVideo = !!service.bannerVideoUrl && !videoError;
-  const showImage = !showVideo && !!service.bannerImageUrl && !imageError;
-  const showSubCat = !showVideo && !showImage && !!subCatImg && !subCatImageError;
-  const showL1 = !showVideo && !showImage && !showSubCat && !!l1Img && !l1ImageError;
-  // Colour block is the terminal branch — always renders when everything
-  // above falls through, and never itself errors.
-  const showColour = !showVideo && !showImage && !showSubCat && !showL1;
-
-  // SVC-399: this banner is the destination of the service-card hero
-  // transition. The source lives on ServiceCard / ServiceCardCompact; both
-  // sides share `service-hero-${id}`. `useReducedMotion` ↦ no `layoutId`,
-  // so the sheet just slides up with its own motion and nothing morphs.
-  const reduceMotion = useReducedMotion();
+export function ServiceBanner({ service, categories, detail }: ServiceBannerProps) {
+  const reduceMotion = !!useReducedMotion();
   const layoutId = reduceMotion ? undefined : serviceHeroLayoutId(service.id);
+  const source = bannerSource(service, detail);
+  const icon = serviceIcon(service);
+
+  let body;
+  if (source.kind === "gallery") {
+    // Keyed by service: a related-service tap (SVC-292) starts at slide 1.
+    body = (
+      <Gallery key={service.id} media={source.media} icon={icon} reduceMotion={reduceMotion} />
+    );
+  } else {
+    // L2 (the sub-category the service points at) and L1 (its parent). A
+    // service filed straight under an L1 has no L2 rung.
+    const l2 = categories?.find((c) => c.id === service.categoryId) ?? null;
+    const l1 = l2 && l2.parentId ? (categories?.find((c) => c.id === l2.parentId) ?? null) : l2;
+    const subCatImg = l2 && l2.parentId ? subcategoryImage(l2.slug) : undefined;
+    const l1Img = l1 ? categoryImage(l1.slug) : undefined;
+
+    const rungs: Rung[] = [];
+    // TODO(E4 follow-up): remove once catalog_media has been on main a week
+    if (source.kind === "legacy") {
+      if (service.bannerVideoUrl) rungs.push({ kind: "video", src: service.bannerVideoUrl });
+      if (service.bannerImageUrl)
+        rungs.push({ kind: "image", src: service.bannerImageUrl, art: false });
+    }
+    if (subCatImg) rungs.push({ kind: "image", src: subCatImg, art: true });
+    if (l1Img) rungs.push({ kind: "image", src: l1Img, art: true });
+
+    body = (
+      <Chain
+        key={`${service.id}:${source.kind}`}
+        rungs={rungs}
+        icon={icon}
+        reduceMotion={reduceMotion}
+      />
+    );
+  }
 
   return (
-    <motion.div
-      layoutId={layoutId}
-      className="relative w-full overflow-hidden bg-muted"
-      style={{ aspectRatio: "40 / 17" }}
-    >
-      {showVideo && (
-        <video
-          key={service.bannerVideoUrl}
-          src={service.bannerVideoUrl ?? undefined}
-          // The four attributes iOS + Android WebView need in concert for a
-          // background-safe autoplay: `muted` unblocks autoplay policy;
-          // `playsInline` prevents iOS from full-screening on tap; `loop`
-          // keeps the 6-10s clip looping; `autoPlay` starts it. Missing any
-          // one downgrades to the video-with-play-button state, which is not
-          // what the design calls for.
-          muted
-          loop
-          playsInline
-          autoPlay
-          preload="metadata"
-          onError={() => setVideoError(true)}
-          className="absolute inset-0 h-full w-full object-cover object-top"
-        />
-      )}
-
-      {showImage && (
-        <img
-          key={service.bannerImageUrl}
-          src={service.bannerImageUrl ?? undefined}
-          alt=""
-          loading="eager"
-          decoding="async"
-          onError={() => setImageError(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-
-      {showSubCat && subCatImg && (
-        <img
-          key={subCatImg}
-          src={subCatImg}
-          alt=""
-          loading="eager"
-          decoding="async"
-          onError={() => setSubCatImageError(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-
-      {showL1 && l1Img && (
-        <img
-          key={l1Img}
-          src={l1Img}
-          alt=""
-          loading="eager"
-          decoding="async"
-          onError={() => setL1ImageError(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      )}
-
-      {showColour && (
-        // Terminal state. Solid tint with the category's palette colour so
-        // even a fully-uncurated service reads as belonging to its section
-        // rather than a broken box.
-        <div className="absolute inset-0" style={{ backgroundColor: tint }} />
-      )}
+    <motion.div layoutId={layoutId} className="relative aspect-[40/17] w-full overflow-hidden">
+      {body}
     </motion.div>
+  );
+}
+
+/** One picture at a time; an error drops to the next rung, the placeholder last. */
+function Chain({
+  rungs,
+  icon,
+  reduceMotion,
+}: {
+  rungs: Rung[];
+  icon: LucideIcon;
+  reduceMotion: boolean;
+}) {
+  const [step, setStep] = useState(0);
+  const rung = rungs[step];
+  const next = () => setStep((s) => s + 1);
+
+  return (
+    <div className="absolute inset-0 bg-accent">
+      {!rung ? (
+        <MediaThumb icon={icon} className="h-full w-full" />
+      ) : rung.kind === "video" ? (
+        <GalleryVideo
+          key={rung.src}
+          video={{ url: rung.src, posterUrl: null }}
+          icon={icon}
+          reduceMotion={reduceMotion}
+          onError={next}
+        />
+      ) : (
+        <img
+          key={rung.src}
+          src={rung.src}
+          alt=""
+          loading="eager"
+          decoding="async"
+          onError={next}
+          className={`h-full w-full object-cover${rung.art ? " catalog-art" : ""}`}
+        />
+      )}
+    </div>
+  );
+}
+
+function Gallery({
+  media,
+  icon,
+  reduceMotion,
+}: {
+  media: Media[];
+  icon: LucideIcon;
+  reduceMotion: boolean;
+}) {
+  const { t } = useT();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  // The slide on screen, by id. When the detail lands it may put slides
+  // before the list's cover (a video sorted first); the cover stays where the
+  // user is looking instead of being pushed off to slide 2.
+  const visibleId = useRef<string | undefined>(media[0]?.id);
+
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    const index = media.findIndex((m) => m.id === visibleId.current);
+    if (!el || index < 0) return;
+    if (el.scrollLeft !== index * el.clientWidth) el.scrollLeft = index * el.clientWidth;
+    setActive(index);
+  }, [media]);
+
+  const onScroll = () => {
+    const el = scrollerRef.current;
+    if (!el || !el.clientWidth) return;
+    const index = Math.min(
+      media.length - 1,
+      Math.max(0, Math.round(el.scrollLeft / el.clientWidth)),
+    );
+    visibleId.current = media[index]?.id;
+    setActive(index);
+  };
+
+  return (
+    <div className="absolute inset-0">
+      <div
+        ref={scrollerRef}
+        data-gallery-scroller=""
+        role="region"
+        aria-label={t("serviceSheet.gallery.label")}
+        onScroll={onScroll}
+        className="scrollbar-none flex h-full w-full snap-x snap-mandatory overflow-x-auto"
+      >
+        {media.map((m, i) => (
+          <div
+            key={m.id}
+            data-gallery-slide=""
+            role="group"
+            aria-label={t("serviceSheet.gallery.slide", { index: i + 1, count: media.length })}
+            className="h-full w-full shrink-0 snap-center snap-always"
+          >
+            {m.kind === "video" ? (
+              <GalleryVideo video={m} icon={icon} reduceMotion={reduceMotion} />
+            ) : (
+              <MediaThumb
+                cover={{ src: m.url, alt: m.altText, art: false }}
+                icon={icon}
+                className="h-full w-full"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {media.length > 1 && (
+        // Decorative (the swipe is the control). Overlaid on the frame's
+        // bottom edge rather than under it, so the row appearing when the
+        // detail lands doesn't push the sheet down.
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center"
+        >
+          <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-1">
+            {media.map((m, i) => (
+              <span
+                key={m.id}
+                data-gallery-dot=""
+                className={`h-1.5 w-1.5 rounded-full ${i === active ? "bg-primary" : "bg-muted"}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

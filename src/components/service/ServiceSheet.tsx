@@ -235,12 +235,13 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
           <>
             {/* Scrollable body — leaves room for the sticky CTA below. */}
             <div ref={bodyRef} className="flex-1 overflow-y-auto pb-4">
-              {/* SVC-293 banner slot. Full-bleed, no horizontal padding —
-                  the sheet's rounded corners at the top already crop it
-                  cleanly. Falls through a 5-state chain (video → image →
-                  sub-cat tile → L1 tile → colour block) so partial
-                  coverage renders intentionally. */}
-              <ServiceBanner service={service} categories={categories} />
+              {/* SVC-293 / SVC-545 banner slot. Full-bleed, no horizontal
+                  padding — the sheet's rounded corners at the top already
+                  crop it cleanly. A gallery from the detail's media, else
+                  sub-cat art → L1 art → the branded placeholder, never a
+                  grey block. Paints from the list cache until the detail
+                  lands. */}
+              <ServiceBanner service={service} categories={categories} detail={detail} />
               <div className="px-4 pt-4">
                 <div className="rounded-xl border border-border bg-card p-4">
                   {/* SVC-533: no name here; the sheet header already shows it. */}
