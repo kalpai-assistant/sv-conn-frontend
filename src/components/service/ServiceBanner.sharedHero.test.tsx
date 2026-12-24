@@ -71,9 +71,16 @@ vi.mock("framer-motion", async () => {
             ),
       },
     ),
+    // The cards (SVC-544, out of scope) still read framer's hook.
     useReducedMotion: () => useReducedMotionMock(),
   };
 });
+// ServiceBanner reads reduced motion live (SVC-545 F2), not through framer's
+// read-once useReducedMotion: one mock drives both, so every case keeps its
+// meaning.
+vi.mock("@/hooks/usePrefersReducedMotion", () => ({
+  usePrefersReducedMotion: () => !!useReducedMotionMock(),
+}));
 
 const SERVICE: Service = {
   id: "s42",

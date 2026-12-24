@@ -71,7 +71,10 @@ export function GalleryVideo({
         const entry = entries[entries.length - 1];
         if (!entry) return;
         if (entry.isIntersecting && entry.intersectionRatio >= VISIBLE) {
+          // Reduced motion (also when it turns on mid-play: the cleanup
+          // below has just paused it): the button, so it can still start.
           if (!reduceMotion) start();
+          else setShowPlay(true);
         } else {
           el.pause();
           if (reduceMotion) setShowPlay(true);

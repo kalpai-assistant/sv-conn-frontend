@@ -8,18 +8,28 @@
  */
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import type { Category, Media, Service } from "@/lib/mock-data";
 
+// The frame's layoutId surfaces as data-layout-id. Reduced motion comes from
+// the real usePrefersReducedMotion: false without matchMedia (jsdom), and the
+// F2 test below stubs a matchMedia it can flip.
 vi.mock("framer-motion", () => ({
   motion: {
-    div: ({ children, className }: { children?: ReactNode; className?: string }) => (
-      <div data-banner-frame="" className={className}>
+    div: ({
+      children,
+      className,
+      layoutId,
+    }: {
+      children?: ReactNode;
+      className?: string;
+      layoutId?: string;
+    }) => (
+      <div data-banner-frame="" data-layout-id={layoutId} className={className}>
         {children}
       </div>
     ),
   },
-  useReducedMotion: () => false,
 }));
 
 import { ServiceBanner } from "@/components/service/ServiceBanner";
@@ -186,11 +196,38 @@ describe("SVC-545 gallery", () => {
     expect(slides(container)).toHaveLength(4);
     expect(dots(container)).toHaveLength(4);
     expect(activeDot(container)).toBe(0);
-    for (const d of dots(container)) expect(d.className).toMatch(/h-1\.5 w-1\.5 rounded-full/);
     scroller(container).scrollLeft = 2 * WIDTH;
     fireEvent.scroll(scroller(container));
     expect(activeDot(container)).toBe(2);
-    expect(dots(container).filter((d) => d.classList.contains("bg-muted"))).toHaveLength(3);
+  });
+
+  // FAILURE CAUGHT (device pass F1): inactive dots in bg-muted, measured at
+  // 1.16:1 (dark) / 1.43:1 (light) on the pill, i.e. invisible; or an active
+  // dot told apart from the rest by hue alone (primary vs muted-foreground is
+  // ~1.1:1 in luminance), so it needs the wider shape too.
+  it("inactive dots use muted-foreground; the active one is primary and wider", () => {
+    const media = [img("a"), vid("v"), img("b"), img("c")];
+    const { container } = render(
+      <ServiceBanner service={service()} categories={CATEGORIES} detail={{ media }} />,
+    );
+    const check = (active: number) =>
+      dots(container).forEach((d, i) => {
+        const cls = d.className.split(/\s+/);
+        expect(cls).toContain("h-1.5");
+        expect(cls).toContain("rounded-full");
+        expect(cls).not.toContain("bg-muted");
+        if (i === active) {
+          expect(cls).toEqual(expect.arrayContaining(["bg-primary", "w-3"]));
+          expect(cls).not.toContain("w-1.5");
+        } else {
+          expect(cls).toEqual(expect.arrayContaining(["bg-muted-foreground", "w-1.5"]));
+          expect(cls).not.toContain("bg-primary");
+        }
+      });
+    check(0);
+    scroller(container).scrollLeft = 3 * WIDTH;
+    fireEvent.scroll(scroller(container));
+    check(3);
   });
 
   // FAILURE CAUGHT: the photo the user is looking at being swapped for a
@@ -260,5 +297,79 @@ describe("SVC-545 gallery", () => {
     expect(scroller(container).scrollLeft).toBe(0);
     expect(activeDot(container)).toBe(0);
     expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toContain("x.jpg");
+  });
+});
+
+describe("SVC-545 F2: reduced motion changing while the sheet is open", () => {
+  // FAILURE CAUGHT (device pass F2): the banner reading reduced motion once
+  // at mount, so turning it ON mid-sheet keeps autoplaying the video and
+  // keeps the hero layoutId; and turning it OFF mid-sheet re-adding the
+  // layoutId while the sheet is open (a stray shared morph).
+  it("ON mid-sheet: the video pauses behind a play button and the layoutId drops; OFF keeps it dropped", async () => {
+    let reduce = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        get matches() {
+          return query.includes("prefers-reduced-motion: reduce") && reduce;
+        },
+        media: query,
+        addEventListener: (_: string, l: () => void) => listeners.add(l),
+        removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+      })),
+    );
+    const flip = (next: boolean) => {
+      reduce = next;
+      act(() => listeners.forEach((l) => l()));
+    };
+    // An observer that reports the video fully in view as soon as it's watched.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private cb: IntersectionObserverCallback) {}
+        observe(el: Element) {
+          this.cb(
+            [
+              {
+                target: el,
+                isIntersecting: true,
+                intersectionRatio: 1,
+              } as IntersectionObserverEntry,
+            ],
+            this as unknown as IntersectionObserver,
+          );
+        }
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockImplementation(() => Promise.resolve());
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+
+    const { container, getByRole, queryByRole } = render(
+      <ServiceBanner service={service()} categories={CATEGORIES} detail={{ media: [vid("v")] }} />,
+    );
+    const frame = () => container.querySelector<HTMLElement>("[data-banner-frame]")!;
+    expect(frame().getAttribute("data-layout-id")).toBe("service-hero-s1");
+    expect(play).toHaveBeenCalledTimes(1);
+
+    pause.mockClear();
+    flip(true);
+    expect(pause).toHaveBeenCalled();
+    expect(getByRole("button", { name: "Play video" })).not.toBeNull();
+    expect(frame().hasAttribute("data-layout-id")).toBe(false);
+    expect(play).toHaveBeenCalledTimes(1);
+
+    flip(false);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(queryByRole("button", { name: "Play video" })).toBeNull();
+    expect(frame().hasAttribute("data-layout-id")).toBe(false);
   });
 });

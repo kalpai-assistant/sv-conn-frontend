@@ -24,13 +24,17 @@
  *
  * The frame is the destination of the card → sheet shared hero (SVC-399):
  * `layoutId` sits on the frame, not on a slide, so closing after a swipe
- * morphs back from the box on screen. Dropped under reduced motion.
+ * morphs back from the box on screen. Dropped under reduced motion, which is
+ * read live (SVC-545 F2): turning it on mid-sheet drops the layoutId and
+ * stops the video; turning it off doesn't re-add the layoutId until the next
+ * open, so the sheet never starts a shared morph while it's on screen.
  */
 import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { MediaThumb } from "@/components/MediaThumb";
 import { GalleryVideo } from "@/components/service/GalleryVideo";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useT } from "@/i18n/LanguageProvider";
 import { bannerSource, type BannerDetail } from "@/lib/banner-source";
 import { categoryImage } from "@/lib/category-images";
@@ -49,8 +53,12 @@ interface ServiceBannerProps {
 type Rung = { kind: "video"; src: string } | { kind: "image"; src: string; art: boolean };
 
 export function ServiceBanner({ service, categories, detail }: ServiceBannerProps) {
-  const reduceMotion = !!useReducedMotion();
-  const layoutId = reduceMotion ? undefined : serviceHeroLayoutId(service.id);
+  const reduceMotion = usePrefersReducedMotion();
+  // Latched off for this mount once reduced motion is on (adjusted during
+  // render, React's pattern for state derived from a changing input).
+  const [heroAllowed, setHeroAllowed] = useState(!reduceMotion);
+  if (reduceMotion && heroAllowed) setHeroAllowed(false);
+  const layoutId = heroAllowed && !reduceMotion ? serviceHeroLayoutId(service.id) : undefined;
   const source = bannerSource(service, detail);
   const icon = serviceIcon(service);
 
@@ -215,7 +223,10 @@ function Gallery({
               <span
                 key={m.id}
                 data-gallery-dot=""
-                className={`h-1.5 w-1.5 rounded-full ${i === active ? "bg-primary" : "bg-muted"}`}
+                // F1: muted-foreground holds ≥ 3:1 on the pill over any
+                // backdrop (3.49 light / 3.83 dark); its luminance is close
+                // to primary's, so the active dot is also wider.
+                className={`h-1.5 rounded-full ${i === active ? "w-3 bg-primary" : "w-1.5 bg-muted-foreground"}`}
               />
             ))}
           </div>

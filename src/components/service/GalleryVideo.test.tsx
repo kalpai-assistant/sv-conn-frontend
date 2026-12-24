@@ -198,4 +198,31 @@ describe("SVC-545 GalleryVideo, reduced motion", () => {
     show(1);
     expect(play).toHaveBeenCalledTimes(1);
   });
+
+  // FAILURE CAUGHT (device pass F2): reduced motion turned ON while the video
+  // plays pauses it but leaves no play button, so the user can't start it;
+  // or turned OFF again, the video never resumes on its own.
+  it("switching reduced motion mid-play: ON pauses and shows the button, OFF plays again", async () => {
+    const { rerender } = render(
+      <GalleryVideo video={VIDEO} icon={Sparkles} reduceMotion={false} />,
+    );
+    show(1);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(playButton()).toBeNull();
+
+    pause.mockClear();
+    rerender(<GalleryVideo video={VIDEO} icon={Sparkles} reduceMotion />);
+    expect(pause).toHaveBeenCalled();
+    show(1); // the new observer's first report: still in view
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(playButton()).not.toBeNull();
+
+    rerender(<GalleryVideo video={VIDEO} icon={Sparkles} reduceMotion={false} />);
+    show(1);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(2);
+    expect(mutedAtPlay).toEqual([true, true]);
+    expect(playButton()).toBeNull();
+  });
 });
