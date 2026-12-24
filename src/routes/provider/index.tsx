@@ -4,7 +4,6 @@ import {
   AlertCircle,
   BellOff,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
   Circle,
   Clock,
@@ -19,8 +18,10 @@ import { WorkStatusCard } from "@/components/WorkStatusCard";
 import { LiveJobs } from "@/components/provider/LiveJobs";
 import { EarningsRow } from "@/components/provider/EarningsRow";
 import { EmailNudge } from "@/components/provider/EmailNudge";
+import { EmailSheet } from "@/components/provider/EmailSheet";
+import { useEmailNudge } from "@/components/provider/useEmailNudge";
+import { NeedsAttention, type Nudge } from "@/components/provider/NeedsAttention";
 import { useBookings } from "@/hooks/useApi";
-import { isActive } from "@/lib/job-status";
 import { useAuth } from "@/lib/auth-context";
 import { useProviderProfile, useProviderServices } from "@/hooks/useApi";
 import { useSpWorkStatus } from "@/hooks/useWorkStatus";
@@ -90,6 +91,10 @@ function ProviderHomePage() {
   const { state: installState, promptInstall } = useInstallState();
   const [showInstall, setShowInstall] = useState(false);
   const [pushPermission, setPushPermission] = useState<PushPermission | null>(null);
+  // SVC-486's email nudge, counted among Home's nudges (SVC-538). The sheet
+  // it opens is mounted on this page, outside NeedsAttention's fold.
+  const email = useEmailNudge();
+  const [emailOpen, setEmailOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,13 +143,13 @@ function ProviderHomePage() {
     },
   ];
 
-  const eligible = checklist.every((item) => item.done);
+  // KYC and services done. Not "online": see the nudges below (SVC-538).
+  const setUp = checklist.every((item) => item.id === "online" || item.done);
 
   // Work in hand (SVC-274). `refetchOnWindowFocus` is on by default and
   // `useAcceptOffer` already invalidates ["bookings"], so this stays current
   // when a job is accepted or finished without a manual reload.
   const { data: bookings, isLoading: jobsLoading, isError: jobsError } = useBookings();
-  const liveJobs = (bookings ?? []).filter(isActive);
 
   // SVC-255 item 3. A provider in an iOS Safari tab passes all three checks
   // above and is still unreachable — Apple grants Web Push only to an installed
@@ -177,10 +182,46 @@ function ProviderHomePage() {
     );
   }
 
+  // SVC-538: everything that asks the SP to fix something, in ONE ordered
+  // list. The order is the priority (push → location → checklist → email), so
+  // a later nudge (a native push-off one, a location one) is one line in its
+  // slot. NeedsAttention shows none, one as itself, or 2+ folded into a row.
+  //
+  // The checklist nudge asks about KYC and services only. Being offline is
+  // the status card's job (above), so an SP who is set up and simply offline
+  // is not told twice (tracking, SVC-538 Q7). When it shows, its list still
+  // has all three rows, online included, as before.
+  const nudges = [
+    canFixPush && {
+      id: "push" as const,
+      node: (
+        <ToneBanner
+          tone="warning"
+          icon={BellOff}
+          onClick={() => setShowInstall(true)}
+          title={t("home.pushTitle")}
+          detail={
+            installState === "ios-wrong-browser" ? t("home.pushSafari") : t("home.pushInstall")
+          }
+          trailing={<ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden />}
+        />
+      ),
+    },
+    // (location nudge slot)
+    !setUp && {
+      id: "checklist" as const,
+      node: <ChecklistNudge checklist={checklist} kycStatus={profile?.kyc_status} />,
+    },
+    email.show && {
+      id: "email" as const,
+      node: <EmailNudge onAdd={() => setEmailOpen(true)} onNotNow={email.snooze} />,
+    },
+  ].filter(Boolean) as Nudge[];
+
   return (
     <div className="min-h-screen p-6 pb-24">
-      {/* SVC-491 hero. SVC-273's rule still holds: the avatar is the only
-          path into Provider Profile. */}
+      {/* SVC-491 hero, one row since SVC-538. SVC-273's rule still holds: the
+          avatar is the only path into Provider Profile. */}
       <ProviderHomeHero name={user?.name} photoUrl={profile?.profile_photo_url} />
 
       {/* SVC-508 item 10 replaces SVC-491's pulsing CTA (Tushar's decision):
@@ -199,20 +240,25 @@ function ProviderHomePage() {
         }
       />
 
-      {canFixPush && (
-        <ToneBanner
-          tone="warning"
-          icon={BellOff}
-          className="mt-6"
-          onClick={() => setShowInstall(true)}
-          title={t("home.pushTitle")}
-          detail={
-            installState === "ios-wrong-browser" ? t("home.pushSafari") : t("home.pushInstall")
-          }
-          trailing={<ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden />}
-        />
-      )}
+      {/* Work in hand comes before eligibility for more of it (SVC-274). A
+          provider mid-job does not need three green ticks telling them they
+          qualify — they need the address they are driving to. */}
+      <LiveJobs jobs={bookings ?? []} isLoading={jobsLoading} isError={jobsError} />
 
+      {/* Earnings, under the work (SVC-275). Below LiveJobs because the job in
+          hand outranks the money already banked. One figure only — see
+          EarningsRow. */}
+      <EarningsRow />
+
+      {/* SVC-538: the nudges, last. Toggle → job → money first; then what
+          needs fixing. No row at all when nothing does (SVC-491's "Account
+          health ✓" row is gone: all done means nothing to say). */}
+      <NeedsAttention nudges={nudges} />
+
+      {/* Sheets the nudges open. Mounted here, outside NeedsAttention's fold,
+          so they open whatever it shows and stay open if it folds. The email
+          sheet also stays mounted after a save hides the email nudge, so it
+          can close. */}
       <InstallSheet
         open={showInstall}
         onOpenChange={setShowInstall}
@@ -225,131 +271,57 @@ function ProviderHomePage() {
           }
         }}
       />
-
-      {/* Work in hand comes before eligibility for more of it (SVC-274). A
-          provider mid-job does not need three green ticks telling them they
-          qualify — they need the address they are driving to. */}
-      <LiveJobs jobs={bookings ?? []} isLoading={jobsLoading} isError={jobsError} />
-
-      {/* Earnings, under the work (SVC-275). Below LiveJobs because the job in
-          hand outranks the money already banked, and above the checklist
-          because a provider who is set up has no reason to read three green
-          ticks again. One figure only — see EarningsRow. */}
-      <EarningsRow />
-
-      {/* SVC-486: commission notices go by email to SPs who have one. A soft
-          ask, so under the work and the money; it never blocks anything. */}
-      <EmailNudge />
-
-      {/* Why the provider is or isn't getting work.
-
-          Hidden only when they are eligible *and* busy. An ineligible provider
-          keeps it whatever their job count: it is the one thing on screen
-          explaining why no more work is coming, and that matters most to
-          someone who somehow holds a job while unverified.
-
-          SVC-491: when the provider is eligible and idle (the dominant idle
-          state on Home), collapse the three-row readiness list to a single
-          "Account health ✓" row with a chevron — see
-          {@link AccountHealthCollapsible}. Three green ticks every visit
-          does not earn its screen share, and an idle-eligible provider
-          staring at it reads it as "you did everything right but no
-          customers". The row stays expandable for the rare case where a
-          provider wants to re-verify what's set up. Ineligible path keeps
-          the full list, unchanged. */}
-      {!(eligible && liveJobs.length > 0) && eligible ? (
-        <AccountHealthCollapsible checklist={checklist} kycStatus={profile?.kyc_status} />
-      ) : (
-        !(eligible && liveJobs.length > 0) && (
-          <div className="mt-6">
-            <ToneBanner
-              tone={eligible ? "success" : "warning"}
-              icon={eligible ? CheckCircle2 : AlertCircle}
-              title={eligible ? t("home.eligibleTitle") : t("home.ineligibleTitle")}
-              detail={eligible ? t("home.eligibleDetail") : t("home.ineligibleDetail")}
-            />
-
-            <ul className="mt-3 space-y-3">
-              {checklist.map((item) => (
-                <li key={item.id} className="flex items-start gap-3">
-                  <StatusIcon done={item.done} status={profile?.kyc_status} id={item.id} />
-                  <div className="min-w-0 text-sm">
-                    <p className="font-medium text-foreground">{item.label}</p>
-                    <p className="text-muted-foreground">{item.detail}</p>
-                    {/* Typed by a reviewer, up to 500 characters: an unbroken string
-                      must wrap rather than push the page sideways. */}
-                    {item.reason && (
-                      <p className="mt-1 text-foreground [overflow-wrap:anywhere]">{item.reason}</p>
-                    )}
-                    {item.fix && (
-                      <Link
-                        to={item.fix.to}
-                        className="mt-1 inline-flex items-center gap-0.5 font-medium text-primary"
-                      >
-                        {item.fix.label}
-                        <ChevronRight className="h-4 w-4" />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )
-      )}
+      <EmailSheet open={emailOpen} onOpenChange={setEmailOpen} />
     </div>
   );
 }
 
-// SVC-491 — when an eligible provider's screen is otherwise all green,
-// the three-row readiness list reads as noise. Collapse to a single row
-// with a chevron that expands the full list on tap. The row's own
-// CheckCircle2 matches the pattern Home already uses for "done" items,
-// so a provider recognises the state at a glance. Deliberately not a
-// Radix Collapsible: a 15-line `useState` + conditional render is less
-// machinery for the same affordance, and the row is a native <button>
-// so screen readers announce aria-expanded without extra wiring.
-function AccountHealthCollapsible({
+// Why the provider isn't getting work (SVC-155), as one of Home's nudges
+// (SVC-538). Today's warning banner and the full readiness list, unfolded:
+// a rejected SP sees the reviewer's reason and "Resubmit" with no tap.
+function ChecklistNudge({
   checklist,
   kycStatus,
 }: {
   checklist: Readiness[];
   kycStatus: KycStatus | undefined;
 }) {
-  const [open, setOpen] = useState(false);
   const { t } = useT("provider");
 
   return (
-    <div className="mt-6">
+    <div>
       <ToneBanner
-        tone="success"
-        icon={CheckCircle2}
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        title={t("home.accountHealthOk")}
-        trailing={
-          <ChevronDown
-            className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${
-              open ? "rotate-180" : ""
-            }`}
-            aria-hidden
-          />
-        }
+        tone="warning"
+        icon={AlertCircle}
+        title={t("home.ineligibleTitle")}
+        detail={t("home.ineligibleDetail")}
       />
 
-      {open && (
-        <ul className="mt-3 space-y-3">
-          {checklist.map((item) => (
-            <li key={item.id} className="flex items-start gap-3">
-              <StatusIcon done={item.done} status={kycStatus} id={item.id} />
-              <div className="min-w-0 text-sm">
-                <p className="font-medium text-foreground">{item.label}</p>
-                <p className="text-muted-foreground">{item.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="mt-3 space-y-3">
+        {checklist.map((item) => (
+          <li key={item.id} className="flex items-start gap-3">
+            <StatusIcon done={item.done} status={kycStatus} id={item.id} />
+            <div className="min-w-0 text-sm">
+              <p className="font-medium text-foreground">{item.label}</p>
+              <p className="text-muted-foreground">{item.detail}</p>
+              {/* Typed by a reviewer, up to 500 characters: an unbroken string
+                  must wrap rather than push the page sideways. */}
+              {item.reason && (
+                <p className="mt-1 text-foreground [overflow-wrap:anywhere]">{item.reason}</p>
+              )}
+              {item.fix && (
+                <Link
+                  to={item.fix.to}
+                  className="mt-1 inline-flex items-center gap-0.5 font-medium text-primary"
+                >
+                  {item.fix.label}
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

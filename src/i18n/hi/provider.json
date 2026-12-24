@@ -1,13 +1,7 @@
 {
   "hero": {
-    "sectionLabel": "आपकी कमाई",
     "greeting": "वापसी पर स्वागत है",
-    "fallbackName": "प्रोवाइडर",
-    "lifetimeLabel": "अब तक कमाई",
-    "jobsLabel": "पूरे किए काम",
-    "statError": "—",
-    "streakWithJobs": "{{count}} काम पूरे हुए — बढ़िया चल रहा है।",
-    "firstJobComing": "आपका पहला काम आने वाला है।"
+    "fallbackName": "प्रोवाइडर"
   },
   "home": {
     "title": "प्रोवाइडर होम",
@@ -19,11 +13,10 @@
     "pushTitle": "आपको नए काम की सूचना नहीं मिलेगी",
     "pushSafari": "इसे ठीक करने के लिए EazyServ को Safari में खोलें।",
     "pushInstall": "काम की रिक्वेस्ट नोटिफ़िकेशन में पाने के लिए EazyServ को अपनी होम स्क्रीन पर जोड़ें।",
-    "eligibleTitle": "आप काम पाने के लिए तैयार हैं",
     "ineligibleTitle": "आपको अभी काम की रिक्वेस्ट नहीं मिलेंगी",
-    "eligibleDetail": "आपकी सर्विस से मेल खाती नई रिक्वेस्ट यहाँ दिखेंगी।",
-    "accountHealthOk": "अकाउंट सही है ✓",
-    "ineligibleDetail": "आपको काम भेजने से पहले ये तीनों ज़रूरी हैं।"
+    "ineligibleDetail": "आपको काम भेजने से पहले ये तीनों ज़रूरी हैं।",
+    "needsAttention_one": "{{count}} चीज़ पर ध्यान देना है",
+    "needsAttention_other": "{{count}} चीज़ों पर ध्यान देना है"
   },
   "checklist": {
     "kycLabel": "पहचान सत्यापित",
@@ -64,6 +57,7 @@
     "emptyPastTitle": "अभी तक कोई पुराना काम नहीं",
     "emptyPastSubtitle": "आपके पूरे किए हुए काम यहाँ दिखेंगे।",
     "youEarn": "आपकी कमाई {{amount}}",
+    "youEarned": "आपने {{amount}} कमाए",
     "showingRecent": "{{total}} में से आपके सबसे नए {{count}} काम दिखाए जा रहे हैं।"
   },
   "jobDetail": {
@@ -469,6 +463,7 @@
     "allCategories": "सभी कैटेगरी",
     "yourPriceFrom": "आपकी कीमत {{amount}} से",
     "setPrices": "अपनी कीमतें तय करें",
+    "categoryPath": "{{sub}} · {{top}}",
     "platformFrom": "प्लेटफ़ॉर्म कीमत {{amount}} से",
     "pricing": {
       "toggle": "कीमतें",
