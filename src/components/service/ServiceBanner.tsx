@@ -6,8 +6,8 @@
  *   gallery — the service's photos and videos (`GET /services/{id}` media),
  *             swipeable with CSS scroll-snap, dots for 2+ items. Images go
  *             through `MediaThumb`, videos through `GalleryVideo`.
- *   legacy  — the deprecated `bannerVideoUrl` → `bannerImageUrl`, only for a
- *             backend whose detail has no `media` field, then the art below.
+ *   legacy  — the deprecated `bannerVideoUrl` → `bannerImageUrl` while the
+ *             service has no uploaded media (R6 A9), then the art below.
  *   art     — sub-category art → L1 art → the `MediaThumb` placeholder.
  *
  * Never a grey or colour block: the frame has no background of its own, and

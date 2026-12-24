@@ -1,10 +1,11 @@
 /**
  * SVC-545: which branch the service-sheet banner renders.
  *
- * The rule the ticket hinges on (Do 4): the deprecated banner URLs are used
- * only when the detail response has no `media` field at all (a backend
- * without SVC-542, i.e. beta and production today). `media: []` from a new
- * backend means "no media": the art chain, even if old banner URLs linger.
+ * Uploaded media win. Without any (no `media` field, from a backend without
+ * SVC-542, or `media: []`), the deprecated banner URLs are used when the
+ * service has them, else the art chain. Keeping the old banner for `[]` too
+ * is Tushar's call (R6 A9), a deviation from SVC-545 Do 4's "only if media
+ * is missing": the gap and the landed detail then agree, with no swap.
  */
 import { describe, expect, it } from "vitest";
 import { bannerSource } from "@/lib/banner-source";
@@ -40,10 +41,15 @@ describe("bannerSource once the detail has landed", () => {
     expect(bannerSource(WITH_BANNER, {})).toEqual({ kind: "legacy" });
   });
 
-  // FAILURE CAUGHT: a new backend's deliberate "no media" still showing the
-  // deprecated URLs.
-  it("media: [] → art, even with old banner URLs set", () => {
-    expect(bannerSource(WITH_BANNER, { media: [] })).toEqual({ kind: "art" });
+  // FAILURE CAUGHT: a service that has a curated banner but no uploads yet
+  // dropping to art the moment the detail lands (a swap after the gap).
+  // Tushar's call (R6 A9): the old banner is kept until media is uploaded.
+  it("media: [] with old banner URLs → legacy", () => {
+    expect(bannerSource(WITH_BANNER, { media: [] })).toEqual({ kind: "legacy" });
+  });
+
+  it("media: [] and no banner URLs → art", () => {
+    expect(bannerSource(NO_BANNER, { media: [] })).toEqual({ kind: "art" });
   });
 
   it("media missing and no banner URLs → art", () => {

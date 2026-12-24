@@ -596,9 +596,9 @@ export interface UI_ServiceDetail {
   ratingCount: number | null;
   bookingsThisWeek: number | null;
   /** SVC-545: every photo and video, in sort_order. Unlike the list (and
-   *  `mapMedia`), a missing field stays `undefined`: that's how the banner
-   *  tells an older backend (use the deprecated banner URLs) from a new one
-   *  with nothing uploaded (`[]`, the art chain). */
+   *  `mapMedia`), a missing field stays `undefined`, so a backend without
+   *  SVC-542 stays distinguishable from one with nothing uploaded (`[]`).
+   *  The banner treats both alike (R6 A9: the old banner until uploads). */
   media?: UI_Media[];
 }
 

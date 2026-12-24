@@ -134,16 +134,21 @@ describe("SVC-545 no media: art, never a grey or colour block", () => {
 });
 
 describe("SVC-545 legacy banner URLs", () => {
-  // FAILURE CAUGHT: the component ignoring the picker and showing the
-  // deprecated video on a new backend that sent media: [].
-  it("plays the deprecated video only when the detail has no media field", () => {
+  // FAILURE CAUGHT: the component ignoring the picker: the deprecated video
+  // lost without uploads (R6 A9), or kept over uploaded media.
+  it("plays the deprecated video until media is uploaded, then the gallery", () => {
     const old = service({ bannerVideoUrl: "https://cdn.test/old.mp4" });
     const { container, rerender } = render(
       <ServiceBanner service={old} categories={CATEGORIES} detail={{}} />,
     );
     expect(container.querySelector("video")!.getAttribute("src")).toBe("https://cdn.test/old.mp4");
     rerender(<ServiceBanner service={old} categories={CATEGORIES} detail={{ media: [] }} />);
+    expect(container.querySelector("video")!.getAttribute("src")).toBe("https://cdn.test/old.mp4");
+    rerender(
+      <ServiceBanner service={old} categories={CATEGORIES} detail={{ media: [img("new")] }} />,
+    );
     expect(container.querySelector("video")).toBeNull();
+    expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toBe(img("new").url);
   });
 });
 

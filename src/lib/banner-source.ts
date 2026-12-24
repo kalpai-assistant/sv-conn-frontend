@@ -5,15 +5,18 @@
  *   legacy  — the deprecated `bannerVideoUrl` / `bannerImageUrl` (SVC-293);
  *   art     — sub-category art → L1 art → the MediaThumb placeholder.
  *
- * Once the detail has landed: `media` with items → gallery; `media: []` → art;
- * no `media` field at all (a backend without SVC-542) → legacy, the only case
- * the deprecated URLs are read.
+ * Once the detail has landed: `media` with items → gallery. With none (no
+ * `media` field, from a backend without SVC-542, or `media: []`) → legacy
+ * when the service still has banner URLs, else art.
+ *
+ * R6 A9, Tushar's call: the old banner is kept until media is uploaded, so
+ * `[]` reads the banner URLs too. SVC-545 Do 4 said "only if media is
+ * missing"; keeping them for `[]` means the gap below and the landed detail
+ * agree, with no swap from banner to art.
  *
  * Before it lands (the sheet paints from the list cache), the banner shows
  * what the list knows: its cover (the first active image, the same picture
  * the card showed) as a one-slide gallery, else the banner URLs, else art.
- * The list's `media` can't tell "missing" from [] (`mapMedia`), so in that
- * gap the banner URLs win: that's what today's beta and production confirm.
  */
 import type { Media, Service } from "@/lib/mock-data";
 
@@ -39,6 +42,6 @@ export function bannerSource(
     const cover = (service.media ?? []).find((m) => m.kind === "image");
     return cover ? { kind: "gallery", media: [cover] } : legacyOr(service);
   }
-  if (detail.media === undefined) return legacyOr(service);
-  return detail.media.length > 0 ? { kind: "gallery", media: detail.media } : { kind: "art" };
+  const media = detail.media ?? [];
+  return media.length > 0 ? { kind: "gallery", media } : legacyOr(service);
 }
