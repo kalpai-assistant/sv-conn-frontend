@@ -24,8 +24,7 @@
 import { useCategories } from "@/hooks/useApi";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
-import { categoryIcon } from "@/lib/category-icons";
-import { categoryImage } from "@/lib/category-images";
+import { CategoryTile } from "@/components/home/CategoryTile";
 import { useCategorySheet } from "@/lib/category-sheet-context";
 
 const SKELETON_TILES = 8;
@@ -60,41 +59,16 @@ export function CategoryGrid({ sparse = false }: { sparse?: boolean }) {
 
   return (
     <div className={gridClass}>
-      {level1.map((cat) => {
-        // E4-3: use category.media[0] when present
-        const image = categoryImage(cat.slug);
-        const Icon = categoryIcon(cat.slug, cat.iconKey);
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => openCategory(cat.id)}
-            className="pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent">
-              {image ? (
-                // alt="": the name below is the button's accessible name.
-                <img
-                  src={image}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  loading="eager"
-                  decoding="async"
-                />
-              ) : (
-                <Icon aria-hidden="true" className="h-7 w-7 text-primary" />
-              )}
-            </span>
-            <span
-              className={`mt-1.5 w-full font-medium text-foreground break-words hyphens-auto ${
-                sparse ? "text-sm" : "text-xs"
-              }`}
-            >
-              {cat.name}
-            </span>
-          </button>
-        );
-      })}
+      {level1.map((cat) => (
+        <CategoryTile
+          key={cat.id}
+          name={cat.name}
+          slug={cat.slug}
+          iconKey={cat.iconKey}
+          onClick={() => openCategory(cat.id)}
+          labelSize={sparse ? "sm" : "xs"}
+        />
+      ))}
     </div>
   );
 }

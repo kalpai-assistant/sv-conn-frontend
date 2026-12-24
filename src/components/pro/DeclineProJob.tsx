@@ -25,11 +25,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import type { StepSize } from "@/components/provider/JobActions";
 import { useDeclineProJob } from "@/hooks/usePro";
 import { declineErrorMessage, declinedMessage } from "@/lib/pro-decline";
 import { useT } from "@/i18n/LanguageProvider";
 
-export function DeclineProJob({ bookingId }: { bookingId: string }) {
+/**
+ * `size="lg"` (Pro home, SVC-541): under the 48 px "I'm on my way" the way
+ * out is the Spec's secondary button, outline at h-10, still red and still
+ * behind the confirmation. Without it, the red text link the job screen uses.
+ */
+export function DeclineProJob({
+  bookingId,
+  size = "default",
+}: {
+  bookingId: string;
+  size?: StepSize;
+}) {
   const [open, setOpen] = useState(false);
   const decline = useDeclineProJob();
   const navigate = useNavigate();
@@ -55,13 +68,24 @@ export function DeclineProJob({ bookingId }: { bookingId: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-3 w-full text-center text-sm font-medium text-destructive underline-offset-4 hover:underline"
-      >
-        {t("decline.link")}
-      </button>
+      {size === "lg" ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setOpen(true)}
+          className="mt-2 h-10 w-full rounded-lg text-destructive hover:text-destructive"
+        >
+          {t("decline.link")}
+        </Button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-3 w-full text-center text-sm font-medium text-destructive underline-offset-4 hover:underline"
+        >
+          {t("decline.link")}
+        </button>
+      )}
       <AlertDialog open={open} onOpenChange={(next) => !decline.isPending && setOpen(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>
