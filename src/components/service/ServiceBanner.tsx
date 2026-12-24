@@ -24,10 +24,12 @@
  *
  * The frame is the destination of the card → sheet shared hero (SVC-399):
  * `layoutId` sits on the frame, not on a slide, so closing after a swipe
- * morphs back from the box on screen. Dropped under reduced motion, which is
- * read live (SVC-545 F2): turning it on mid-sheet drops the layoutId and
- * stops the video; turning it off doesn't re-add the layoutId until the next
- * open, so the sheet never starts a shared morph while it's on screen.
+ * morphs back from the box on screen. Dropped under reduced motion, decided
+ * once per mount (SVC-545 F3): framer registers a layoutId in its shared
+ * stack only at mount and removes it by the *current* id, so one changed
+ * after mount leaves a stale lead that still morphs on close. Reduced motion
+ * turned on mid-sheet therefore stops the video at once (read live, F2) but
+ * may let one close morph play; the next open has none.
  */
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -54,11 +56,10 @@ type Rung = { kind: "video"; src: string } | { kind: "image"; src: string; art: 
 
 export function ServiceBanner({ service, categories, detail }: ServiceBannerProps) {
   const reduceMotion = usePrefersReducedMotion();
-  // Latched off for this mount once reduced motion is on (adjusted during
-  // render, React's pattern for state derived from a changing input).
-  const [heroAllowed, setHeroAllowed] = useState(!reduceMotion);
-  if (reduceMotion && heroAllowed) setHeroAllowed(false);
-  const layoutId = heroAllowed && !reduceMotion ? serviceHeroLayoutId(service.id) : undefined;
+  // The live value drives the video; the hero pair takes it once, at mount,
+  // and never changes while mounted (see the header: F3).
+  const [heroAtMount] = useState(() => !reduceMotion);
+  const layoutId = heroAtMount ? serviceHeroLayoutId(service.id) : undefined;
   const source = bannerSource(service, detail);
   const icon = serviceIcon(service);
 

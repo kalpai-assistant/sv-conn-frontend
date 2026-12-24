@@ -300,13 +300,15 @@ describe("SVC-545 gallery", () => {
   });
 });
 
-describe("SVC-545 F2: reduced motion changing while the sheet is open", () => {
-  // FAILURE CAUGHT (device pass F2): the banner reading reduced motion once
-  // at mount, so turning it ON mid-sheet keeps autoplaying the video and
-  // keeps the hero layoutId; and turning it OFF mid-sheet re-adding the
-  // layoutId while the sheet is open (a stray shared morph).
-  it("ON mid-sheet: the video pauses behind a play button and the layoutId drops; OFF keeps it dropped", async () => {
-    let reduce = false;
+describe("SVC-545 F2/F3: reduced motion changing while the sheet is open", () => {
+  // The play/pause spies sit on HTMLMediaElement.prototype: restore them so
+  // one case's calls don't count in the next.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  /** A matchMedia the test can flip, an observer that reports the video in view, play/pause spies. */
+  function setup(initialReduce: boolean) {
+    let reduce = initialReduce;
     const listeners = new Set<() => void>();
     vi.stubGlobal(
       "matchMedia",
@@ -319,11 +321,6 @@ describe("SVC-545 F2: reduced motion changing while the sheet is open", () => {
         removeEventListener: (_: string, l: () => void) => listeners.delete(l),
       })),
     );
-    const flip = (next: boolean) => {
-      reduce = next;
-      act(() => listeners.forEach((l) => l()));
-    };
-    // An observer that reports the video fully in view as soon as it's watched.
     vi.stubGlobal(
       "IntersectionObserver",
       class {
@@ -351,25 +348,57 @@ describe("SVC-545 F2: reduced motion changing while the sheet is open", () => {
       .spyOn(HTMLMediaElement.prototype, "play")
       .mockImplementation(() => Promise.resolve());
     const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-
-    const { container, getByRole, queryByRole } = render(
+    const flip = (next: boolean) => {
+      reduce = next;
+      act(() => listeners.forEach((l) => l()));
+    };
+    return { play, pause, flip };
+  }
+  const renderBanner = () =>
+    render(
       <ServiceBanner service={service()} categories={CATEGORIES} detail={{ media: [vid("v")] }} />,
     );
-    const frame = () => container.querySelector<HTMLElement>("[data-banner-frame]")!;
-    expect(frame().getAttribute("data-layout-id")).toBe("service-hero-s1");
+  const frame = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-banner-frame]")!;
+
+  // FAILURE CAUGHT (device pass F2): the banner reading reduced motion once
+  // at mount, so turning it ON mid-sheet keeps autoplaying the video; or
+  // turning it OFF again never resumes it.
+  // FAILURE CAUGHT (device pass F3): the hero layoutId following the live
+  // value. framer registers a layoutId in its shared stack only at mount and
+  // removes it by the current id, so one dropped mid-sheet leaves a stale
+  // lead that still morphs on close: the id must stay fixed for the mount.
+  it("ON mid-sheet: the video pauses behind a play button, the layoutId stays as mounted; OFF plays again", async () => {
+    const { play, pause, flip } = setup(false);
+    const { container, getByRole, queryByRole } = renderBanner();
+    expect(frame(container).getAttribute("data-layout-id")).toBe("service-hero-s1");
     expect(play).toHaveBeenCalledTimes(1);
 
     pause.mockClear();
     flip(true);
     expect(pause).toHaveBeenCalled();
     expect(getByRole("button", { name: "Play video" })).not.toBeNull();
-    expect(frame().hasAttribute("data-layout-id")).toBe(false);
     expect(play).toHaveBeenCalledTimes(1);
+    expect(frame(container).getAttribute("data-layout-id")).toBe("service-hero-s1");
 
     flip(false);
     await act(async () => {});
     expect(play).toHaveBeenCalledTimes(2);
     expect(queryByRole("button", { name: "Play video" })).toBeNull();
-    expect(frame().hasAttribute("data-layout-id")).toBe(false);
+    expect(frame(container).getAttribute("data-layout-id")).toBe("service-hero-s1");
+  });
+
+  // FAILURE CAUGHT: a sheet opened with reduced motion already on still
+  // pairing the hero (a shared morph for a user who asked for none), or the
+  // id appearing later when the setting is turned off mid-sheet (same stale-
+  // stack hazard as above, in the other direction).
+  it("a mount that starts ON has no layoutId, and doesn't gain one when it turns OFF", () => {
+    const { play, flip } = setup(true);
+    const { container, getByRole } = renderBanner();
+    expect(frame(container).hasAttribute("data-layout-id")).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    expect(getByRole("button", { name: "Play video" })).not.toBeNull();
+
+    flip(false);
+    expect(frame(container).hasAttribute("data-layout-id")).toBe(false);
   });
 });
