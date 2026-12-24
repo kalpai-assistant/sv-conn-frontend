@@ -36,7 +36,13 @@ const SERVICE: Service = {
 
 // A related-service tap swaps the sheet's `serviceId` on the same mounted
 // instance (service-sheet-context renders it without a key).
-const RELATED: Service = { ...SERVICE, id: "s2", name: "Single wall painting" };
+// SVC-544: with a cover, as mapService resolves it from the cached catalogue.
+const RELATED: Service = {
+  ...SERVICE,
+  id: "s2",
+  name: "Single wall painting",
+  cover: { src: "https://cdn.test/wall.webp", alt: null, art: false },
+};
 
 const STEPS = [
   { title: "Inspect walls" },
@@ -106,7 +112,11 @@ vi.mock("@/components/ServiceCard", () => ({
   ServiceCard: ({ service }: { service: Service }) => <div>{service.name}</div>,
 }));
 vi.mock("@/components/home/ServiceCardCompact", () => ({
-  ServiceCardCompact: ({ service }: { service: Service }) => <div>{service.name}</div>,
+  ServiceCardCompact: ({ service }: { service: Service }) => (
+    <div data-rail-card={service.id} data-cover={service.cover?.src ?? ""}>
+      {service.name}
+    </div>
+  ),
 }));
 vi.mock("framer-motion", () => ({
   motion: {
@@ -243,6 +253,17 @@ describe("section-level empty-state hiding", () => {
     expect(screen.queryByRole("heading", { name: "You might also like" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "More like this" })).toBeNull();
     fromPrices = undefined;
+  });
+
+  // FAILURE CAUGHT (SVC-544): a related rail building its card from the bare
+  // `{id, name, price}` entry instead of the cached Service, so the card has
+  // no cover and every rail tile shows the placeholder despite a photo.
+  it("related-rail cards get the cached service, cover included", () => {
+    const entry = { id: RELATED.id, name: RELATED.name, price: RELATED.price, sortOrder: 1 };
+    detail = withDetail({ related: { hook: [entry], upsell: [], related: [] } });
+    const { container } = renderSheet();
+    const card = container.querySelector('[data-rail-card="s2"]')!;
+    expect(card).toHaveAttribute("data-cover", "https://cdn.test/wall.webp");
   });
 
   it("renders the base sheet (title + description + price) when the detail query hasn't landed yet", () => {
