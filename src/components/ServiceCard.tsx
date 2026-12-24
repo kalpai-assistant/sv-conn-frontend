@@ -97,7 +97,9 @@ export function ServiceCard({ service }: { service: Service }) {
         </div>
         <div className="flex shrink-0 flex-col items-center" data-card-column="right">
           {/* -mb-3 pulls ADD 12 px up over the picture's bottom edge;
-              relative z-10 paints it on top. */}
+              relative z-10 paints it on top. min-h-3 gives the 12 px back
+              when ADD renders nothing (unbookable, unpriced), so the
+              picture doesn't hang over the status row below. */}
           <motion.div layoutId={layoutId} className="-mb-3 h-20 w-20 overflow-hidden rounded-lg">
             <MediaThumb
               cover={service.cover}
@@ -105,7 +107,7 @@ export function ServiceCard({ service }: { service: Service }) {
               className="h-full w-full"
             />
           </motion.div>
-          <div className="relative z-10">
+          <div className="relative z-10 min-h-3">
             <QuickAddButton service={service} />
           </div>
         </div>

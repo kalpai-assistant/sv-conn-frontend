@@ -143,9 +143,12 @@ describe("ServiceCard picture (SVC-544)", () => {
     expect(img).toHaveAttribute("alt", "");
     const frame = container.querySelector('[data-card-column="right"]')!.firstElementChild!;
     expect(frame).toHaveClass("h-20", "w-20", "rounded-lg", "-mb-3");
+    // min-h-3: with no ADD (unbookable), the -mb-3 overhang is given back,
+    // so the picture can't hang over the status row under the main row.
     expect(container.querySelector('[data-card-column="right"]')!.lastElementChild).toHaveClass(
       "relative",
       "z-10",
+      "min-h-3",
     );
   });
 
