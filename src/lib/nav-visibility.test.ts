@@ -63,14 +63,39 @@ describe("where the bottom nav hides", () => {
   });
 });
 
-describe("the cart FAB invariant", () => {
-  it("only appears where the nav does not", () => {
-    // Both on one screen is two cart entry points, which is the redundancy the
-    // Cart tab was added to remove.
-    const fabRoutes = ["/service/plumbing", "/service/deep-clean"];
-    for (const route of fabRoutes) {
-      expect(showsCartFab(route)).toBe(true);
-      expect(isBottomNavHidden(route)).toBe(true);
+describe("where the cart pill shows (SVC-532)", () => {
+  it("shows on Home and category pages, where items get added", () => {
+    // FAILURE CAUGHT: the rule leaves out the browsing screens, and adding a
+    // service gives no feedback beyond the tab badge, the bug SVC-532 fixes.
+    expect(showsCartFab("/")).toBe(true);
+    expect(showsCartFab("/category/plumber")).toBe(true);
+    expect(showsCartFab("/category/ac-repair")).toBe(true);
+    // The deep-link stub redirects to "/", which shows it too, so keeping it
+    // here means the pill doesn't exit and re-enter during that redirect.
+    expect(showsCartFab("/service/plumbing")).toBe(true);
+  });
+
+  it("never shows where a screen's own footer or another role owns the bottom", () => {
+    // FAILURE CAUGHT: a broadened prefix (`startsWith("/")`, `"/c"`) puts the
+    // pill over the cart's Book & pay button, or into the SP / Pro / admin apps.
+    const off = [
+      "/cart",
+      "/bookings",
+      "/profile",
+      "/addresses",
+      "/support",
+      "/service-alerts",
+      "/tracking/abc",
+      "/provider",
+      "/provider/bookings",
+      "/pro",
+      "/pro/jobs",
+      "/admin",
+      "/admin/bookings",
+      "/privacy",
+    ];
+    for (const route of off) {
+      expect(showsCartFab(route), route).toBe(false);
     }
   });
 });

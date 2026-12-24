@@ -1,4 +1,14 @@
 {
+  "login": {
+    "promiseTitle": "Verified pros · Upfront prices",
+    "notBooking": "Not booking a service?",
+    "providerLink": "I'm a service provider",
+    "inviteLink": "I have a team invite code",
+    "phoneLabel": "Mobile number",
+    "termsLine": "By continuing, you agree to our {{terms}} and {{privacy}}",
+    "termsLink": "Terms",
+    "privacyLink": "Privacy Policy"
+  },
   "language": {
     "title": "Choose your language",
     "continue": "Continue",
@@ -86,12 +96,11 @@
     "earnings": "Earnings",
     "bookings": "Bookings",
     "cart": "Cart",
-    "activity": "Activity",
     "withItems_one": "{{label}}, {{count}} item",
     "withItems_other": "{{label}}, {{count}} items"
   },
   "logout": {
-    "button": "Logout",
+    "button": "Log out",
     "stillOnline": "Signed out, but you may still show as online",
     "stillOnlineDetail": "Sign in again when you have a connection to fix this.",
     "onlineTitle": "You're online",
@@ -241,5 +250,84 @@
     "onlineCaption": "Pay now in the app",
     "cash": "Cash after service",
     "cashCaption": "Pay the professional when the job is done"
+  },
+  "cartFooter": {
+    "viewBill": "View bill",
+    "bookAndPay": "Book & pay",
+    "book": "Book"
+  },
+  "cartPill": {
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "choosePro": "Choose a pro",
+    "viewCart": "View cart"
+  },
+  "myBookings": {
+    "slot": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday"
+    },
+    "empty": {
+      "activeTitle": "No active bookings",
+      "activeBody": "Book a service and track it here.",
+      "activeAction": "Browse services",
+      "pastTitle": "No past bookings",
+      "pastBody": "Once a booking is completed it'll show up here."
+    },
+    "toast": {
+      "inFlight": "You already have an active booking for {{service}}.",
+      "unavailable": "This service is no longer available.",
+      "browseSimilar": "Browse similar",
+      "skipped": "{{name}} is no longer available — skipped."
+    }
+  },
+  "profile": {
+    "group": {
+      "account": "Account",
+      "work": "Work",
+      "help": "Help & legal"
+    },
+    "openPro": "Open Pro app",
+    "openProCaption": "Your jobs with {{team}}",
+    "openProTeamFallback": "your team",
+    "invite": "Have an invite code?",
+    "inviteCaption": "Join a service provider’s team",
+    "addresses": "Saved Addresses",
+    "addressesLoading": "Loading…",
+    "addressesFailed": "Couldn't load addresses",
+    "addressesNone": "None yet — add one",
+    "addressesCountInUse": "{{n}} saved · {{label}} in use",
+    "addressesCount": "{{n}} saved",
+    "serviceAlerts": "Service alerts",
+    "serviceAlertsActive": "{{n}} active",
+    "serviceAlertsNone": "None",
+    "support": "Help & Support",
+    "about": "About",
+    "title": "Profile",
+    "setupTitle": "Setup Profile",
+    "edit": "Edit profile",
+    "cancelEdit": "Cancel editing",
+    "signedOut": "Please log in.",
+    "form": {
+      "name": "Full Name",
+      "namePlaceholder": "Enter your name",
+      "email": "Email",
+      "optional": "(Optional)",
+      "emailPlaceholder": "Enter your email",
+      "save": "Save Profile",
+      "nameRequired": "Name is required.",
+      "saveFailed": "Failed to save profile. Please try again."
+    }
+  },
+  "serviceSheet": {
+    "sections": {
+      "label": "Sections",
+      "options": "Options",
+      "reviews": "Reviews",
+      "included": "Included",
+      "steps": "How it works",
+      "faq": "FAQ"
+    }
   }
 }

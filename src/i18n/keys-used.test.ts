@@ -51,6 +51,17 @@ const files = globSync(
     "hooks/useWorkStatus.ts",
     // SVC-522: the status pill on customer, SP and Pro lists.
     "components/StatusPill.tsx",
+    // SVC-530: the customer's bookings list (toasts, empty state, slot words).
+    "routes/bookings.tsx",
+    // SVC-535: the customer profile's group labels, rows, captions and values.
+    "routes/profile.tsx",
+    // SVC-532: the floating cart pill.
+    "components/cart/CartFab.tsx",
+    // SVC-537: the login screen's promise, terms line, links and field label
+    // (its headings and the OTP step are still literals).
+    "components/AuthFlow.tsx",
+    // SVC-533: the service sheet's section chips.
+    "components/service/SectionChips.tsx",
   ],
   { cwd: SRC, ignore: ["**/*.test.{ts,tsx}"] },
 );

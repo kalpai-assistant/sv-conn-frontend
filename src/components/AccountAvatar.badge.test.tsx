@@ -108,7 +108,6 @@ describe("the SP's avatars", () => {
     ["@/components/home/LocationBar?raw", false],
     ["@/routes/bookings?raw", false],
     ["@/routes/cart?raw", false],
-    ["@/routes/activity?raw", false],
     ["@/components/pro/ProHeader?raw", false],
     ["@/routes/pro/jobs/index?raw", false],
   ])("%s passes the badge: %s", async (file, badged) => {

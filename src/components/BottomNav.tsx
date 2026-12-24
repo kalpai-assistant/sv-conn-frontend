@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, CalendarDays, Clock, User, IndianRupee, ShoppingCart } from "lucide-react";
+import { Home, CalendarDays, User, IndianRupee, ShoppingCart } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
@@ -20,7 +20,6 @@ const consumerTabs = [
   { to: "/", icon: Home, label: "nav.home" },
   { to: "/bookings", icon: CalendarDays, label: "nav.bookings" },
   { to: "/cart", icon: ShoppingCart, label: "nav.cart" },
-  { to: "/activity", icon: Clock, label: "nav.activity" },
 ] as const;
 
 const providerTabs = [
@@ -36,6 +35,11 @@ const proTabs = [
   { to: "/pro", icon: Home, label: "nav.home" },
   { to: "/pro/jobs", icon: CalendarDays, label: "nav.jobs" },
 ] as const;
+
+/** SVC-536: the paths the consumer Home tab lights on. */
+function isConsumerHomePath(pathname: string): boolean {
+  return pathname === "/" || pathname.startsWith("/category/") || pathname.startsWith("/service/");
+}
 
 export function BottomNav() {
   const location = useLocation();
@@ -72,8 +76,17 @@ export function BottomNav() {
           // exactly so nested paths don't keep the Home tab lit while
           // the user is on e.g. /provider/bookings/xyz. Non-home tabs
           // match by prefix.
+          //
+          // SVC-536: the consumer Home tab also owns the screens opened from
+          // Home, a category page and a service deep link, which lit no tab
+          // at all. The provider and Pro home roots stay exact.
           const isHome = to === "/" || to === "/provider" || to === "/pro";
-          const active = isHome ? location.pathname === to : location.pathname.startsWith(to);
+          const active =
+            to === "/"
+              ? isConsumerHomePath(location.pathname)
+              : isHome
+                ? location.pathname === to
+                : location.pathname.startsWith(to);
           const cartCount = to === "/cart" ? totalQuantity : 0;
           return (
             <Link
@@ -106,8 +119,9 @@ export function BottomNav() {
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} />
                 {cartCount > 0 && (
                   // Count, not a bare dot: "how many" is the question a user
-                  // actually has, and the badge is the only cart signal on the
-                  // tab routes now that CartFab has stepped back to /service/*.
+                  // actually has. On Home and category pages the cart pill
+                  // floats above the nav as well (SVC-532); elsewhere the
+                  // badge is the only cart signal.
                   // Capped so a runaway quantity can't widen the tab and shove
                   // its neighbours out of line.
                   <span

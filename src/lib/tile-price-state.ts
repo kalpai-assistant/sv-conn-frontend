@@ -42,9 +42,7 @@ export function hideComingSoon<S extends { id: string; price: number }>(
 /** SVC-508: search keeps every match, tagging the ones no SP covers here. */
 export const TILE_UNAVAILABLE_IN_AREA_TEXT = "Unavailable in your area";
 
-/** SVC-508: browse lists left empty by hideComingSoon. */
-export const POPULAR_NONE_NEARBY_TITLE = "Nothing bookable near you yet";
-export const POPULAR_NONE_NEARBY_TEXT = "We're adding pros in your area.";
+/** SVC-508: a category list left empty by hideComingSoon. */
 export const categoryNoneNearbyTitle = (name: string) =>
   `No ${name.toLowerCase()} services in your area yet`;
 export const CATEGORY_NONE_NEARBY_TEXT = "Try another address, or check back soon.";

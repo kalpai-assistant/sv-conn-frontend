@@ -16,19 +16,20 @@
  * SVC-508: services no SP covers at the customer's address (Coming soon) are
  * left out; see useAvailableServices.
  *
+ * SVC-529: Home renders this only when 3 or more services are bookable
+ * (useSparseHome), so the rail is never empty there and it has no empty
+ * state. If it ever is empty, it shows nothing.
+ *
  * Title is "Most booked in Pune" rather than a specific booking count so
  * we're not shipping a number we can't verify — see the social-proof rule in
  * docs/WIREFRAMES.md.
  */
 import { useServices, useCategories } from "@/hooks/useApi";
 import { ServiceCardCompact } from "@/components/home/ServiceCardCompact";
-import { PackageOpen } from "lucide-react";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { ServiceCardCompactSkeleton } from "@/components/skeletons/ServiceCardCompactSkeleton";
-import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { useAvailableServices } from "@/hooks/useTileState";
-import { POPULAR_NONE_NEARBY_TEXT, POPULAR_NONE_NEARBY_TITLE } from "@/lib/tile-price-state";
 
 /** How many services the rail shows before the user has to search instead. */
 const RAIL_LIMIT = 8;
@@ -77,18 +78,7 @@ export function PopularSection() {
           })}
           <div className="w-4 shrink-0" aria-hidden />
         </div>
-      ) : available.hiding && (services?.length ?? 0) > 0 ? (
-        <EmptyState
-          icon={<PackageOpen aria-hidden="true" className="size-8" />}
-          title={POPULAR_NONE_NEARBY_TITLE}
-          description={POPULAR_NONE_NEARBY_TEXT}
-        />
-      ) : (
-        <EmptyState
-          icon={<PackageOpen aria-hidden="true" className="size-8" />}
-          title="No services yet"
-        />
-      )}
+      ) : null}
     </section>
   );
 }

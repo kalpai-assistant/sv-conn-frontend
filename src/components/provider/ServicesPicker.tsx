@@ -24,7 +24,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { VariantPriceRow } from "@/components/provider/VariantPriceRow";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { TileGridSkeleton } from "@/components/skeletons/TileGridSkeleton";
-import { categoryIcon, categoryColor } from "@/lib/category-icons";
+import { CategoryTile } from "@/components/home/CategoryTile";
+import type { Category, Service } from "@/lib/mock-data";
 import {
   useCategories,
   useServices,
@@ -86,8 +87,9 @@ interface ServicesPickerProps {
  *   mutation is already optimistic with rollback, so each tap is instant and
  *   self-correcting, and no bulk endpoint is needed.
  *
- * Icons come from `lib/category-icons`, the same derivation the consumer grid
- * uses — the backend supplies no imagery for either side.
+ * The grid is the seven top-level categories on Home's own tile
+ * (`CategoryTile`, SVC-540); sub-categories are groups inside a tile, not
+ * tiles beside their parents.
  */
 export function ServicesPicker({
   locked = false,
@@ -147,17 +149,55 @@ export function ServicesPicker({
       return next;
     });
 
-  // How many of this provider's subscriptions sit in each category, so a tile
-  // can say "2 selected" without drilling in. Built once per data change rather
-  // than filtering the 363-service list per tile.
+  // The category tree (SVC-540). The grid shows only the top level, so every
+  // category is placed by walking `parentId` up: `rootOf` is the tile it
+  // belongs under, `groupOf` the sub-category directly below that tile, which
+  // heads its group inside it (a deeper category groups under that one).
+  // `== null`, not `=== null`: a category without the field is top level too.
+  const tree = useMemo(() => {
+    const byId = new Map((categories ?? []).map((c) => [c.id, c]));
+    // The path from a category up to its root, root last. A visited set
+    // guards against a cycle in bad data; an unknown id is its own root.
+    const path = (id: string) => {
+      const out = [id];
+      const seen = new Set(out);
+      let parent = byId.get(id)?.parentId;
+      while (parent != null && !seen.has(parent)) {
+        out.push(parent);
+        seen.add(parent);
+        parent = byId.get(parent)?.parentId;
+      }
+      return out;
+    };
+    // Indexed, not `.at(-1)`: Array.prototype.at is iOS 15.4+, the app's
+    // floor is 15.0 (the same floor as the no-lookbehind rule).
+    const rootOf = (id: string) => {
+      const p = path(id);
+      return p[p.length - 1];
+    };
+    const groupOf = (id: string) => {
+      const p = path(id);
+      return p.length > 1 ? p[p.length - 2] : null;
+    };
+    const bySortOrder = (a: Category, b: Category) =>
+      a.sortOrder - b.sortOrder || a.name.localeCompare(b.name);
+    const topLevel = (categories ?? []).filter((c) => c.parentId == null).sort(bySortOrder);
+    return { byId, rootOf, groupOf, bySortOrder, topLevel };
+  }, [categories]);
+
+  // How many of this provider's subscriptions sit under each tile, its whole
+  // subtree included, so a tile can say "2 selected" without drilling in.
+  // Built once per data change rather than filtering the 363-service list per
+  // tile.
   const selectedPerCategory = useMemo(() => {
     const counts = new Map<string, number>();
     for (const svc of services ?? []) {
       if (!subscribed.has(svc.id)) continue;
-      counts.set(svc.categoryId, (counts.get(svc.categoryId) ?? 0) + 1);
+      const root = tree.rootOf(svc.categoryId);
+      counts.set(root, (counts.get(root) ?? 0) + 1);
     }
     return counts;
-  }, [services, subscribed]);
+  }, [services, subscribed, tree]);
 
   const trimmedQuery = query.trim().toLowerCase();
 
@@ -173,9 +213,40 @@ export function ServicesPicker({
           s.categoryName.toLowerCase().includes(trimmedQuery),
       );
     }
-    if (openCategoryId) return all.filter((s) => s.categoryId === openCategoryId);
+    if (openCategoryId) return all.filter((s) => tree.rootOf(s.categoryId) === openCategoryId);
     return [];
-  }, [services, trimmedQuery, openCategoryId]);
+  }, [services, trimmedQuery, openCategoryId, tree]);
+
+  // Inside a tile: the services attached to it directly, with no header, then
+  // one group per sub-category in sortOrder. A sub-category with no services
+  // gets no group.
+  const groups = useMemo(() => {
+    if (!openCategoryId || trimmedQuery) return null;
+    const direct: Service[] = [];
+    const bySub = new Map<string, Service[]>();
+    for (const s of visibleServices) {
+      const sub = tree.groupOf(s.categoryId);
+      if (sub === null) direct.push(s);
+      else bySub.set(sub, [...(bySub.get(sub) ?? []), s]);
+    }
+    const subs = [...bySub.keys()]
+      .map((id) => tree.byId.get(id))
+      .filter((c): c is Category => c !== undefined)
+      .sort(tree.bySortOrder)
+      .map((c) => ({ category: c, services: bySub.get(c.id)! }));
+    return { direct, subs };
+  }, [visibleServices, openCategoryId, trimmedQuery, tree]);
+
+  // A search result's caption: "{sub-category} · {top-level}", or the top
+  // level alone for a service attached to it directly.
+  const categoryCaption = (service: Service) => {
+    const root = tree.rootOf(service.categoryId);
+    if (root === service.categoryId) return service.categoryName;
+    const top = tree.byId.get(root)?.name;
+    return top
+      ? t("services.categoryPath", { sub: service.categoryName, top })
+      : service.categoryName;
+  };
 
   const openCategory = categories?.find((c) => c.id === openCategoryId);
 
@@ -258,7 +329,8 @@ export function ServicesPicker({
     handledPricingFor.current = openPricingFor;
     if (service && subscribed.has(service.id) && !locked) {
       setQuery("");
-      setOpenCategoryId(service.categoryId);
+      // The tile it sits under: a sub-category id has no tile of its own.
+      setOpenCategoryId(tree.rootOf(service.categoryId));
       setOpen(service.id, true);
       setScrollTarget({ serviceId: service.id, variantId: openPricingVariant });
     }
@@ -298,6 +370,91 @@ export function ServicesPicker({
     });
     return () => cancelAnimationFrame(frame);
   }, [scrollTarget, pricingSettled]);
+
+  // One service: the subscribe row, its KYC note and its Prices panel.
+  const renderRow = (service: Service) => {
+    const isOn = subscribed.has(service.id);
+    const isPending = pendingId === service.id;
+    const subtitle = cardSubtitle(service.id, service.price, isOn);
+    return (
+      <li
+        key={service.id}
+        ref={(el) => {
+          if (el) serviceRows.current.set(service.id, el);
+          else serviceRows.current.delete(service.id);
+        }}
+      >
+        <button
+          type="button"
+          disabled={locked || isPending}
+          aria-pressed={isOn}
+          onClick={() => handleToggle(service.id, !isOn)}
+          className="flex w-full items-center gap-3 p-4 text-left transition-colors disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        >
+          <span
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+              isOn ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"
+            }`}
+          >
+            {isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              isOn && <Check className="h-3.5 w-3.5" />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">
+              {service.name}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {[trimmedQuery ? categoryCaption(service) : null, subtitle]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </span>
+        </button>
+
+        {isOn && !locked && unverifiedNote && (
+          <p className="flex items-start gap-2 border-t border-border bg-muted px-4 py-2.5 text-xs text-muted-foreground">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+            {unverifiedNote}
+          </p>
+        )}
+
+        {/* Locked (KYC not verified) shows no rows, in search results too:
+            the same card renders both. */}
+        {isOn && !locked && (
+          <Collapsible
+            open={pricesOpen.has(service.id)}
+            onOpenChange={(open) => setOpen(service.id, open)}
+          >
+            <CollapsibleTrigger asChild>
+              <button
+                type="button"
+                className="group flex w-full items-center justify-between border-t border-border px-4 py-2.5 text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                {t("services.pricing.toggle")}
+                <ChevronDown
+                  className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180"
+                  aria-hidden
+                />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <PricingRows
+                group={pricingByService.get(service.id)}
+                // Until the subscribe settles and the refetch brings the new
+                // service in.
+                loading={isPending || pricing.isPending || pricing.isFetching}
+                failed={pricing.isError}
+                onRetry={() => pricing.refetch()}
+              />
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section className="mt-6">
@@ -400,36 +557,26 @@ export function ServicesPicker({
 
           {/* Category grid — only when not searching and not drilled in. */}
           {!showingList && (
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              {(categories ?? []).map((cat) => {
-                const Icon = categoryIcon(cat.slug, cat.iconKey);
-                const tint = categoryColor(cat.sortOrder);
+            // Top-level categories only, on Home's tile (SVC-540). The badge
+            // counts the whole subtree's subscriptions.
+            <div className="mt-4 grid grid-cols-3 items-start gap-3">
+              {tree.topLevel.map((cat) => {
                 const count = selectedPerCategory.get(cat.id) ?? 0;
                 return (
-                  <button
+                  <CategoryTile
                     key={cat.id}
-                    type="button"
+                    name={cat.name}
+                    slug={cat.slug}
+                    iconKey={cat.iconKey}
                     onClick={() => setOpenCategoryId(cat.id)}
-                    className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card p-3 text-center transition-colors focus-visible:ring-2 focus-visible:ring-primary"
-                  >
-                    <div
-                      // Inline styling because the palette is arbitrary hex and
-                      // can't be enumerated as Tailwind classes. `+ "18"` is a
-                      // 9% alpha overlay, legible on both light and dark cards.
-                      className="flex h-12 w-12 items-center justify-center rounded-xl"
-                      style={{ backgroundColor: tint + "18" }}
-                    >
-                      <Icon className="h-5 w-5" style={{ color: tint }} />
-                    </div>
-                    <span className="text-xs font-medium leading-tight text-foreground">
-                      {cat.name}
-                    </span>
-                    {count > 0 && (
-                      <span className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
-                        {count}
-                      </span>
-                    )}
-                  </button>
+                    badge={
+                      count > 0 ? (
+                        <span className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
+                          {count}
+                        </span>
+                      ) : undefined
+                    }
+                  />
                 );
               })}
             </div>
@@ -449,104 +596,41 @@ export function ServicesPicker({
               )}
 
               {openCategory && !trimmedQuery && (
-                <h3 className="mt-3 text-sm font-semibold text-foreground">{openCategory.name}</h3>
+                // Title step, the same as its group headers: a sub-heading is
+                // never bigger than its parent.
+                <h3 className="mt-3 text-base font-semibold text-foreground">
+                  {openCategory.name}
+                </h3>
               )}
 
-              <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
-                {visibleServices.map((service) => {
-                  const isOn = subscribed.has(service.id);
-                  const isPending = pendingId === service.id;
-                  const subtitle = cardSubtitle(service.id, service.price, isOn);
-                  return (
-                    <li
-                      key={service.id}
-                      ref={(el) => {
-                        if (el) serviceRows.current.set(service.id, el);
-                        else serviceRows.current.delete(service.id);
-                      }}
-                    >
-                      <button
-                        type="button"
-                        disabled={locked || isPending}
-                        aria-pressed={isOn}
-                        onClick={() => handleToggle(service.id, !isOn)}
-                        className="flex w-full items-center gap-3 p-4 text-left transition-colors disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                      >
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                            isOn
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border bg-card"
-                          }`}
-                        >
-                          {isPending ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            isOn && <Check className="h-3.5 w-3.5" />
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">
-                            {service.name}
-                          </span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[trimmedQuery ? service.categoryName : null, subtitle]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                      </button>
+              {/* Services attached to the tile itself (no header), or the
+                  search results, or the empty row. */}
+              {(!groups || groups.direct.length > 0 || groups.subs.length === 0) && (
+                <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                  {(groups ? groups.direct : visibleServices).map(renderRow)}
 
-                      {isOn && !locked && unverifiedNote && (
-                        <p className="flex items-start gap-2 border-t border-border bg-muted px-4 py-2.5 text-xs text-muted-foreground">
-                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                          {unverifiedNote}
-                        </p>
-                      )}
-
-                      {/* Locked (KYC not verified) shows no rows, in search
-                          results too: the same card renders both. */}
-                      {isOn && !locked && (
-                        <Collapsible
-                          open={pricesOpen.has(service.id)}
-                          onOpenChange={(open) => setOpen(service.id, open)}
-                        >
-                          <CollapsibleTrigger asChild>
-                            <button
-                              type="button"
-                              className="group flex w-full items-center justify-between border-t border-border px-4 py-2.5 text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-                            >
-                              {t("services.pricing.toggle")}
-                              <ChevronDown
-                                className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180"
-                                aria-hidden
-                              />
-                            </button>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <PricingRows
-                              group={pricingByService.get(service.id)}
-                              // Until the subscribe settles and the refetch
-                              // brings the new service in.
-                              loading={isPending || pricing.isPending || pricing.isFetching}
-                              failed={pricing.isError}
-                              onRetry={() => pricing.refetch()}
-                            />
-                          </CollapsibleContent>
-                        </Collapsible>
-                      )}
+                  {visibleServices.length === 0 && (
+                    <li className="p-4 text-sm text-muted-foreground">
+                      {trimmedQuery
+                        ? t("services.noMatch", { query: query.trim() })
+                        : t("services.noActive")}
                     </li>
-                  );
-                })}
+                  )}
+                </ul>
+              )}
 
-                {visibleServices.length === 0 && (
-                  <li className="p-4 text-sm text-muted-foreground">
-                    {trimmedQuery
-                      ? t("services.noMatch", { query: query.trim() })
-                      : t("services.noActive")}
-                  </li>
-                )}
-              </ul>
+              {/* Then one group per sub-category, headed by its name. */}
+              {groups?.subs.map(({ category, services: rows }, i) => (
+                <div
+                  key={category.id}
+                  className={i === 0 && groups.direct.length === 0 ? "mt-3" : "mt-6"}
+                >
+                  <h4 className="text-base font-semibold text-foreground">{category.name}</h4>
+                  <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                    {rows.map(renderRow)}
+                  </ul>
+                </div>
+              ))}
             </>
           )}
         </>

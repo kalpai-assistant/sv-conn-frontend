@@ -159,6 +159,31 @@ describe("tap → collapse", () => {
   });
 });
 
+describe("controlled open (SVC-551)", () => {
+  it("follows the open prop and reports taps through onOpenChange", async () => {
+    // FAILURE CAUGHT: the component ignores `open` and keeps its own state, so
+    // the cart's "View bill" can't open the bill; or Hide flips the panel
+    // itself while controlled, so the parent's state and the screen disagree.
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <PricingBreakdown subtotal={1000} discount={0} open onOpenChange={onOpenChange} />,
+    );
+    expect(screen.getByTestId("pricing-breakdown-panel")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /hide breakdown/i }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    // The parent decides: still open until it passes open={false}.
+    expect(screen.getByTestId("pricing-breakdown-panel")).toBeInTheDocument();
+
+    rerender(
+      <PricingBreakdown subtotal={1000} discount={0} open={false} onOpenChange={onOpenChange} />,
+    );
+    expect(screen.getByTestId("pricing-breakdown-chip")).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("pricing-breakdown-chip"));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  });
+});
+
 describe("prefers-reduced-motion", () => {
   it("reads the hook — the stagger payload is routed through its return value", async () => {
     useReducedMotionMock.mockReturnValue(true);

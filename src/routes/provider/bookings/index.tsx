@@ -161,10 +161,21 @@ function ProviderBookingsPage() {
                     pays ₹349 after commission — which is the app telling a
                     provider the wrong number about their own money. Both tabs
                     show payout for the same reason: split across the two, the
-                    figure would appear to drop the moment a job finished. */}
-                <span className="tabular-nums text-xs font-medium text-foreground">
-                  {t("bookings.youEarn", { amount: formatRupees(job.providerPayout, lang) })}
-                </span>
+                    figure would appear to drop the moment a job finished.
+
+                    SVC-539: but only for a job that pays. A cancelled or expired
+                    job earned nothing from this figure (a paid online cancel
+                    credits a flat ₹49 to the wallet, shown in Earnings, not
+                    here), so it shows no amount; its pill already says why.
+                    A completed job has been paid for: past tense. */}
+                {job.status !== "CANCELLED" && job.status !== "EXPIRED" && (
+                  <span className="tabular-nums text-xs font-medium text-foreground">
+                    {/* Two literal keys, not a computed one, so keys-used.test checks both. */}
+                    {job.status === "COMPLETED"
+                      ? t("bookings.youEarned", { amount: formatRupees(job.providerPayout, lang) })
+                      : t("bookings.youEarn", { amount: formatRupees(job.providerPayout, lang) })}
+                  </span>
+                )}
                 {tab === "past" && (
                   <span className="text-xs text-muted-foreground">{endedAt(job, lang)}</span>
                 )}

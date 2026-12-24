@@ -3,7 +3,7 @@
  *
  * Moving Profile out of the bottom bar and into a header avatar was meant to
  * be a *relocation*. Built naively it is a regression instead: the avatar first
- * landed only on each role's Home, so from Bookings, Cart, Activity, Jobs or
+ * landed only on each role's Home, so from Bookings, Cart, Jobs or
  * Earnings there was no way to Profile at all — you had to return to Home
  * first. The tab it replaced was reachable from everywhere.
  *
@@ -21,7 +21,7 @@ const TAB_SCREENS: Array<{ file: string; to: string }> = [
   { file: "@/components/home/LocationBar?raw", to: "/profile" },
   { file: "@/routes/bookings?raw", to: "/profile" },
   { file: "@/routes/cart?raw", to: "/profile" },
-  { file: "@/routes/activity?raw", to: "/profile" },
+  // No Activity: the tab is gone and /activity only redirects (SVC-528).
   // Provider. Home's avatar comes via ProviderHomeHero (SVC-491 —
   // formerly ProviderHeader, replaced by the hero that owns greeting +
   // stats + avatar).

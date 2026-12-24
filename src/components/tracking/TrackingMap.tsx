@@ -34,9 +34,10 @@ interface TrackingMapProps {
 // and stays on-brand with the app palette. The blue is the theme token,
 // written as `var()` (SVC-524): the browser resolves it on the real DOM,
 // and re-resolves it when the OS theme flips. The halo stays white in
-// both themes on purpose: the OSM tiles have no dark filter, so the pin
-// always sits on a light map, and the white is what separates it from
-// the tiles. A token here would turn it into a dark blot in dark mode.
+// both themes on purpose: it separates the pin from the light tiles, and
+// from the darkened ones in dark mode (SVC-552 filters the tile pane only,
+// so the pin keeps its colours). A token here would turn it into a dark
+// blot on the dark map.
 const CUSTOMER_ICON = divIcon({
   className: "sc-marker-customer",
   html: `<div style="

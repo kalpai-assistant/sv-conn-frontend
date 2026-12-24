@@ -1,13 +1,7 @@
 {
   "hero": {
-    "sectionLabel": "Your earnings",
     "greeting": "Welcome back",
-    "fallbackName": "Provider",
-    "lifetimeLabel": "Earned so far",
-    "jobsLabel": "Jobs completed",
-    "statError": "—",
-    "streakWithJobs": "{{count}} jobs done — nice run.",
-    "firstJobComing": "Your first job is on its way."
+    "fallbackName": "Provider"
   },
   "home": {
     "title": "Provider Home",
@@ -19,11 +13,10 @@
     "pushTitle": "You won't be alerted about new jobs",
     "pushSafari": "Open EazyServ in Safari to fix this.",
     "pushInstall": "Add EazyServ to your Home Screen to get job requests as notifications.",
-    "eligibleTitle": "You're set up to receive jobs",
     "ineligibleTitle": "You won't receive job requests yet",
-    "eligibleDetail": "New requests matching your services will appear here.",
-    "accountHealthOk": "Account health ✓",
-    "ineligibleDetail": "All three of these are needed before we can send you a job."
+    "ineligibleDetail": "All three of these are needed before we can send you a job.",
+    "needsAttention_one": "{{count}} thing needs attention",
+    "needsAttention_other": "{{count}} things need attention"
   },
   "checklist": {
     "kycLabel": "Identity verified",
@@ -64,6 +57,7 @@
     "emptyPastTitle": "No past jobs yet",
     "emptyPastSubtitle": "Jobs you finish will be listed here.",
     "youEarn": "You earn {{amount}}",
+    "youEarned": "You earned {{amount}}",
     "showingRecent": "Showing your {{count}} most recent jobs of {{total}}."
   },
   "jobDetail": {
@@ -469,6 +463,7 @@
     "allCategories": "All categories",
     "yourPriceFrom": "Your price from {{amount}}",
     "setPrices": "Set your prices",
+    "categoryPath": "{{sub}} · {{top}}",
     "platformFrom": "Platform price from {{amount}}",
     "pricing": {
       "toggle": "Prices",
