@@ -150,6 +150,13 @@ describe("ServiceCard picture (SVC-544)", () => {
       "z-10",
       "min-h-3",
     );
+    // F1 (device crop 08): ADD's own fill is bg-primary/5, 5 % alpha, so the
+    // 12 px it overlaps the picture showed the picture through. The wrapper
+    // carries an opaque bg-card base, with ADD's own rounded-lg corners.
+    expect(container.querySelector('[data-card-column="right"]')!.lastElementChild).toHaveClass(
+      "bg-card",
+      "rounded-lg",
+    );
   });
 
   // FAILURE CAUGHT (spec Do 4, Vipul's look): the category subtitle staying

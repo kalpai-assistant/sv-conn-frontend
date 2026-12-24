@@ -99,7 +99,11 @@ export function ServiceCard({ service }: { service: Service }) {
           {/* -mb-3 pulls ADD 12 px up over the picture's bottom edge;
               relative z-10 paints it on top. min-h-3 gives the 12 px back
               when ADD renders nothing (unbookable, unpriced), so the
-              picture doesn't hang over the status row below. */}
+              picture doesn't hang over the status row below. bg-card
+              rounded-lg is an opaque base for ADD: its own fill is
+              bg-primary/5 (5 % alpha), which let the picture show through
+              the overlap. The base sits here, not in QuickAddButton, so its
+              other callers keep their look. */}
           <motion.div layoutId={layoutId} className="-mb-3 h-20 w-20 overflow-hidden rounded-lg">
             <MediaThumb
               cover={service.cover}
@@ -107,7 +111,7 @@ export function ServiceCard({ service }: { service: Service }) {
               className="h-full w-full"
             />
           </motion.div>
-          <div className="relative z-10 min-h-3">
+          <div className="relative z-10 min-h-3 rounded-lg bg-card">
             <QuickAddButton service={service} />
           </div>
         </div>

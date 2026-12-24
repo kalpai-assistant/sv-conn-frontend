@@ -79,8 +79,11 @@ export function ServiceCardCompact({ service }: { service: Service }) {
         />
         {/* Quick-add pill anchored to the top-right of the image area, the
             same slot Blinkit and Zomato use for their inline ADD. Compact
-            variant so it does not crowd the ~90px tile. */}
-        <div className="absolute right-2 top-2">
+            variant so it does not crowd the ~90px tile. bg-card rounded-lg
+            is an opaque base: the button's own fill is bg-primary/5, so over
+            a photo the "+" sank into the picture. Here, not in
+            QuickAddButton, so its other callers keep their look. */}
+        <div className="absolute right-2 top-2 rounded-lg bg-card">
           <QuickAddButton service={service} compact />
         </div>
       </motion.div>

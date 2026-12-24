@@ -121,4 +121,16 @@ describe("ServiceCardCompact cover (SVC-544)", () => {
     expect(screen.queryByText("Plumber")).toBeNull();
     expect(screen.queryByText("1 hr")).toBeNull();
   });
+
+  // FAILURE CAUGHT (F2, device shots 07 / 12): the "+" wrapper losing its
+  // opaque base. QuickAddButton's fill is bg-primary/5, 5 % alpha, so without
+  // a bg-card under it a photo shows through and the blue "+" sinks into it.
+  // jsdom doesn't paint: this locks the structure the phone pass checked.
+  it("puts an opaque card-coloured base under the quick-add over the cover", () => {
+    const { container } = render(<ServiceCardCompact service={SERVICE} />);
+    const frame = container.querySelector(THUMB)!.parentElement!;
+    const slot = frame.querySelector(":scope > .absolute.right-2.top-2");
+    expect(slot).not.toBeNull();
+    expect(slot).toHaveClass("bg-card", "rounded-lg");
+  });
 });
