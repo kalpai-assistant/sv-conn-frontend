@@ -43,6 +43,7 @@ import { useAvailableServices, useTileState } from "@/hooks/useTileState";
 import { defaultVariantId } from "@/lib/tile-price-state";
 import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { useCategories, useServices, useServiceDetail } from "@/hooks/useApi";
+import { useServiceReviews } from "@/hooks/useServiceReviews";
 import type { UI_RelatedServiceEntry } from "@/hooks/useApi";
 import { useCart } from "@/lib/cart-context";
 import { useProSelection } from "@/lib/pro-selection-context";
@@ -63,13 +64,6 @@ import { ServiceDescription } from "@/components/service/ServiceDescription";
 import { SectionChips } from "@/components/service/SectionChips";
 import { sectionChips, type SectionFlags, type SectionKey } from "@/lib/section-chips";
 
-/**
- * SVC-533: whether the Reviews section renders. Always true while it is the
- * SVC-392 placeholder; SVC-548 (E4-7) switches it to the service's real
- * snippets here, and the Reviews chip follows.
- */
-const hasReviews = true;
-
 interface ServiceSheetProps {
   serviceId: string;
   onClose: () => void;
@@ -82,6 +76,10 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   const { data: services, isLoading, isError, refetch } = useServices();
   const { data: categories } = useCategories();
   const { data: detail } = useServiceDetail(serviceId);
+  // SVC-548: the Reviews section renders only with a real snippet, and its
+  // chip reads the same answer (the same hook as the section itself).
+  const reviews = useServiceReviews(serviceId);
+  const hasReviews = !!reviews.snippet;
   const related = detail?.related;
   const service = services?.find((s) => s.id === serviceId);
   const cart = useCart();
@@ -330,9 +328,9 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                 />
               </SectionAnchor>
 
-              {/* Placeholder content until SVC-548 (E4-7); only moved here. */}
+              {/* SVC-548: the real snippet, or no section and no chip. */}
               <SectionAnchor id="reviews" when={sections.reviews} refs={sectionRefs}>
-                <ReviewSnippetsSection />
+                <ReviewSnippetsSection serviceId={serviceId} />
               </SectionAnchor>
 
               {/* SVC-387: trust strip supersedes the former KYC/OTP card

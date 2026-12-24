@@ -1,77 +1,60 @@
 /**
- * Recent review snippets — social proof pinned near the Book CTA (SVC-392).
+ * The service sheet's Reviews section (SVC-392, real data since SVC-548).
  *
- * ## Placeholder-first for now
+ * One real review, or nothing at all:
  *
- * The ticket deliberately leaves reviews out of the v1 backend contract
- * ("user-generated photos / reviews with photos — SVC-209 territory"), so
- * the real review feed isn't wired yet. This component renders a small
- * hand-picked set of placeholder snippets that read as "typical review for
- * a home-services app" rather than being tied to any one real customer.
- *
- * When reviews land on the backend (SVC-209 or whatever supersedes it),
- * swap the placeholder array for the API-fed one and drop the "·
- * illustrative" note at the top. The surrounding JSX doesn't change.
+ * - The snippet is the service's `latest_review_snippet` from the cached
+ *   `GET /services` list; the "★ 4.8 · 1.2k reviews" summary is the cached
+ *   detail's rating (`useServiceReviews`). No new request.
+ * - No snippet → no heading, no empty state. The sheet's Reviews chip reads
+ *   the same hook, so it goes with the section.
+ * - The backend's 10-review gate is the only threshold.
+ * - The summary is omitted while the detail loads and when it has no rating.
+ *   It sits in the heading row, so it appears without moving the card.
+ * - The card has no star row: a snippet carries no per-review rating.
  */
 import { Star } from "lucide-react";
+import { Section } from "@/components/Section";
+import { useServiceReviews } from "@/hooks/useServiceReviews";
+import { useT } from "@/i18n/LanguageProvider";
+import { formatDaysAgo } from "@/lib/date";
+import { formatCompactCount } from "@/lib/format-count";
+import { reviewerName } from "@/lib/review-snippet";
 
-type ReviewSnippet = {
-  rating: number;
-  reviewer: string;
-  date: string;
-  comment: string;
-};
+export function ReviewSnippetsSection({ serviceId }: { serviceId: string }) {
+  const { t } = useT();
+  const { snippet, rating } = useServiceReviews(serviceId);
+  if (!snippet) return null;
 
-const PLACEHOLDER_REVIEWS: ReviewSnippet[] = [
-  {
-    rating: 5,
-    reviewer: "Priya",
-    date: "last week",
-    comment: "The pro was on time, polite, and finished the whole flat in under 3 hours. Spotless.",
-  },
-  {
-    rating: 5,
-    reviewer: "Rohan",
-    date: "2 weeks ago",
-    comment:
-      "Booked at 10pm for the next morning. Confirmed in minutes and the service was exactly as described.",
-  },
-  {
-    rating: 4,
-    reviewer: "Anita",
-    date: "3 weeks ago",
-    comment:
-      "Good work overall. Had to ask for the kitchen top-cabinet to be redone — they came back.",
-  },
-];
-
-export function ReviewSnippetsSection() {
   return (
-    <section aria-labelledby="reviews-heading" className="px-4 pt-5">
-      <div className="mb-3 flex items-end justify-between">
-        <h4 id="reviews-heading" className="text-sm font-semibold text-foreground">
-          Recent reviews
-        </h4>
-        <span className="text-xs font-medium text-muted-foreground">Illustrative</span>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {PLACEHOLDER_REVIEWS.map((r, i) => (
-          <li key={i} className="rounded-xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-1 text-xs font-semibold text-primary">
-                <Star aria-hidden="true" className="size-3.5 fill-current" />
-                {r.rating}.0
-              </div>
-              <div className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{r.reviewer}</span>
-                <span aria-hidden="true"> · </span>
-                <span>{r.date}</span>
-              </div>
-            </div>
-            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-foreground">{r.comment}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="px-4 pt-5">
+      <Section
+        title={t("serviceSheet.sections.reviews")}
+        action={
+          rating ? (
+            <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+              <Star aria-hidden="true" className="size-3.5 fill-current text-primary" />
+              <span>
+                {t("serviceSheet.reviews.summary", {
+                  average: rating.average.toFixed(1),
+                  count: formatCompactCount(rating.count),
+                })}
+              </span>
+            </p>
+          ) : null
+        }
+      >
+        <article className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {reviewerName(snippet) ?? t("serviceSheet.reviews.anonymous")}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span>{formatDaysAgo(snippet.createdAt)}</span>
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground">{snippet.text}</p>
+        </article>
+      </Section>
+    </div>
   );
 }

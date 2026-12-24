@@ -333,6 +333,10 @@
       "label": "फोटो आणि व्हिडिओ",
       "slide": "{{count}} पैकी {{index}}",
       "play": "व्हिडिओ चालू करा"
+    },
+    "reviews": {
+      "summary": "{{average}} · {{count}} रिव्ह्यू",
+      "anonymous": "ग्राहक"
     }
   }
 }

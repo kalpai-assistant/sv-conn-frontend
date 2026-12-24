@@ -333,6 +333,10 @@
       "label": "Photos and videos",
       "slide": "{{index}} of {{count}}",
       "play": "Play video"
+    },
+    "reviews": {
+      "summary": "{{average}} · {{count}} reviews",
+      "anonymous": "Customer"
     }
   }
 }

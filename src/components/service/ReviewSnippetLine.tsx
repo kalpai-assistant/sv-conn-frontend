@@ -14,12 +14,14 @@
  */
 import type { ReviewSnippet } from "@/lib/mock-data";
 import { formatDaysAgo } from "@/lib/date";
+import { reviewerName } from "@/lib/review-snippet";
 
 export function ReviewSnippetLine({ snippet }: { snippet: ReviewSnippet | null | undefined }) {
   if (!snippet) return null;
 
   // A deleted reviewer keeps their review but loses their name (SVC-367).
-  const name = snippet.reviewerFirstName || "Customer";
+  // The rule is shared with the service sheet's Reviews section (SVC-548).
+  const name = reviewerName(snippet) ?? "Customer";
 
   return (
     <div className="text-xs italic leading-snug text-muted-foreground">
