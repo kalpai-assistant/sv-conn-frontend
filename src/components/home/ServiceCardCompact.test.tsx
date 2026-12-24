@@ -66,7 +66,11 @@ describe("ServiceCardCompact placeholder icon", () => {
   it("uses the category's icon_key for a slug the curated map doesn't cover", () => {
     const { container } = render(
       <ServiceCardCompact
-        service={{ ...SERVICE, categorySlug: "water-tank-cleaning", categoryIconKey: "shower-head" }}
+        service={{
+          ...SERVICE,
+          categorySlug: "water-tank-cleaning",
+          categoryIconKey: "shower-head",
+        }}
       />,
     );
     expect(iconClass(container)).toContain("lucide-shower-head");
@@ -98,7 +102,10 @@ describe("ServiceCardCompact cover (SVC-544)", () => {
   it("shows the cover photo in the square, with its alt_text", () => {
     const { container } = render(
       <ServiceCardCompact
-        service={{ ...SERVICE, cover: { src: "https://cdn.test/sp.webp", alt: "A basin", art: false } }}
+        service={{
+          ...SERVICE,
+          cover: { src: "https://cdn.test/sp.webp", alt: "A basin", art: false },
+        }}
       />,
     );
     const img = container.querySelector(`${THUMB} img`)!;

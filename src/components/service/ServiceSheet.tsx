@@ -367,16 +367,8 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
                   ticket calls out "Hooks / Upsells / Related" as internal
                   terminology that must not bleed into UI. Empty sections
                   render nothing (no placeholder), per the ticket. */}
-              <RelatedRail
-                title="You might also like"
-                services={hookServices}
-                categories={categories}
-              />
-              <RelatedRail
-                title="Add these too"
-                services={upsellServices}
-                categories={categories}
-              />
+              <RelatedRail title="You might also like" services={hookServices} />
+              <RelatedRail title="Add these too" services={upsellServices} />
               <RelatedList title="More like this" services={relatedServices} />
             </div>
 
@@ -481,15 +473,7 @@ function resolveRelated(
  * fourth related surface lands, and so the "empty section renders nothing"
  * invariant is co-located with the section that would otherwise render it.
  */
-function RelatedRail({
-  title,
-  services,
-  categories,
-}: {
-  title: string;
-  services: Service[];
-  categories: ReturnType<typeof useCategories>["data"];
-}) {
+function RelatedRail({ title, services }: { title: string; services: Service[] }) {
   // SVC-508: only what's available at the customer's address.
   const { services: shown } = useAvailableServices(services);
   if (shown.length === 0) return null;
@@ -497,18 +481,11 @@ function RelatedRail({
     <section className="pt-5">
       <h4 className="px-4 pb-3 text-base font-semibold text-foreground">{title}</h4>
       <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pl-4 scrollbar-none">
-        {shown.map((s) => {
-          const cat = categories?.find((c) => c.id === s.categoryId);
-          return (
-            <ServiceCardCompact
-              key={s.id}
-              service={s}
-              categorySlug={cat?.slug}
-              categorySortOrder={cat?.sortOrder}
-              categoryIconKey={cat?.iconKey}
-            />
-          );
-        })}
+        {/* SVC-544: each card reads its cover and placeholder icon off the
+            cached Service that resolveRelated passed through. */}
+        {shown.map((s) => (
+          <ServiceCardCompact key={s.id} service={s} />
+        ))}
         {/* Trailing gutter so the last card's edge shadow isn't clipped and
             the swipe-past feels intentional — same trick as BookAgainRow. */}
         <div className="w-4 shrink-0" aria-hidden />

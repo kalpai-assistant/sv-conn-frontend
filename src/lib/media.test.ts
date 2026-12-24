@@ -30,12 +30,15 @@ const video = (id: string): Media => ({
   height: 720,
 });
 
-const cat = (
-  id: string,
-  slug: string,
-  parentId: string | null,
-  media?: Media[],
-): Category => ({ id, name: slug, slug, sortOrder: 0, parentId, iconKey: null, media });
+const cat = (id: string, slug: string, parentId: string | null, media?: Media[]): Category => ({
+  id,
+  name: slug,
+  slug,
+  sortOrder: 0,
+  parentId,
+  iconKey: null,
+  media,
+});
 
 // "cleaning-pest-control" has bundled L1 art, "cleaning" bundled L2 art;
 // the zz- slugs have none.
@@ -46,8 +49,13 @@ describe("coverImage ladder", () => {
   // FAILURE CAUGHT: bundled art hiding a photo the admin uploaded for the
   // service itself (the ladder walked in the wrong order).
   it("the service's own photo beats every category picture", () => {
-    const cats = [cat("l1", "cleaning-pest-control", null, [photo("l1p")]), cat("l2", "cleaning", "l1", [photo("l2p")])];
-    expect(coverImage({ categoryId: "l2", media: [photo("sp", "Fan on a ceiling")] }, cats)).toEqual({
+    const cats = [
+      cat("l1", "cleaning-pest-control", null, [photo("l1p")]),
+      cat("l2", "cleaning", "l1", [photo("l2p")]),
+    ];
+    expect(
+      coverImage({ categoryId: "l2", media: [photo("sp", "Fan on a ceiling")] }, cats),
+    ).toEqual({
       src: "https://cdn.test/sp.webp",
       alt: "Fan on a ceiling",
       art: false,
@@ -69,17 +77,26 @@ describe("coverImage ladder", () => {
   it.each([
     {
       rung: "sub-category photo",
-      cats: [cat("l1", "cleaning-pest-control", null, [photo("l1p")]), cat("l2", "cleaning", "l1", [photo("l2p")])],
+      cats: [
+        cat("l1", "cleaning-pest-control", null, [photo("l1p")]),
+        cat("l2", "cleaning", "l1", [photo("l2p")]),
+      ],
       want: { src: "https://cdn.test/l2p.webp", alt: null, art: false },
     },
     {
       rung: "sub-category art",
-      cats: [cat("l1", "cleaning-pest-control", null, [photo("l1p")]), cat("l2", "cleaning", "l1", [])],
+      cats: [
+        cat("l1", "cleaning-pest-control", null, [photo("l1p")]),
+        cat("l2", "cleaning", "l1", []),
+      ],
       want: { src: L2_ART, alt: null, art: true },
     },
     {
       rung: "L1 photo",
-      cats: [cat("l1", "cleaning-pest-control", null, [photo("l1p")]), cat("l2", "zz-l2", "l1", [])],
+      cats: [
+        cat("l1", "cleaning-pest-control", null, [photo("l1p")]),
+        cat("l2", "zz-l2", "l1", []),
+      ],
       want: { src: "https://cdn.test/l1p.webp", alt: null, art: false },
     },
     {
@@ -95,9 +112,13 @@ describe("coverImage ladder", () => {
   // if its category were a sub-category (sub-category art for an L1 slug).
   it("a service directly under an L1 goes L1 photo, then L1 art", () => {
     expect(
-      coverImage({ categoryId: "l1", media: [] }, [cat("l1", "cleaning-pest-control", null, [photo("l1p")])])?.src,
+      coverImage({ categoryId: "l1", media: [] }, [
+        cat("l1", "cleaning-pest-control", null, [photo("l1p")]),
+      ])?.src,
     ).toBe("https://cdn.test/l1p.webp");
-    expect(coverImage({ categoryId: "l1", media: [] }, [cat("l1", "cleaning-pest-control", null)])).toEqual({
+    expect(
+      coverImage({ categoryId: "l1", media: [] }, [cat("l1", "cleaning-pest-control", null)]),
+    ).toEqual({
       src: L1_ART,
       alt: null,
       art: true,
@@ -107,7 +128,12 @@ describe("coverImage ladder", () => {
   // FAILURE CAUGHT: nothing to show crashing, or returning an empty src
   // (a broken <img>), instead of undefined so the card draws the placeholder.
   it("no picture anywhere, or an unknown category, is undefined", () => {
-    expect(coverImage({ categoryId: "l2", media: [] }, [cat("l1", "zz-l1", null), cat("l2", "zz-l2", "l1")])).toBeUndefined();
+    expect(
+      coverImage({ categoryId: "l2", media: [] }, [
+        cat("l1", "zz-l1", null),
+        cat("l2", "zz-l2", "l1"),
+      ]),
+    ).toBeUndefined();
     expect(coverImage({ categoryId: "gone", media: [] }, [])).toBeUndefined();
   });
 
@@ -123,13 +149,23 @@ describe("categoryCover", () => {
   // FAILURE CAUGHT: an uploaded category photo ignored in favour of the art,
   // or a sub-category tile losing its art because only the L1 map is read.
   it("goes photo, then L1 art, then sub-category art, then nothing", () => {
-    expect(categoryCover(cat("l1", "cleaning-pest-control", null, [video("v"), photo("l1p")]))).toEqual({
+    expect(
+      categoryCover(cat("l1", "cleaning-pest-control", null, [video("v"), photo("l1p")])),
+    ).toEqual({
       src: "https://cdn.test/l1p.webp",
       alt: null,
       art: false,
     });
-    expect(categoryCover(cat("l1", "cleaning-pest-control", null, []))).toEqual({ src: L1_ART, alt: null, art: true });
-    expect(categoryCover(cat("l2", "cleaning", "l1"))).toEqual({ src: L2_ART, alt: null, art: true });
+    expect(categoryCover(cat("l1", "cleaning-pest-control", null, []))).toEqual({
+      src: L1_ART,
+      alt: null,
+      art: true,
+    });
+    expect(categoryCover(cat("l2", "cleaning", "l1"))).toEqual({
+      src: L2_ART,
+      alt: null,
+      art: true,
+    });
     expect(categoryCover(cat("l2", "zz-l2", "l1"))).toBeUndefined();
   });
 });
@@ -140,7 +176,9 @@ describe("serviceIcon", () => {
   it("always returns an icon: the service's, the category's, then the fallback", () => {
     expect(serviceIcon({ iconKey: "drill", categorySlug: "plumber" }).displayName).toBe("Drill");
     expect(serviceIcon({ iconKey: null, categorySlug: "plumber" }).displayName).toBe("Wrench");
-    expect(serviceIcon({ iconKey: null, categorySlug: "zz-l2", categoryIconKey: "fan" }).displayName).toBe("Fan");
+    expect(
+      serviceIcon({ iconKey: null, categorySlug: "zz-l2", categoryIconKey: "fan" }).displayName,
+    ).toBe("Fan");
     expect(serviceIcon({})).toBeDefined();
   });
 });

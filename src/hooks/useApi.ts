@@ -10,6 +10,7 @@ import {
 import { ApiError, apiFetch } from "@/lib/api";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { formatDuration } from "@/lib/duration";
+import { coverImage, type CoverCategory } from "@/lib/media";
 import type { components } from "@/types/api";
 
 // UI-shape types (from mock-data) used to keep the existing components typed
@@ -20,6 +21,7 @@ import type {
   Service as UI_Service,
   Booking as UI_Booking,
   Address as UI_Address,
+  Media as UI_Media,
 } from "@/lib/mock-data";
 
 // Alias so call sites stay terse: `Schema<"BookingResponse">` beats
@@ -34,6 +36,7 @@ type Schema<K extends keyof components["schemas"]> = components["schemas"][K];
 
 export type API_CategoryResponse = Schema<"CategoryResponse">;
 export type API_ServiceResponse = Schema<"ServiceResponse">;
+export type API_CatalogMedia = Schema<"CatalogMediaPublic">;
 export type API_BookingResponse = Schema<"BookingResponse">;
 
 /**
@@ -110,7 +113,23 @@ function mergeDependentQuery<TQuery extends UseQueryResult<unknown>>(
 // derivation needs. SVC-430: plus the admin-picked icon_key, which
 // categoryIcon uses only for slugs its curated map doesn't cover.
 // Exported for its unit test; components go through `useCategories`.
-export const mapCategory = (cat: API_CategoryResponse): UI_Category => ({
+// SVC-544: `media` is required in the generated type, but a backend without
+// SVC-542 (beta and production today) leaves it out, so the adapters take it
+// as optional and an absent field reads as [].
+type WithOptionalMedia<T> = Omit<T, "media"> & { media?: API_CatalogMedia[] };
+
+export const mapMedia = (media: readonly API_CatalogMedia[] | undefined): UI_Media[] =>
+  (media ?? []).map((m) => ({
+    id: m.id,
+    kind: m.kind,
+    url: m.url,
+    posterUrl: m.poster_url ?? null,
+    altText: m.alt_text ?? null,
+    width: m.width ?? null,
+    height: m.height ?? null,
+  }));
+
+export const mapCategory = (cat: WithOptionalMedia<API_CategoryResponse>): UI_Category => ({
   id: cat.id,
   name: cat.name,
   slug: cat.slug,
@@ -119,17 +138,20 @@ export const mapCategory = (cat: API_CategoryResponse): UI_Category => ({
   // sub-categories (rendered inside a category page).
   parentId: cat.parent_id,
   iconKey: cat.icon_key ?? null,
+  media: mapMedia(cat.media),
 });
 
-// `cats` is structural on purpose — this only needs id + name to resolve a
-// display label, and typing it that way lets the mapped UI categories be
-// passed straight in. See `useServices`.
+// `cats` is structural on purpose — it needs id + name to resolve a display
+// label, and typing it that way lets the mapped UI categories be passed
+// straight in. See `useServices`. SVC-544: with slug / parentId / media too
+// (the mapped categories have them), it also resolves the card's cover and
+// placeholder icon here, once, from the already-cached categories.
 //
 // Widened API shape: `banner_image_url` and `banner_video_url` (SVC-293) may
 // not be in the generated OpenAPI types yet — the spec regenerates per-deploy
 // on the backend side and the frontend snapshot lags by one PR. Same for
 // `latest_review_snippet` (SVC-388).
-type API_ServiceWithBanner = API_ServiceResponse & {
+type API_ServiceWithBanner = WithOptionalMedia<API_ServiceResponse> & {
   banner_image_url?: string | null;
   banner_video_url?: string | null;
   latest_review_snippet?: {
@@ -142,9 +164,10 @@ type API_ServiceWithBanner = API_ServiceResponse & {
 // Exported for its unit test; components go through `useServices`.
 export const mapService = (
   srv: API_ServiceWithBanner,
-  cats: readonly { id: string; name: string }[],
+  cats: readonly (CoverCategory & { name: string; iconKey?: string | null })[],
 ): UI_Service => {
   const cat = cats.find((c) => c.id === srv.category_id);
+  const media = mapMedia(srv.media);
 
   // Inactive variants stay in the payload — the catalogue keeps them so
   // historical bookings still resolve a label — but they must never be
@@ -186,6 +209,14 @@ export const mapService = (
     bannerVideoUrl: srv.banner_video_url ?? null,
     // SVC-430: the admin-picked icon; ServiceCardCompact prefers it.
     iconKey: srv.icon_key ?? null,
+    // SVC-544: the list route carries the cover only. `cover` is resolved
+    // against the categories as they were when the services were fetched:
+    // `useServices` maps inside its queryFn, so a category photo uploaded
+    // later shows once the services refetch, not on a categories refetch.
+    media,
+    cover: coverImage({ categoryId: srv.category_id, media }, cats),
+    categorySlug: cat?.slug,
+    categoryIconKey: cat?.iconKey ?? null,
     // SVC-388: a backend without the field yet reads the same as "no snippet".
     reviewSnippet: srv.latest_review_snippet
       ? {

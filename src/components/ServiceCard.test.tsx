@@ -134,7 +134,9 @@ describe("ServiceCard picture (SVC-544)", () => {
   it("shows the cover in an 80 px rounded-lg box", () => {
     h.rows = [];
     const { container } = render(
-      <ServiceCard service={{ ...SERVICE, cover: { src: "https://cdn.test/sp.webp", alt: null, art: false } }} />,
+      <ServiceCard
+        service={{ ...SERVICE, cover: { src: "https://cdn.test/sp.webp", alt: null, art: false } }}
+      />,
     );
     const img = container.querySelector("[data-media-thumb] img")!;
     expect(img).toHaveAttribute("src", "https://cdn.test/sp.webp");

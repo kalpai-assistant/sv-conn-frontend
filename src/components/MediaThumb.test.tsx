@@ -46,7 +46,10 @@ describe("MediaThumb", () => {
     const { container, rerender } = render(<MediaThumb cover={PHOTO} icon={Wrench} />);
     fireEvent.error(thumb(container).querySelector("img")!);
     rerender(<MediaThumb cover={{ ...PHOTO, src: "https://cdn.test/new.webp" }} icon={Wrench} />);
-    expect(thumb(container).querySelector("img")).toHaveAttribute("src", "https://cdn.test/new.webp");
+    expect(thumb(container).querySelector("img")).toHaveAttribute(
+      "src",
+      "https://cdn.test/new.webp",
+    );
   });
 
   // FAILURE CAUGHT: an uploaded photo without its alt_text (lost

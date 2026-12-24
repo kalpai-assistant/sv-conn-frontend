@@ -27,7 +27,14 @@ const L1 = {
   parent_id: null,
 } as unknown as ApiCategory;
 
-const L2 = { ...L1, id: "l2", name: "Plumber", slug: "plumber", parent_id: "l1", icon_key: "wrench" } as unknown as ApiCategory;
+const L2 = {
+  ...L1,
+  id: "l2",
+  name: "Plumber",
+  slug: "plumber",
+  parent_id: "l1",
+  icon_key: "wrench",
+} as unknown as ApiCategory;
 
 const SERVICE = {
   id: "s1",
@@ -69,10 +76,18 @@ describe("media in the adapters", () => {
   it("resolves the cover and the placeholder's category from the cached categories", () => {
     const cats = [mapCategory(L1), mapCategory(L2)];
     const withPhoto = mapService({ ...SERVICE, media: [API_PHOTO] } as unknown as ApiService, cats);
-    expect(withPhoto.cover).toEqual({ src: "https://cdn.test/sp.webp", alt: "Fan on a ceiling", art: false });
+    expect(withPhoto.cover).toEqual({
+      src: "https://cdn.test/sp.webp",
+      alt: "Fan on a ceiling",
+      art: false,
+    });
 
     const plain = mapService(SERVICE, cats);
-    expect(plain.cover).toEqual({ src: "/images/subcategories/plumber.webp", alt: null, art: true });
+    expect(plain.cover).toEqual({
+      src: "/images/subcategories/plumber.webp",
+      alt: null,
+      art: true,
+    });
     expect(plain.categorySlug).toBe("plumber");
     expect(plain.categoryIconKey).toBe("wrench");
   });
