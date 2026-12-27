@@ -102,3 +102,65 @@ describe("useServiceDetail", () => {
     });
   });
 });
+
+// SVC-545: the banner needs "no `media` field" (an older backend: use the
+// banner URLs) to stay distinct from `media: []` (a new backend with nothing
+// uploaded: the art chain). `mapMedia` alone turns both into [].
+describe("useServiceDetail media (SVC-545)", () => {
+  // FAILURE CAUGHT: the detail mapping feeding a missing field through
+  // mapMedia, so beta/production read as "no media" and lose their banners.
+  it("no media field → undefined, not []", async () => {
+    const detail = await detailFor({});
+    expect(detail.media).toBeUndefined();
+  });
+
+  it("media: [] → []", async () => {
+    const detail = await detailFor({ media: [] });
+    expect(detail.media).toEqual([]);
+  });
+
+  it("maps every item, videos with their poster, in the response order", async () => {
+    const detail = await detailFor({
+      media: [
+        {
+          id: "m1",
+          kind: "video",
+          url: "https://cdn.test/v.mp4",
+          poster_url: "https://cdn.test/v.jpg",
+          alt_text: null,
+          width: 960,
+          height: 408,
+        },
+        {
+          id: "m2",
+          kind: "image",
+          url: "https://cdn.test/a.jpg",
+          poster_url: null,
+          alt_text: "Test pattern",
+          width: null,
+          height: null,
+        },
+      ],
+    });
+    expect(detail.media).toEqual([
+      {
+        id: "m1",
+        kind: "video",
+        url: "https://cdn.test/v.mp4",
+        posterUrl: "https://cdn.test/v.jpg",
+        altText: null,
+        width: 960,
+        height: 408,
+      },
+      {
+        id: "m2",
+        kind: "image",
+        url: "https://cdn.test/a.jpg",
+        posterUrl: null,
+        altText: "Test pattern",
+        width: null,
+        height: null,
+      },
+    ]);
+  });
+});

@@ -7,10 +7,15 @@
  * and `break-words` catches what the WebView can't. The icon is only for a
  * category with no art yet. `badge` (the picker's subscription count) sits in
  * the top-right corner; without one the tile is exactly Home's.
+ *
+ * SVC-544: the picture is `categoryCover`: an uploaded photo first, then the
+ * bundled art (with `.catalog-art`, so its white ground doesn't glare in dark
+ * mode). A picture that fails to load falls back to the icon.
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { categoryIcon } from "@/lib/category-icons";
-import { categoryImage } from "@/lib/category-images";
+import { categoryCover } from "@/lib/media";
+import type { Media } from "@/lib/mock-data";
 
 const MIN_LETTERS = 10;
 const MIN_SIDE = 4;
@@ -52,6 +57,7 @@ export function CategoryTile({
   name,
   slug,
   iconKey,
+  media,
   onClick,
   labelSize = "xs",
   badge,
@@ -59,12 +65,16 @@ export function CategoryTile({
   name: string;
   slug: string;
   iconKey?: string | null;
+  /** SVC-544: the category's uploaded media (the list route: its cover). */
+  media?: Media[];
   onClick: () => void;
   labelSize?: "xs" | "sm";
   badge?: ReactNode;
 }) {
-  // E4-3: use category.media[0] when present
-  const image = categoryImage(slug);
+  const cover = categoryCover({ slug, media });
+  // The src that failed, so a new cover gets its own try.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = cover !== undefined && cover.src !== failedSrc;
   const Icon = categoryIcon(slug, iconKey);
   return (
     <button
@@ -73,14 +83,15 @@ export function CategoryTile({
       className={`${badge ? "relative " : ""}pressable flex min-w-0 flex-col items-center rounded-xl text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-accent">
-        {image ? (
+        {showImage ? (
           // alt="": the name below is the button's accessible name.
           <img
-            src={image}
+            src={cover.src}
             alt=""
-            className="h-full w-full object-cover"
+            className={`h-full w-full object-cover${cover.art ? " catalog-art" : ""}`}
             loading="eager"
             decoding="async"
+            onError={() => setFailedSrc(cover.src)}
           />
         ) : (
           <Icon aria-hidden="true" className="h-7 w-7 text-primary" />

@@ -18,6 +18,34 @@ export interface Category {
   /** SVC-430: the icon an admin picked (a key of lib/catalog-icons.ts), if any.
    *  `categoryIcon` uses it only for slugs the curated map doesn't cover. */
   iconKey?: string | null;
+  /** SVC-544: uploaded photos and videos, in order. The list route carries
+   *  only the cover. The mapper always sets it (`[]` when a backend without
+   *  SVC-542 leaves the field out); optional so fixtures needn't. */
+  media?: Media[];
+}
+
+/** SVC-542 / SVC-544: one uploaded photo or video of a service or category. */
+export interface Media {
+  id: string;
+  kind: "image" | "video";
+  url: string;
+  /** Videos only. */
+  posterUrl: string | null;
+  altText: string | null;
+  width: number | null;
+  height: number | null;
+}
+
+/**
+ * SVC-544: the picture a card or tile shows, from `lib/media.ts`. `art` is
+ * true for the bundled category illustrations (white-backed PNG/WebP), the
+ * only pictures that get the `.catalog-art` blend; an upload never does.
+ */
+export interface Cover {
+  src: string;
+  /** The media's alt_text; null for art and for uploads without one. */
+  alt: string | null;
+  art: boolean;
 }
 
 export interface ServiceProvider {
@@ -82,8 +110,16 @@ export interface Service {
    *  service has enough qualifying reviews — cards then render nothing. */
   reviewSnippet?: ReviewSnippet | null;
   /** SVC-430: the icon an admin picked for this service, if any. Wins over the
-   *  category's icon on ServiceCardCompact. */
+   *  category's icon in the card placeholder. */
   iconKey?: string | null;
+  /** SVC-544: uploaded photos and videos (the list route: the cover only). */
+  media?: Media[];
+  /** SVC-544: the card picture, resolved by `mapService` from the service's
+   *  media and its categories (`coverImage`). Undefined → icon placeholder. */
+  cover?: Cover;
+  /** SVC-544: the service's own category (L2 or L1), for the placeholder icon. */
+  categorySlug?: string;
+  categoryIconKey?: string | null;
 }
 
 export interface ReviewSnippet {

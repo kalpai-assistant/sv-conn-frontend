@@ -15,7 +15,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import type { Service } from "@/lib/mock-data";
+import type { Media, Service } from "@/lib/mock-data";
 
 // SVC-415: the card's price label reads these; no QueryClient in this test.
 // SVC-419's tile-tap event has its own suite (useTileComingSoonTap.test.tsx).
@@ -71,9 +71,16 @@ vi.mock("framer-motion", async () => {
             ),
       },
     ),
+    // The cards (SVC-544, out of scope) still read framer's hook.
     useReducedMotion: () => useReducedMotionMock(),
   };
 });
+// ServiceBanner reads reduced motion live (SVC-545 F2), not through framer's
+// read-once useReducedMotion: one mock drives both, so every case keeps its
+// meaning.
+vi.mock("@/hooks/usePrefersReducedMotion", () => ({
+  usePrefersReducedMotion: () => !!useReducedMotionMock(),
+}));
 
 const SERVICE: Service = {
   id: "s42",
@@ -94,9 +101,21 @@ beforeEach(() => {
 // Keeps the test file side-effect-free until each spec runs — the two
 // `motion.div` children of a card variant need the component imports
 // deferred past the top-level mock.
+// SVC-545: a four-slide gallery, so the pair is pinned where it now matters:
+// on the frame, not on whichever slide is first.
+const GALLERY: Media[] = ["a", "b", "c", "d"].map((id) => ({
+  id,
+  kind: "image",
+  url: `https://cdn.test/${id}.jpg`,
+  posterUrl: null,
+  altText: null,
+  width: null,
+  height: null,
+}));
+
 async function renderBanner(): Promise<ReactElement> {
   const { ServiceBanner } = await import("./ServiceBanner");
-  return <ServiceBanner service={SERVICE} categories={[]} />;
+  return <ServiceBanner service={SERVICE} categories={[]} detail={{ media: GALLERY }} />;
 }
 
 async function renderCard(): Promise<ReactElement> {
@@ -115,6 +134,11 @@ describe("SVC-399 shared-hero pair", () => {
     const banner = container.firstElementChild as HTMLElement | null;
     expect(banner).not.toBeNull();
     expect(banner!.getAttribute("data-layout-id")).toBe("service-hero-s42");
+    // SVC-545 (Q3): exactly one element pairs, and it's the frame that holds
+    // every slide. A slide-1 layoutId would morph the close from slide 1's
+    // off-screen box once the user had swiped on.
+    expect(container.querySelectorAll("[data-layout-id]")).toHaveLength(1);
+    expect(banner!.querySelectorAll("[data-gallery-slide]")).toHaveLength(4);
   });
 
   it("drops the layoutId under prefers-reduced-motion so the sheet opens without a shared morph", async () => {
@@ -125,6 +149,7 @@ describe("SVC-399 shared-hero pair", () => {
     // Attribute present but set to no value: our Proxy mock forwards the
     // undefined `layoutId` as a null attribute, which React renders as absent.
     expect(banner!.hasAttribute("data-layout-id")).toBe(false);
+    expect(container.querySelectorAll("[data-layout-id]")).toHaveLength(0);
   });
 
   it("ServiceCard's avatar tile mirrors the banner's layoutId so framer-motion pairs them", async () => {

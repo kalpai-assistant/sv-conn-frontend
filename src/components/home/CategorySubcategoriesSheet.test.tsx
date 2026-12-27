@@ -66,4 +66,36 @@ describe("CategorySubcategoriesSheet", () => {
     expect(wrapper.className.split(/\s+/)).toContain("pb-8");
     expect(wrapper.className.split(/\s+/)).not.toContain("py-8");
   });
+
+  // FAILURE CAUGHT (SVC-544 Do 6): the sheet still reading only the bundled
+  // art, so a sub-category photo uploaded in admin never shows; or the
+  // `.catalog-art` blend landing on the upload instead of the art.
+  it("shows a sub-category's uploaded cover; only bundled art gets .catalog-art", () => {
+    h.categories = [
+      cat("p", "home", "Home", null),
+      {
+        ...cat("a", "cleaning", "Cleaning", "p", 1),
+        media: [
+          {
+            id: "m1",
+            kind: "image",
+            url: "https://cdn.test/cleaning.webp",
+            posterUrl: null,
+            altText: null,
+            width: 800,
+            height: 800,
+          },
+        ],
+      },
+      cat("b", "plumber", "Plumber", "p", 2),
+    ];
+    render(<CategorySubcategoriesSheet categoryId="p" onClose={vi.fn()} />);
+
+    const upload = screen.getByText("Cleaning").closest("a")!.querySelector("img")!;
+    expect(upload).toHaveAttribute("src", "https://cdn.test/cleaning.webp");
+    expect(upload).not.toHaveClass("catalog-art");
+    const art = screen.getByText("Plumber").closest("a")!.querySelector("img")!;
+    expect(art).toHaveAttribute("src", "/images/subcategories/plumber.webp");
+    expect(art).toHaveClass("catalog-art");
+  });
 });

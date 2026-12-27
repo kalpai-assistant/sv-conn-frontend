@@ -8647,6 +8647,250 @@
         }
       }
     },
+    "/api/v1/admin/catalog/media/upload-url": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Media Upload Url",
+        "description": "A presigned S3 PUT for one new photo or video, valid 15 minutes. PUT the\nfile with exactly ``content_type`` as its ``Content-Type``, then register\n``s3_key``. image: jpeg / png / webp up to 5 MB; video: mp4 up to 60 MB;\nelse 422 ``MEDIA_TYPE_NOT_ALLOWED`` / ``MEDIA_TOO_LARGE``. 422\n``MEDIA_LIMIT_REACHED`` at 20 active items. Audited as ``media.upload_url``.",
+        "operationId": "media_upload_url_api_v1_admin_catalog_media_upload_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUploadUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploadUrl"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/media": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Media Register",
+        "description": "Register an uploaded file, last in the order. The key (and poster) must be\nin this owner's folder (422 ``MEDIA_KEY_INVALID``) and uploaded (422\n``MEDIA_NOT_UPLOADED``); the stored file is checked against the same type,\nsize and 20-item rules, and a refused file is deleted. 409\n``MEDIA_ALREADY_REGISTERED`` for a key in use. ``poster_s3_key`` and\n``duration_seconds`` are for videos only (422 ``CATALOG_INVALID``).",
+        "operationId": "media_register_api_v1_admin_catalog_media_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCatalogMediaRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/media/order": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Media Reorder",
+        "description": "Set the order: ``ids`` is every item of the owner, active or not, each\nonce (else 422 ``MEDIA_ORDER_MISMATCH``). Returns them in the new order. The\nsame order is a 200 with no audit row.",
+        "operationId": "media_reorder_api_v1_admin_catalog_media_order_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCatalogMediaRow"
+                  },
+                  "type": "array",
+                  "title": "Response Media Reorder Api V1 Admin Catalog Media Order Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/catalog/media/{media_id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Media Update",
+        "description": "Change ``alt_text`` or switch an item off / on. Switching on is refused\nwith 422 ``MEDIA_LIMIT_REACHED`` at 20 active items. A save that changes\nnothing is a 200 with no audit row. 404 ``MEDIA_NOT_FOUND``.",
+        "operationId": "media_update_api_v1_admin_catalog_media__media_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCatalogMediaRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Media Delete",
+        "description": "Delete the item, then its files from S3 (only files uploaded here; a\nfailed S3 delete is logged and still a 204). 404 ``MEDIA_NOT_FOUND``.",
+        "operationId": "media_delete_api_v1_admin_catalog_media__media_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Media Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/service-requests": {
       "get": {
         "tags": [
@@ -10923,6 +11167,160 @@
         "title": "AdminCatalogCategoryNode",
         "description": "A category in the tree. An L1 (``parent_id`` null) lists its\nsub-categories in ``children``; a category holding services directly (an L2,\nor an L1 like Miscellaneous) lists them in ``services``. Inactive rows are\nincluded."
       },
+      "AdminCatalogMediaRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "s3_key": {
+            "type": "string",
+            "title": "S3 Key"
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Url"
+          },
+          "poster_s3_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster S3 Key"
+          },
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "sort_order": {
+            "type": "integer",
+            "title": "Sort Order"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "service_id",
+          "category_id",
+          "kind",
+          "url",
+          "s3_key",
+          "poster_url",
+          "poster_s3_key",
+          "alt_text",
+          "width",
+          "height",
+          "duration_seconds",
+          "sort_order",
+          "is_active",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminCatalogMediaRow",
+        "description": "One item, active or not, as the admin editor shows it."
+      },
       "AdminCatalogServiceRow": {
         "properties": {
           "id": {
@@ -11144,6 +11542,13 @@
           "active_service_count": {
             "type": "integer",
             "title": "Active Service Count"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCatalogMediaRow"
+            },
+            "type": "array",
+            "title": "Media"
           }
         },
         "type": "object",
@@ -11160,7 +11565,8 @@
           "subcategory_count",
           "active_subcategory_count",
           "service_count",
-          "active_service_count"
+          "active_service_count",
+          "media"
         ],
         "title": "AdminCategoryDetail",
         "description": "One category with what it holds. Deactivate is refused while\n``active_service_count`` or ``active_subcategory_count`` is above 0."
@@ -13415,6 +13821,13 @@
           "priced_per_variant": {
             "type": "boolean",
             "title": "Priced Per Variant"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCatalogMediaRow"
+            },
+            "type": "array",
+            "title": "Media"
           }
         },
         "type": "object",
@@ -13434,7 +13847,8 @@
           "created_at",
           "updated_at",
           "variants",
-          "priced_per_variant"
+          "priced_per_variant",
+          "media"
         ],
         "title": "AdminServiceDetail",
         "description": "The tree row plus the description and every variant, active or not."
@@ -15253,6 +15667,83 @@
         ],
         "title": "CancelBookingRequest"
       },
+      "CatalogMediaPublic": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "poster_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Url"
+          },
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "poster_url",
+          "alt_text",
+          "width",
+          "height"
+        ],
+        "title": "CatalogMediaPublic",
+        "description": "One active photo or video, in ``sort_order``. List routes carry only the\ncover (the first active image), detail routes all of them."
+      },
       "CategoryPrices": {
         "properties": {
           "category_id": {
@@ -15558,6 +16049,14 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogMediaPublic"
+            },
+            "type": "array",
+            "title": "Media",
+            "default": []
           }
         },
         "type": "object",
@@ -17713,6 +18212,241 @@
           "area_stats"
         ],
         "title": "MarketInsightsResponse"
+      },
+      "MediaCreate": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "enum": [
+              "service",
+              "category"
+            ],
+            "title": "Owner"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "s3_key": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "S3 Key"
+          },
+          "poster_s3_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster S3 Key"
+          },
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner",
+          "owner_id",
+          "kind",
+          "s3_key"
+        ],
+        "title": "MediaCreate"
+      },
+      "MediaOrder": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "enum": [
+              "service",
+              "category"
+            ],
+            "title": "Owner"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner",
+          "owner_id",
+          "ids"
+        ],
+        "title": "MediaOrder",
+        "description": "Every item the owner has, active or not, in the new order."
+      },
+      "MediaUpdate": {
+        "properties": {
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MediaUpdate",
+        "description": "Send only what changes. ``alt_text: null`` clears it. Unknown fields are\nrefused."
+      },
+      "MediaUploadUrl": {
+        "properties": {
+          "upload_url": {
+            "type": "string",
+            "title": "Upload Url"
+          },
+          "s3_key": {
+            "type": "string",
+            "title": "S3 Key"
+          },
+          "public_url": {
+            "type": "string",
+            "title": "Public Url"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_url",
+          "s3_key",
+          "public_url",
+          "expires_in"
+        ],
+        "title": "MediaUploadUrl",
+        "description": "PUT the file to ``upload_url`` with exactly this ``Content-Type``, then\nregister ``s3_key`` with ``POST /admin/catalog/media``."
+      },
+      "MediaUploadUrlRequest": {
+        "properties": {
+          "owner": {
+            "type": "string",
+            "enum": [
+              "service",
+              "category"
+            ],
+            "title": "Owner"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "owner",
+          "owner_id",
+          "kind",
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "MediaUploadUrlRequest"
       },
       "NearbyProviderResponse": {
         "properties": {
@@ -20538,6 +21272,14 @@
             ],
             "title": "Banner Video Url"
           },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogMediaPublic"
+            },
+            "type": "array",
+            "title": "Media",
+            "default": []
+          },
           "latest_review_snippet": {
             "anyOf": [
               {
@@ -21381,6 +22123,14 @@
               }
             ],
             "title": "Banner Video Url"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogMediaPublic"
+            },
+            "type": "array",
+            "title": "Media",
+            "default": []
           },
           "latest_review_snippet": {
             "anyOf": [

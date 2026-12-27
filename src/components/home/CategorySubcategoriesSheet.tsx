@@ -27,7 +27,8 @@ import { useDragDismiss } from "@/hooks/useDragDismiss";
 import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { useCategories } from "@/hooks/useApi";
 import { categoryIcon, categoryColor } from "@/lib/category-icons";
-import { subcategoryImage } from "@/lib/subcategory-images";
+import { categoryCover } from "@/lib/media";
+import { MediaThumb } from "@/components/MediaThumb";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 
@@ -128,14 +129,14 @@ export function CategorySubcategoriesSheet({
           ) : (
             // 3-column grid of illustrated sub-cat tiles — matches the shape
             // the pre-SVC-290 SubCategoryPicker rendered on /category/{L1}.
-            // Same fallback ladder for the tile: WebP illustration first,
-            // Lucide icon on a tinted background if the illustration isn't
-            // bundled yet.
+            // Same fallback ladder for the tile: SVC-544 uploaded cover, then
+            // the bundled WebP illustration, then the Lucide icon on a tinted
+            // background if there's neither.
             // items-start: a photo tile (square + label under it) is taller
             // than a no-photo one, and must not stretch its neighbours.
             <div className="grid grid-cols-3 items-start gap-3 px-4 pt-2">
               {subCategories.map((sub) => {
-                const image = subcategoryImage(sub.slug);
+                const cover = categoryCover(sub);
                 const SubIcon = categoryIcon(sub.slug, sub.iconKey);
                 const tint = categoryColor(sub.sortOrder);
                 return (
@@ -145,23 +146,24 @@ export function CategorySubcategoriesSheet({
                     params={{ slug: sub.slug }}
                     onClick={onClose}
                     className={
-                      image
+                      cover
                         ? "flex flex-col"
                         : "relative aspect-square overflow-hidden rounded-2xl border border-border"
                     }
                   >
-                    {image ? (
+                    {cover ? (
                       // SVC-536 V11: the label under the photo, not on it.
                       // Busy art behind a gradient made it hard to read; under
                       // the art it sits where a no-photo tile has it.
                       <>
+                        {/* SVC-544: MediaThumb, so an upload that fails to
+                            load falls back to the icon. Its alt is the media's
+                            alt_text or empty; the label below names the link. */}
                         <span className="relative block aspect-square overflow-hidden rounded-2xl border border-border">
-                          <img
-                            src={image}
-                            alt=""
-                            className="absolute inset-0 h-full w-full object-cover"
-                            loading="lazy"
-                            decoding="async"
+                          <MediaThumb
+                            cover={cover}
+                            icon={SubIcon}
+                            className="absolute inset-0 h-full w-full"
                           />
                         </span>
                         <span className="mt-1.5 line-clamp-2 text-center text-xs font-medium leading-tight text-foreground">

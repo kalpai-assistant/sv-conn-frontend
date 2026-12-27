@@ -14,19 +14,20 @@
  * the nested QuickAdd stepper (its own set of buttons) does not violate
  * the "no interactive descendants of a button" rule the HTML spec sets.
  *
- * Carries no rating. The catalogue has no rating data, and inventing one is
- * exactly what the social-proof rule in docs/WIREFRAMES.md forbids — the
- * category name is real, so that is what the subtitle shows.
+ * Carries no rating. The list API has no rating data, and inventing one is
+ * exactly what the social-proof rule in docs/WIREFRAMES.md forbids.
  *
- * SVC-388: under the category sits the latest real review quote, when the
+ * SVC-388: under the name sits the latest real review quote, when the
  * backend has one. Rail cards stretch to the tallest card in the row and the
- * duration/price block is pinned with `mt-auto`, so a card without a snippet
- * stays the same height as its neighbours — the gap lands above the duration.
+ * price is pinned with `mt-auto`, so a card without a snippet stays the same
+ * height as its neighbours — the gap lands above the price.
+ *
+ * SVC-544: a square cover on top (photo, bundled art, or the branded icon
+ * placeholder, never a letter), then the name and the price. The category
+ * subtitle and the duration row are dropped, as the spec lays the tile out.
+ * The rating chip in the spec is not built: `GET /services` sends no rating.
  */
-import { Clock } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { catalogIcon } from "@/lib/catalog-icons";
-import { categoryIcon, categoryColor } from "@/lib/category-icons";
 import type { Service } from "@/lib/mock-data";
 import { useServiceSheet } from "@/lib/service-sheet-context";
 import { QuickAddButton } from "@/components/service/QuickAddButton";
@@ -35,35 +36,11 @@ import { NotifyMeButton } from "@/components/NotifyMeButton";
 import { useTileComingSoonTap } from "@/hooks/useTileComingSoonTap";
 import { serviceHeroLayoutId } from "@/lib/shared-hero";
 import { ReviewSnippetLine } from "@/components/service/ReviewSnippetLine";
+import { MediaThumb } from "@/components/MediaThumb";
+import { serviceIcon } from "@/lib/media";
 
-interface ServiceCardCompactProps {
-  service: Service;
-  /** Slug + sort order of the owning category, when the caller knows them.
-   *  Absent on a mixed rail, where the placeholder stays neutral. */
-  categorySlug?: string;
-  categorySortOrder?: number;
-  /** SVC-430: the owning category's admin-picked icon, for a slug the curated
-   *  map doesn't cover. */
-  categoryIconKey?: string | null;
-}
-
-export function ServiceCardCompact({
-  service,
-  categorySlug,
-  categorySortOrder,
-  categoryIconKey,
-}: ServiceCardCompactProps) {
+export function ServiceCardCompact({ service }: { service: Service }) {
   const { openService } = useServiceSheet();
-
-  // Stands in for the photography this card is designed around (a separate
-  // ticket). Tinting it by category at least makes adjacent cards on the rail
-  // distinguishable at a glance instead of a row of identical grey blocks.
-  // SVC-430: the service's own icon_key wins; without one it's the category's
-  // icon as before, and on a mixed rail (no slug) the name's first letter.
-  const Icon =
-    catalogIcon(service.iconKey) ??
-    (categorySlug ? categoryIcon(categorySlug, categoryIconKey) : undefined);
-  const tint = categoryColor(categorySortOrder ?? 0);
 
   // SVC-419: every activation (tap, Enter, Space) on an offline or
   // coming-soon tile sends one event. ADD stops propagation, so it sends its own.
@@ -93,22 +70,20 @@ export function ServiceCardCompact({
       onKeyDown={handleKeyDown}
       className="pressable flex w-40 shrink-0 cursor-pointer snap-start flex-col overflow-hidden rounded-xl border border-border bg-card"
     >
-      <motion.div
-        layoutId={layoutId}
-        className="relative flex h-24 w-full items-center justify-center"
-        style={{ backgroundColor: tint + "18" }}
-      >
-        {Icon ? (
-          <Icon className="h-7 w-7" style={{ color: tint }} />
-        ) : (
-          <span className="text-2xl font-bold" style={{ color: tint }}>
-            {service.name.charAt(0)}
-          </span>
-        )}
+      <motion.div layoutId={layoutId} className="relative w-full">
+        {/* SVC-430: the service's icon_key, else its category's icon. */}
+        <MediaThumb
+          cover={service.cover}
+          icon={serviceIcon(service)}
+          className="aspect-square w-full rounded-xl"
+        />
         {/* Quick-add pill anchored to the top-right of the image area, the
             same slot Blinkit and Zomato use for their inline ADD. Compact
-            variant so it does not crowd the ~90px tile. */}
-        <div className="absolute right-2 top-2">
+            variant so it does not crowd the ~90px tile. bg-card rounded-lg
+            is an opaque base: the button's own fill is bg-primary/5, so over
+            a photo the "+" sank into the picture. Here, not in
+            QuickAddButton, so its other callers keep their look. */}
+        <div className="absolute right-2 top-2 rounded-lg bg-card">
           <QuickAddButton service={service} compact />
         </div>
       </motion.div>
@@ -119,16 +94,15 @@ export function ServiceCardCompact({
         <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-foreground">
           {service.name}
         </h3>
-        <p className="truncate text-xs text-muted-foreground">{service.categoryName}</p>
         <ReviewSnippetLine snippet={service.reviewSnippet} />
-        <div className="mt-auto flex items-center gap-1 pt-1 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          {service.duration}
-        </div>
         {/* SVC-415: "from ₹X" at the customer's point, or the status, which
-            may wrap to two lines on this narrow card. */}
-        <p className="text-xs text-muted-foreground">
-          <TilePrice service={service} priceClassName="text-sm font-bold text-primary" />
+            may wrap to two lines on this narrow card. The compare-at price
+            (SVC-546) goes after it. */}
+        <p className="mt-auto pt-1 text-xs text-muted-foreground">
+          <TilePrice
+            service={service}
+            priceClassName="text-sm font-semibold tabular-nums text-primary"
+          />
         </p>
         {/* SVC-484: its own line, so the status line above never wraps for it.
             The enabled label can take two lines on this narrow card. */}

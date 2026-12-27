@@ -3333,6 +3333,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/catalog/media/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Media Upload Url
+         * @description A presigned S3 PUT for one new photo or video, valid 15 minutes. PUT the
+         *     file with exactly ``content_type`` as its ``Content-Type``, then register
+         *     ``s3_key``. image: jpeg / png / webp up to 5 MB; video: mp4 up to 60 MB;
+         *     else 422 ``MEDIA_TYPE_NOT_ALLOWED`` / ``MEDIA_TOO_LARGE``. 422
+         *     ``MEDIA_LIMIT_REACHED`` at 20 active items. Audited as ``media.upload_url``.
+         */
+        post: operations["media_upload_url_api_v1_admin_catalog_media_upload_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Media Register
+         * @description Register an uploaded file, last in the order. The key (and poster) must be
+         *     in this owner's folder (422 ``MEDIA_KEY_INVALID``) and uploaded (422
+         *     ``MEDIA_NOT_UPLOADED``); the stored file is checked against the same type,
+         *     size and 20-item rules, and a refused file is deleted. 409
+         *     ``MEDIA_ALREADY_REGISTERED`` for a key in use. ``poster_s3_key`` and
+         *     ``duration_seconds`` are for videos only (422 ``CATALOG_INVALID``).
+         */
+        post: operations["media_register_api_v1_admin_catalog_media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/media/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Media Reorder
+         * @description Set the order: ``ids`` is every item of the owner, active or not, each
+         *     once (else 422 ``MEDIA_ORDER_MISMATCH``). Returns them in the new order. The
+         *     same order is a 200 with no audit row.
+         */
+        put: operations["media_reorder_api_v1_admin_catalog_media_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Media Delete
+         * @description Delete the item, then its files from S3 (only files uploaded here; a
+         *     failed S3 delete is logged and still a 204). 404 ``MEDIA_NOT_FOUND``.
+         */
+        delete: operations["media_delete_api_v1_admin_catalog_media__media_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Media Update
+         * @description Change ``alt_text`` or switch an item off / on. Switching on is refused
+         *     with 422 ``MEDIA_LIMIT_REACHED`` at 20 active items. A save that changes
+         *     nothing is a 200 with no audit row. 404 ``MEDIA_NOT_FOUND``.
+         */
+        patch: operations["media_update_api_v1_admin_catalog_media__media_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/service-requests": {
         parameters: {
             query?: never;
@@ -4180,6 +4278,56 @@ export interface components {
             services: components["schemas"]["AdminCatalogServiceRow"][];
         };
         /**
+         * AdminCatalogMediaRow
+         * @description One item, active or not, as the admin editor shows it.
+         */
+        AdminCatalogMediaRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Service Id */
+            service_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video";
+            /** Url */
+            url: string;
+            /** S3 Key */
+            s3_key: string;
+            /** Poster Url */
+            poster_url: string | null;
+            /** Poster S3 Key */
+            poster_s3_key: string | null;
+            /** Alt Text */
+            alt_text: string | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * AdminCatalogServiceRow
          * @description A service in the tree. ``active_variant_count`` counts the variants a
          *     customer can pick; at 0 the service books at ``base_price``.
@@ -4285,6 +4433,8 @@ export interface components {
             service_count: number;
             /** Active Service Count */
             active_service_count: number;
+            /** Media */
+            media: components["schemas"]["AdminCatalogMediaRow"][];
         };
         /**
          * AdminCategoryUpdate
@@ -5179,6 +5329,8 @@ export interface components {
             variants: components["schemas"]["AdminServiceVariantRow"][];
             /** Priced Per Variant */
             priced_per_variant: boolean;
+            /** Media */
+            media: components["schemas"]["AdminCatalogMediaRow"][];
         };
         /** AdminServiceRequestCount */
         AdminServiceRequestCount: {
@@ -5958,6 +6110,33 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * CatalogMediaPublic
+         * @description One active photo or video, in ``sort_order``. List routes carry only the
+         *     cover (the first active image), detail routes all of them.
+         */
+        CatalogMediaPublic: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video";
+            /** Url */
+            url: string;
+            /** Poster Url */
+            poster_url: string | null;
+            /** Alt Text */
+            alt_text: string | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+        };
         /** CategoryPrices */
         CategoryPrices: {
             /**
@@ -6056,6 +6235,11 @@ export interface components {
             sort_order: number;
             /** Parent Id */
             parent_id: string | null;
+            /**
+             * Media
+             * @default []
+             */
+            media: components["schemas"]["CatalogMediaPublic"][];
         };
         /** ChurnMonth */
         ChurnMonth: {
@@ -6893,6 +7077,102 @@ export interface components {
             /** Insufficient Competition */
             insufficient_competition: boolean;
             area_stats: components["schemas"]["AreaStats"] | null;
+        };
+        /** MediaCreate */
+        MediaCreate: {
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "service" | "category";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video";
+            /** S3 Key */
+            s3_key: string;
+            /** Poster S3 Key */
+            poster_s3_key?: string | null;
+            /** Alt Text */
+            alt_text?: string | null;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
+        };
+        /**
+         * MediaOrder
+         * @description Every item the owner has, active or not, in the new order.
+         */
+        MediaOrder: {
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "service" | "category";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Ids */
+            ids: string[];
+        };
+        /**
+         * MediaUpdate
+         * @description Send only what changes. ``alt_text: null`` clears it. Unknown fields are
+         *     refused.
+         */
+        MediaUpdate: {
+            /** Alt Text */
+            alt_text?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /**
+         * MediaUploadUrl
+         * @description PUT the file to ``upload_url`` with exactly this ``Content-Type``, then
+         *     register ``s3_key`` with ``POST /admin/catalog/media``.
+         */
+        MediaUploadUrl: {
+            /** Upload Url */
+            upload_url: string;
+            /** S3 Key */
+            s3_key: string;
+            /** Public Url */
+            public_url: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** MediaUploadUrlRequest */
+        MediaUploadUrlRequest: {
+            /**
+             * Owner
+             * @enum {string}
+             */
+            owner: "service" | "category";
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "video";
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
         };
         /**
          * NearbyProviderResponse
@@ -8162,6 +8442,11 @@ export interface components {
             banner_image_url?: string | null;
             /** Banner Video Url */
             banner_video_url?: string | null;
+            /**
+             * Media
+             * @default []
+             */
+            media: components["schemas"]["CatalogMediaPublic"][];
             latest_review_snippet?: components["schemas"]["ReviewSnippet"] | null;
             /**
              * @default {
@@ -8470,6 +8755,11 @@ export interface components {
             banner_image_url?: string | null;
             /** Banner Video Url */
             banner_video_url?: string | null;
+            /**
+             * Media
+             * @default []
+             */
+            media: components["schemas"]["CatalogMediaPublic"][];
             latest_review_snippet?: components["schemas"]["ReviewSnippet"] | null;
         };
         /**
@@ -14632,6 +14922,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminVariantPriceImpact"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_upload_url_api_v1_admin_catalog_media_upload_url_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaUploadUrlRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUploadUrl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_register_api_v1_admin_catalog_media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCatalogMediaRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_reorder_api_v1_admin_catalog_media_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCatalogMediaRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_delete_api_v1_admin_catalog_media__media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_update_api_v1_admin_catalog_media__media_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCatalogMediaRow"];
                 };
             };
             /** @description Validation Error */

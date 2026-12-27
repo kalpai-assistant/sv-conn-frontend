@@ -568,6 +568,7 @@ export function ServicesPicker({
                     name={cat.name}
                     slug={cat.slug}
                     iconKey={cat.iconKey}
+                    media={cat.media}
                     onClick={() => setOpenCategoryId(cat.id)}
                     badge={
                       count > 0 ? (

@@ -337,3 +337,17 @@
 .dark .leaflet-container .leaflet-control-attribution a {
   color: var(--primary);
 }
+
+/* SVC-544 (V12): the bundled category and sub-category art has a white
+   ground. Light mode multiplies it onto its bg-accent box, so the white takes
+   the accent tint. In dark mode multiply would turn it into a dark smudge, so
+   the blend is dropped and the art is dimmed instead, inside its rounded
+   bg-accent box. Only bundled art gets the class; uploaded photos never do.
+   `src/test/catalog-art-css.test.ts` pins both rules. */
+.catalog-art {
+  mix-blend-mode: multiply;
+}
+.dark .catalog-art {
+  mix-blend-mode: normal;
+  filter: brightness(0.85);
+}

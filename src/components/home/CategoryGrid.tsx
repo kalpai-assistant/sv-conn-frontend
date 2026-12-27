@@ -65,6 +65,7 @@ export function CategoryGrid({ sparse = false }: { sparse?: boolean }) {
           name={cat.name}
           slug={cat.slug}
           iconKey={cat.iconKey}
+          media={cat.media}
           onClick={() => openCategory(cat.id)}
           labelSize={sparse ? "sm" : "xs"}
         />

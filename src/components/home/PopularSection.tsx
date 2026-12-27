@@ -24,7 +24,7 @@
  * we're not shipping a number we can't verify — see the social-proof rule in
  * docs/WIREFRAMES.md.
  */
-import { useServices, useCategories } from "@/hooks/useApi";
+import { useServices } from "@/hooks/useApi";
 import { ServiceCardCompact } from "@/components/home/ServiceCardCompact";
 import { LoadingRegion } from "@/components/skeletons/LoadingRegion";
 import { ServiceCardCompactSkeleton } from "@/components/skeletons/ServiceCardCompactSkeleton";
@@ -36,9 +36,6 @@ const RAIL_LIMIT = 8;
 
 export function PopularSection() {
   const { data: services, isLoading, isError, refetch } = useServices();
-  // Already cached — `useServices` fetches categories itself to resolve names,
-  // so this reads the same query rather than issuing a second request.
-  const { data: categories } = useCategories();
 
   // SVC-508: only what's available at the customer's address, filtered before
   // the cap so the rail still fills. Everything while there's no data.
@@ -64,18 +61,11 @@ export function PopularSection() {
         // container, so the last card would butt against the screen edge.
         // Same shape as BookAgainRow and PromoCarousel.
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pl-4 scrollbar-none">
-          {railServices.map((s) => {
-            const cat = categories?.find((c) => c.id === s.categoryId);
-            return (
-              <ServiceCardCompact
-                key={s.id}
-                service={s}
-                categorySlug={cat?.slug}
-                categorySortOrder={cat?.sortOrder}
-                categoryIconKey={cat?.iconKey}
-              />
-            );
-          })}
+          {/* SVC-544: the card reads its cover and placeholder icon off the
+              service (resolved in mapService), so no category lookup here. */}
+          {railServices.map((s) => (
+            <ServiceCardCompact key={s.id} service={s} />
+          ))}
           <div className="w-4 shrink-0" aria-hidden />
         </div>
       ) : null}
