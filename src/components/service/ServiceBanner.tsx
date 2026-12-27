@@ -1,21 +1,27 @@
 /**
  * SVC-293 / SVC-545: the banner slot at the top of the service sheet.
  *
- * Three branches, picked by `bannerSource` (lib/banner-source.ts):
+ * Two branches, picked by `bannerSource` (lib/banner-source.ts):
  *
  *   gallery — the service's photos and videos (`GET /services/{id}` media),
  *             swipeable with CSS scroll-snap, dots for 2+ items. Images go
- *             through `MediaThumb`, videos through `GalleryVideo`.
- *   legacy  — the deprecated `bannerVideoUrl` → `bannerImageUrl` while the
- *             service has no uploaded media (R6 A9), then the art below.
- *   art     — sub-category art → L1 art → the `MediaThumb` placeholder.
+ *             through `MediaThumb`, videos through `GalleryVideo`. The
+ *             deprecated `bannerVideoUrl` is a one-item gallery.
+ *   art     — sub-category art → L1 art → the `MediaThumb` placeholder,
+ *             after the deprecated `bannerImageUrl` where that still counts.
+ *
+ * Slides are keyed by URL, not media id (SVC-560): the old video is known by
+ * its URL alone until the detail brings its media row, and a new key would
+ * restart it.
  *
  * Never a grey or colour block: the frame has no background of its own, and
- * every rung draws on `bg-accent` (a token with its own dark value). The old
+ * every fallback draws on `bg-accent` (a token with its own dark value). The old
  * terminal state, a `categoryColor` tint block, is gone.
  *
- * A runtime error drops one rung (legacy / art), or turns one slide into the
- * placeholder (gallery) without touching the others.
+ * A runtime error drops to the next picture (art), or turns one slide into
+ * the placeholder (gallery) without touching the others. The old video's
+ * slide falls back to the art chain instead, before and after the detail, and
+ * has it behind the play button too, as it has no poster.
  *
  * Full-width 40:17 (~2.35:1). The SVC-293 note still holds: the video sits on
  * `object-top`, so all cropping comes off the bottom of the source, where
@@ -31,14 +37,14 @@
  * turned on mid-sheet therefore stops the video at once (read live, F2) but
  * may let one close morph play; the next open has none.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { MediaThumb } from "@/components/MediaThumb";
 import { GalleryVideo } from "@/components/service/GalleryVideo";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useT } from "@/i18n/LanguageProvider";
-import { bannerSource, type BannerDetail } from "@/lib/banner-source";
+import { bannerSource, oldBannerImage, type BannerDetail } from "@/lib/banner-source";
 import { categoryImage } from "@/lib/category-images";
 import { serviceIcon } from "@/lib/media";
 import type { Category, Media, Service } from "@/lib/mock-data";
@@ -52,7 +58,7 @@ interface ServiceBannerProps {
   detail: BannerDetail | undefined;
 }
 
-type Rung = { kind: "video"; src: string } | { kind: "image"; src: string; art: boolean };
+type Picture = { src: string; art: boolean };
 
 export function ServiceBanner({ service, categories, detail }: ServiceBannerProps) {
   const reduceMotion = usePrefersReducedMotion();
@@ -63,108 +69,101 @@ export function ServiceBanner({ service, categories, detail }: ServiceBannerProp
   const source = bannerSource(service, detail);
   const icon = serviceIcon(service);
 
-  let body;
-  if (source.kind === "gallery") {
-    // Keyed by service: a related-service tap (SVC-292) starts at slide 1.
-    body = (
-      <Gallery key={service.id} media={source.media} icon={icon} reduceMotion={reduceMotion} />
-    );
-  } else {
-    // L2 (the sub-category the service points at) and L1 (its parent). A
-    // service filed straight under an L1 has no L2 rung.
-    const l2 = categories?.find((c) => c.id === service.categoryId) ?? null;
-    const l1 = l2 && l2.parentId ? (categories?.find((c) => c.id === l2.parentId) ?? null) : l2;
-    const subCatImg = l2 && l2.parentId ? subcategoryImage(l2.slug) : undefined;
-    const l1Img = l1 ? categoryImage(l1.slug) : undefined;
+  // L2 (the sub-category the service points at) and L1 (its parent). A
+  // service filed straight under an L1 has no L2 art.
+  const l2 = categories?.find((c) => c.id === service.categoryId) ?? null;
+  const l1 = l2 && l2.parentId ? (categories?.find((c) => c.id === l2.parentId) ?? null) : l2;
+  const subCatImg = l2 && l2.parentId ? subcategoryImage(l2.slug) : undefined;
+  const l1Img = l1 ? categoryImage(l1.slug) : undefined;
 
-    const rungs: Rung[] = [];
-    // TODO(E4 follow-up): remove once catalog_media has been on main a week
-    if (source.kind === "legacy") {
-      if (service.bannerVideoUrl) rungs.push({ kind: "video", src: service.bannerVideoUrl });
-      if (service.bannerImageUrl)
-        rungs.push({ kind: "image", src: service.bannerImageUrl, art: false });
-    }
-    if (subCatImg) rungs.push({ kind: "image", src: subCatImg, art: true });
-    if (l1Img) rungs.push({ kind: "image", src: l1Img, art: true });
-
-    body = (
-      <Chain
-        key={`${service.id}:${source.kind}`}
-        rungs={rungs}
-        icon={icon}
-        reduceMotion={reduceMotion}
-      />
-    );
-  }
+  const pictures: Picture[] = [];
+  const oldImage = oldBannerImage(service, detail);
+  if (oldImage) pictures.push({ src: oldImage, art: false });
+  if (subCatImg) pictures.push({ src: subCatImg, art: true });
+  if (l1Img) pictures.push({ src: l1Img, art: true });
+  const chain = <Chain key={service.id} pictures={pictures} icon={icon} />;
 
   return (
     <motion.div layoutId={layoutId} className="relative aspect-[40/17] w-full overflow-hidden">
-      {body}
+      {source.kind === "gallery" ? (
+        // Keyed by service: a related-service tap (SVC-292) starts at slide 1.
+        <Gallery
+          key={service.id}
+          media={source.media}
+          icon={icon}
+          reduceMotion={reduceMotion}
+          oldVideoUrl={service.bannerVideoUrl}
+          oldVideoFallback={chain}
+        />
+      ) : (
+        chain
+      )}
     </motion.div>
   );
 }
 
-/** One picture at a time; an error drops to the next rung, the placeholder last. */
-function Chain({
-  rungs,
-  icon,
-  reduceMotion,
-}: {
-  rungs: Rung[];
-  icon: LucideIcon;
-  reduceMotion: boolean;
-}) {
-  const [step, setStep] = useState(0);
-  const rung = rungs[step];
-  const next = () => setStep((s) => s + 1);
+/** The first picture that hasn't failed; the placeholder when all have. */
+function Chain({ pictures, icon }: { pictures: Picture[]; icon: LucideIcon }) {
+  // The srcs that failed, not a step count: the list loses the old image when
+  // the detail lands, and a count would then skip a picture.
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const picture = pictures.find((p) => !failed.includes(p.src));
 
   return (
     <div className="absolute inset-0 bg-accent">
-      {!rung ? (
+      {!picture ? (
         <MediaThumb icon={icon} className="h-full w-full" />
-      ) : rung.kind === "video" ? (
-        <GalleryVideo
-          key={rung.src}
-          video={{ url: rung.src, posterUrl: null }}
-          icon={icon}
-          reduceMotion={reduceMotion}
-          onError={next}
-        />
       ) : (
         <img
-          key={rung.src}
-          src={rung.src}
+          key={picture.src}
+          src={picture.src}
           alt=""
           loading="eager"
           decoding="async"
-          onError={next}
-          className={`h-full w-full object-cover${rung.art ? " catalog-art" : ""}`}
+          onError={() => setFailed((f) => [...f, picture.src])}
+          className={`h-full w-full object-cover${picture.art ? " catalog-art" : ""}`}
         />
       )}
     </div>
   );
 }
 
+/** One key per slide: its URL, numbered from the second slide with the same one. */
+function slideKeys(media: Media[]): string[] {
+  const seen = new Map<string, number>();
+  return media.map(({ url }) => {
+    const n = (seen.get(url) ?? 0) + 1;
+    seen.set(url, n);
+    return n === 1 ? url : `${url}#${n}`;
+  });
+}
+
 function Gallery({
   media,
   icon,
   reduceMotion,
+  oldVideoUrl,
+  oldVideoFallback,
 }: {
   media: Media[];
   icon: LucideIcon;
   reduceMotion: boolean;
+  // TODO(E4 follow-up): remove both once catalog_media has been on main a week
+  oldVideoUrl: string | null | undefined;
+  oldVideoFallback: ReactNode;
 }) {
   const { t } = useT();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  // The slide on screen, by id. When the detail lands it may put slides
+  const keys = slideKeys(media);
+  // The slide on screen, by key. When the detail lands it may put slides
   // before the list's cover (a video sorted first); the cover stays where the
   // user is looking instead of being pushed off to slide 2.
-  const visibleId = useRef<string | undefined>(media[0]?.id);
+  const visibleKey = useRef<string | undefined>(keys[0]);
 
   useLayoutEffect(() => {
     const el = scrollerRef.current;
-    const index = media.findIndex((m) => m.id === visibleId.current);
+    const index = slideKeys(media).indexOf(visibleKey.current ?? "");
     if (!el || index < 0) return;
     if (el.scrollLeft !== index * el.clientWidth) el.scrollLeft = index * el.clientWidth;
     setActive(index);
@@ -177,7 +176,7 @@ function Gallery({
       media.length - 1,
       Math.max(0, Math.round(el.scrollLeft / el.clientWidth)),
     );
-    visibleId.current = media[index]?.id;
+    visibleKey.current = keys[index];
     setActive(index);
   };
 
@@ -193,14 +192,19 @@ function Gallery({
       >
         {media.map((m, i) => (
           <div
-            key={m.id}
+            key={keys[i]}
             data-gallery-slide=""
             role="group"
             aria-label={t("serviceSheet.gallery.slide", { index: i + 1, count: media.length })}
             className="h-full w-full shrink-0 snap-center snap-always"
           >
             {m.kind === "video" ? (
-              <GalleryVideo video={m} icon={icon} reduceMotion={reduceMotion} />
+              <GalleryVideo
+                video={m}
+                icon={icon}
+                reduceMotion={reduceMotion}
+                fallback={m.url === oldVideoUrl ? oldVideoFallback : undefined}
+              />
             ) : (
               <MediaThumb
                 cover={{ src: m.url, alt: m.altText, art: false }}
@@ -220,9 +224,9 @@ function Gallery({
           className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center"
         >
           <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-1">
-            {media.map((m, i) => (
+            {keys.map((key, i) => (
               <span
-                key={m.id}
+                key={key}
                 data-gallery-dot=""
                 // F1: muted-foreground holds ≥ 3:1 on the pill over any
                 // backdrop (3.49 light / 3.83 dark); its luminance is close

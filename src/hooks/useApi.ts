@@ -598,7 +598,7 @@ export interface UI_ServiceDetail {
   /** SVC-545: every photo and video, in sort_order. Unlike the list (and
    *  `mapMedia`), a missing field stays `undefined`, so a backend without
    *  SVC-542 stays distinguishable from one with nothing uploaded (`[]`).
-   *  The banner treats both alike (R6 A9: the old banner until uploads). */
+   *  The banner uses the old banner URLs only for the first (SVC-560). */
   media?: UI_Media[];
 }
 

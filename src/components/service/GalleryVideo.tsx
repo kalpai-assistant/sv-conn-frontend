@@ -1,6 +1,5 @@
 /**
- * SVC-545: one video slide of the service-sheet gallery (also the legacy
- * `bannerVideoUrl` rung).
+ * SVC-545: one video slide of the service-sheet gallery.
  *
  * - Plays muted and looped only while at least 60 % of it is on screen, and
  *   pauses otherwise. The observer's root is the viewport, which clips by
@@ -14,28 +13,36 @@
  *   play button, which plays on tap. Swiped away, it pauses and the button
  *   returns; nothing resumes on its own.
  * - A refused `play()` (power saving, autoplay policy) falls back to the same
- *   poster + button. A load error falls back to the placeholder.
+ *   poster + button. A load error falls back to the placeholder, or to
+ *   `fallback` when the caller gives one (the old banner video: SVC-560).
+ * - Without a poster, `fallback` also covers the video while the play button
+ *   waits, and a blank poster holds the gap before the first frame: Android
+ *   WebView would draw its own grey play picture there (device pass F1).
  * - Unmount (sheet closed, service swapped) pauses and disconnects.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, type LucideIcon } from "lucide-react";
 import { MediaThumb } from "@/components/MediaThumb";
 import { useT } from "@/i18n/LanguageProvider";
 import type { Media } from "@/lib/mock-data";
 
 const VISIBLE = 0.6;
+/** One transparent pixel. */
+const BLANK_POSTER =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 export function GalleryVideo({
   video,
   icon,
   reduceMotion,
-  onError,
+  fallback,
 }: {
   video: Pick<Media, "url" | "posterUrl">;
   icon: LucideIcon;
   reduceMotion: boolean;
-  /** Replaces the placeholder fallback (the legacy chain drops a rung). */
-  onError?: () => void;
+  /** Shown instead of the placeholder when the video fails to load, and behind
+   *  the play button when it has no poster. */
+  fallback?: ReactNode;
 }) {
   const { t } = useT();
   const ref = useRef<HTMLVideoElement>(null);
@@ -89,22 +96,26 @@ export function GalleryVideo({
     };
   }, [reduceMotion, start, failed]);
 
-  if (failed) return <MediaThumb icon={icon} className="h-full w-full" />;
+  if (failed && !fallback) return <MediaThumb icon={icon} className="h-full w-full" />;
 
   return (
     <div className="relative h-full w-full bg-accent">
-      <video
-        ref={ref}
-        src={video.url}
-        poster={video.posterUrl ?? undefined}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        onError={() => (onError ? onError() : setFailed(true))}
-        className="h-full w-full object-cover object-top"
-      />
-      {showPlay && (
+      {!failed && (
+        <video
+          ref={ref}
+          src={video.url}
+          poster={video.posterUrl ?? BLANK_POSTER}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover object-top"
+        />
+      )}
+      {/* One slot for both cases, so a failure behind the button keeps the picture. */}
+      {(failed || (showPlay && !video.posterUrl)) && fallback}
+      {!failed && showPlay && (
         <button
           type="button"
           onClick={() => {

@@ -1,14 +1,13 @@
 /**
- * SVC-545: which branch the service-sheet banner renders.
+ * SVC-545 / SVC-560: which branch the service-sheet banner renders.
  *
- * Uploaded media win. Without any (no `media` field, from a backend without
- * SVC-542, or `media: []`), the deprecated banner URLs are used when the
- * service has them, else the art chain. Keeping the old banner for `[]` too
- * is Tushar's call (R6 A9), a deviation from SVC-545 Do 4's "only if media
- * is missing": the gap and the landed detail then agree, with no swap.
+ * The detail's media win, and `media: []` means "nothing to show": art. The
+ * deprecated banner URLs count only while the detail can't say: not landed
+ * yet, or no `media` field (a backend without SVC-542). The old video is then
+ * a one-item gallery, so the same video arriving in `media` keeps its slide.
  */
 import { describe, expect, it } from "vitest";
-import { bannerSource } from "@/lib/banner-source";
+import { bannerSource, oldBannerImage } from "@/lib/banner-source";
 import type { Media } from "@/lib/mock-data";
 
 const img = (id: string): Media => ({
@@ -32,20 +31,26 @@ const WITH_BANNER = {
   bannerImageUrl: "https://cdn.test/old-banner.jpg",
   bannerVideoUrl: "https://cdn.test/old-banner.mp4",
 };
+/** The old video as the picker returns it: the row the migration copied, minus its id. */
+const OLD_VIDEO_GALLERY = {
+  kind: "gallery",
+  media: [
+    expect.objectContaining({ kind: "video", url: WITH_BANNER.bannerVideoUrl, posterUrl: null }),
+  ],
+};
 const NO_BANNER = { media: [] as Media[], bannerImageUrl: null, bannerVideoUrl: null };
 
 describe("bannerSource once the detail has landed", () => {
   // FAILURE CAUGHT: "missing" collapsed into [] (the mapMedia trap), so every
   // service on beta/production loses its curated banner video.
-  it("media missing from the detail → legacy (the banner URLs)", () => {
-    expect(bannerSource(WITH_BANNER, {})).toEqual({ kind: "legacy" });
+  it("media missing from the detail → the old video, as a one-item gallery", () => {
+    expect(bannerSource(WITH_BANNER, {})).toEqual(OLD_VIDEO_GALLERY);
   });
 
-  // FAILURE CAUGHT: a service that has a curated banner but no uploads yet
-  // dropping to art the moment the detail lands (a swap after the gap).
-  // Tushar's call (R6 A9): the old banner is kept until media is uploaded.
-  it("media: [] with old banner URLs → legacy", () => {
-    expect(bannerSource(WITH_BANNER, { media: [] })).toEqual({ kind: "legacy" });
+  // FAILURE CAUGHT (SVC-560): a video the admin deleted or hid playing on,
+  // because the backend still sends the old column.
+  it("media: [] with old banner URLs → art", () => {
+    expect(bannerSource(WITH_BANNER, { media: [] })).toEqual({ kind: "art" });
   });
 
   it("media: [] and no banner URLs → art", () => {
@@ -78,8 +83,8 @@ describe("bannerSource before the detail lands (the sheet opens from the list ca
     });
   });
 
-  it("no cover but banner URLs → legacy (what an older backend will confirm)", () => {
-    expect(bannerSource(WITH_BANNER, undefined)).toEqual({ kind: "legacy" });
+  it("no cover but an old video → that video, as a one-item gallery", () => {
+    expect(bannerSource(WITH_BANNER, undefined)).toEqual(OLD_VIDEO_GALLERY);
   });
 
   it("no cover, no banner URLs → art", () => {
@@ -88,5 +93,16 @@ describe("bannerSource before the detail lands (the sheet opens from the list ca
 
   it("a list entry that is a video is not a cover", () => {
     expect(bannerSource({ ...NO_BANNER, media: [vid("v")] }, undefined)).toEqual({ kind: "art" });
+  });
+});
+
+describe("oldBannerImage", () => {
+  // FAILURE CAUGHT (SVC-560): a banner image the admin deleted coming back as
+  // the first picture of the art chain; or an older backend losing it.
+  it("allowed until the detail lands and when media is missing, never once media is there", () => {
+    expect(oldBannerImage(WITH_BANNER, undefined)).toBe(WITH_BANNER.bannerImageUrl);
+    expect(oldBannerImage(WITH_BANNER, {})).toBe(WITH_BANNER.bannerImageUrl);
+    expect(oldBannerImage(WITH_BANNER, { media: [] })).toBeUndefined();
+    expect(oldBannerImage(WITH_BANNER, { media: [vid("v")] })).toBeUndefined();
   });
 });
