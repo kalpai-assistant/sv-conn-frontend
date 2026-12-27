@@ -143,22 +143,135 @@ describe("SVC-545 no media: art, never a grey or colour block", () => {
   });
 });
 
-describe("SVC-545 legacy banner URLs", () => {
-  // FAILURE CAUGHT: the component ignoring the picker: the deprecated video
-  // lost without uploads (R6 A9), or kept over uploaded media.
-  it("plays the deprecated video until media is uploaded, then the gallery", () => {
-    const old = service({ bannerVideoUrl: "https://cdn.test/old.mp4" });
-    const { container, rerender } = render(
-      <ServiceBanner service={old} categories={CATEGORIES} detail={{}} />,
-    );
-    expect(container.querySelector("video")!.getAttribute("src")).toBe("https://cdn.test/old.mp4");
-    rerender(<ServiceBanner service={old} categories={CATEGORIES} detail={{ media: [] }} />);
-    expect(container.querySelector("video")!.getAttribute("src")).toBe("https://cdn.test/old.mp4");
-    rerender(
-      <ServiceBanner service={old} categories={CATEGORIES} detail={{ media: [img("new")] }} />,
-    );
-    expect(container.querySelector("video")).toBeNull();
+describe("SVC-560 old banner URLs", () => {
+  const OLD = "https://cdn.test/old.mp4";
+  const OLD_IMAGE = "https://cdn.test/old.jpg";
+  /** The row the migration copied from `banner_video_url`: own id, same URL, no poster. */
+  const copied: Media = { ...vid("copied"), url: OLD, posterUrl: null };
+  const old = (over: Partial<Service> = {}) => service({ bannerVideoUrl: OLD, ...over });
+  const banner = (s: Service, detail: { media?: Media[] } | undefined) => (
+    <ServiceBanner service={s} categories={CATEGORIES} detail={detail} />
+  );
+  const video = (c: HTMLElement) => c.querySelector("video");
+  const picture = (c: HTMLElement) => c.querySelector("img")?.getAttribute("src");
+
+  // FAILURE CAUGHT: the component ignoring the picker: the old video lost on
+  // an older backend, playing on after its deletion, or kept over uploads.
+  it("missing media: the old video; []: art; uploads: the gallery", () => {
+    const { container, rerender } = render(banner(old(), {}));
+    expect(video(container)!.getAttribute("src")).toBe(OLD);
+    rerender(banner(old(), { media: [] }));
+    expect(video(container)).toBeNull();
+    expect(picture(container)).toContain("cleaning.webp");
+    rerender(banner(old(), { media: [img("new")] }));
+    expect(video(container)).toBeNull();
     expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toBe(img("new").url);
+  });
+
+  // FAILURE CAUGHT: the detail's copy of the playing video mounting a new
+  // <video> (another branch, or slides keyed by media id): it restarts at 0.
+  it("the same URL in the detail keeps the same <video> node", () => {
+    const { container, rerender } = render(banner(old(), undefined));
+    const playing = video(container);
+    expect(playing!.getAttribute("src")).toBe(OLD);
+    rerender(banner(old(), { media: [copied] }));
+    expect(slides(container)).toHaveLength(1);
+    expect(video(container)).toBe(playing);
+  });
+
+  // FAILURE CAUGHT: a fix that only holds for a one-item detail.
+  it("photos after it: the same node, and the slide count updates", () => {
+    const { container, rerender } = render(banner(old(), undefined));
+    const playing = video(container);
+    rerender(banner(old(), { media: [copied, img("a"), img("b")] }));
+    expect(slides(container)).toHaveLength(3);
+    expect(dots(container)).toHaveLength(3);
+    expect(activeDot(container)).toBe(0);
+    expect(slides(container)[0].querySelector("video")).toBe(playing);
+  });
+
+  // FAILURE CAUGHT: the playing video pushed off screen by a photo the admin
+  // put first (the remembered slide not matching the detail's copy).
+  it("a photo before it: the same node, still the slide on screen", () => {
+    const { container, rerender } = render(banner(old(), undefined));
+    const playing = video(container);
+    rerender(banner(old(), { media: [img("a"), copied] }));
+    expect(slides(container)[1].querySelector("video")).toBe(playing);
+    expect(scroller(container).scrollLeft).toBe(1 * WIDTH);
+    expect(activeDot(container)).toBe(1);
+  });
+
+  // FAILURE CAUGHT: a remount on an older backend, when the detail lands
+  // without a media field.
+  it("missing media field: the same node before and after the detail", () => {
+    const { container, rerender } = render(banner(old(), undefined));
+    const playing = video(container);
+    rerender(banner(old(), {}));
+    expect(playing).not.toBeNull();
+    expect(video(container)).toBe(playing);
+  });
+
+  // FAILURE CAUGHT: slides keyed by the bare URL: React warns, and may drop
+  // or repeat a slide.
+  it("two rows with one URL: two slides, two dots, no duplicate-key warning", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { container } = render(
+        banner(old(), { media: [copied, { ...copied, id: "again" }, img("a")] }),
+      );
+      expect(slides(container)).toHaveLength(3);
+      expect(dots(container)).toHaveLength(3);
+      expect(container.querySelectorAll("video")).toHaveLength(2);
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  // FAILURE CAUGHT: a broken old video losing the art chain to the icon, or
+  // the art turning into the icon when the detail brings that video.
+  it("the old video fails: art, and still art once the detail lands", () => {
+    const { container, rerender } = render(banner(old(), undefined));
+    fireEvent.error(video(container)!);
+    expect(picture(container)).toContain("/cleaning.webp");
+    rerender(banner(old(), { media: [copied, img("a")] }));
+    expect(video(container)).toBeNull();
+    expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toContain(
+      "/cleaning.webp",
+    );
+    expect(slides(container)[1].querySelector("img")!.getAttribute("src")).toBe(img("a").url);
+  });
+
+  // FAILURE CAUGHT: the chain counting steps: the old image leaves the list
+  // when the detail lands, so the same step skips the sub-category art.
+  it("old video and old image fail: the sub-category art stays when the detail lands", () => {
+    const s = old({ bannerImageUrl: OLD_IMAGE });
+    const { container, rerender } = render(banner(s, undefined));
+    fireEvent.error(video(container)!);
+    expect(picture(container)).toBe(OLD_IMAGE);
+    fireEvent.error(container.querySelector("img")!);
+    expect(picture(container)).toContain("/cleaning.webp");
+    rerender(banner(s, { media: [copied] }));
+    expect(picture(container)).toContain("/cleaning.webp");
+  });
+
+  // FAILURE CAUGHT: a deleted old image outliving the detail.
+  it("old image only: shown until the detail lands with [], then the sub-category art", () => {
+    const s = service({ bannerImageUrl: OLD_IMAGE });
+    const { container, rerender } = render(banner(s, undefined));
+    expect(picture(container)).toBe(OLD_IMAGE);
+    rerender(banner(s, { media: [] }));
+    expect(picture(container)).toContain("/cleaning.webp");
+  });
+
+  // FAILURE CAUGHT: the art fallback leaking into uploads: a broken upload
+  // must read as a missing file (the icon), not as the category's picture.
+  it("an uploaded video that fails becomes the icon, not art", () => {
+    const { container } = render(banner(old(), { media: [vid("up"), copied] }));
+    fireEvent.error(slides(container)[0].querySelector("video")!);
+    expect(slides(container)[0].querySelector("img")).toBeNull();
+    expect(slides(container)[0].querySelector("[data-media-thumb] svg")).not.toBeNull();
+    expect(slides(container)[1].querySelector("video")).not.toBeNull();
   });
 });
 

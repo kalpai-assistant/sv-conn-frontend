@@ -1,6 +1,5 @@
 /**
- * SVC-545: one video slide of the service-sheet gallery (also the legacy
- * `bannerVideoUrl` rung).
+ * SVC-545: one video slide of the service-sheet gallery.
  *
  * - Plays muted and looped only while at least 60 % of it is on screen, and
  *   pauses otherwise. The observer's root is the viewport, which clips by
@@ -14,10 +13,11 @@
  *   play button, which plays on tap. Swiped away, it pauses and the button
  *   returns; nothing resumes on its own.
  * - A refused `play()` (power saving, autoplay policy) falls back to the same
- *   poster + button. A load error falls back to the placeholder.
+ *   poster + button. A load error falls back to the placeholder, or to
+ *   `fallback` when the caller gives one (the old banner video: SVC-560).
  * - Unmount (sheet closed, service swapped) pauses and disconnects.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, type LucideIcon } from "lucide-react";
 import { MediaThumb } from "@/components/MediaThumb";
 import { useT } from "@/i18n/LanguageProvider";
@@ -29,13 +29,13 @@ export function GalleryVideo({
   video,
   icon,
   reduceMotion,
-  onError,
+  fallback,
 }: {
   video: Pick<Media, "url" | "posterUrl">;
   icon: LucideIcon;
   reduceMotion: boolean;
-  /** Replaces the placeholder fallback (the legacy chain drops a rung). */
-  onError?: () => void;
+  /** Shown instead of the placeholder when the video fails to load. */
+  fallback?: ReactNode;
 }) {
   const { t } = useT();
   const ref = useRef<HTMLVideoElement>(null);
@@ -89,7 +89,13 @@ export function GalleryVideo({
     };
   }, [reduceMotion, start, failed]);
 
-  if (failed) return <MediaThumb icon={icon} className="h-full w-full" />;
+  if (failed) {
+    return fallback ? (
+      <div className="relative h-full w-full">{fallback}</div>
+    ) : (
+      <MediaThumb icon={icon} className="h-full w-full" />
+    );
+  }
 
   return (
     <div className="relative h-full w-full bg-accent">
@@ -101,7 +107,7 @@ export function GalleryVideo({
         loop
         playsInline
         preload="metadata"
-        onError={() => (onError ? onError() : setFailed(true))}
+        onError={() => setFailed(true)}
         className="h-full w-full object-cover object-top"
       />
       {showPlay && (
