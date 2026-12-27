@@ -146,6 +146,8 @@ describe("SVC-545 no media: art, never a grey or colour block", () => {
 describe("SVC-560 old banner URLs", () => {
   const OLD = "https://cdn.test/old.mp4";
   const OLD_IMAGE = "https://cdn.test/old.jpg";
+  /** The real file for L2, so `npm run check:assets` can resolve it. */
+  const L2_ART = "/images/subcategories/cleaning.webp";
   /** The row the migration copied from `banner_video_url`: own id, same URL, no poster. */
   const copied: Media = { ...vid("copied"), url: OLD, posterUrl: null };
   const old = (over: Partial<Service> = {}) => service({ bannerVideoUrl: OLD, ...over });
@@ -162,7 +164,7 @@ describe("SVC-560 old banner URLs", () => {
     expect(video(container)!.getAttribute("src")).toBe(OLD);
     rerender(banner(old(), { media: [] }));
     expect(video(container)).toBeNull();
-    expect(picture(container)).toContain("cleaning.webp");
+    expect(picture(container)).toBe(L2_ART);
     rerender(banner(old(), { media: [img("new")] }));
     expect(video(container)).toBeNull();
     expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toBe(img("new").url);
@@ -233,12 +235,10 @@ describe("SVC-560 old banner URLs", () => {
   it("the old video fails: art, and still art once the detail lands", () => {
     const { container, rerender } = render(banner(old(), undefined));
     fireEvent.error(video(container)!);
-    expect(picture(container)).toContain("/cleaning.webp");
+    expect(picture(container)).toBe(L2_ART);
     rerender(banner(old(), { media: [copied, img("a")] }));
     expect(video(container)).toBeNull();
-    expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toContain(
-      "/cleaning.webp",
-    );
+    expect(slides(container)[0].querySelector("img")!.getAttribute("src")).toBe(L2_ART);
     expect(slides(container)[1].querySelector("img")!.getAttribute("src")).toBe(img("a").url);
   });
 
@@ -250,9 +250,9 @@ describe("SVC-560 old banner URLs", () => {
     fireEvent.error(video(container)!);
     expect(picture(container)).toBe(OLD_IMAGE);
     fireEvent.error(container.querySelector("img")!);
-    expect(picture(container)).toContain("/cleaning.webp");
+    expect(picture(container)).toBe(L2_ART);
     rerender(banner(s, { media: [copied] }));
-    expect(picture(container)).toContain("/cleaning.webp");
+    expect(picture(container)).toBe(L2_ART);
   });
 
   // FAILURE CAUGHT: a deleted old image outliving the detail.
@@ -261,7 +261,7 @@ describe("SVC-560 old banner URLs", () => {
     const { container, rerender } = render(banner(s, undefined));
     expect(picture(container)).toBe(OLD_IMAGE);
     rerender(banner(s, { media: [] }));
-    expect(picture(container)).toContain("/cleaning.webp");
+    expect(picture(container)).toBe(L2_ART);
   });
 
   // FAILURE CAUGHT: the art fallback leaking into uploads: a broken upload
