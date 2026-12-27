@@ -39,6 +39,7 @@ const files = globSync(
     "lib/pro-decline.ts",
     "components/BottomNav.tsx",
     "components/LogoutButton.tsx",
+    "hooks/useSignOut.ts",
     "components/DeleteAccountButton.tsx",
     "components/NotificationsRow.tsx",
     "components/LocationGate.tsx",
@@ -55,6 +56,8 @@ const files = globSync(
     "routes/bookings.tsx",
     // SVC-535: the customer profile's group labels, rows, captions and values.
     "routes/profile.tsx",
+    // SVC-554: the cart's payment choice, footer and cancellation notice.
+    "routes/cart.tsx",
     // SVC-532: the floating cart pill.
     "components/cart/CartFab.tsx",
     // SVC-537: the login screen's promise, terms line, links and field label

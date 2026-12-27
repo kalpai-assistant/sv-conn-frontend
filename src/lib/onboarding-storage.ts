@@ -1,7 +1,18 @@
 // Per-step persistence for the provider onboarding wizard (SVC-93) so a
 // kill/restart resumes at the last step. Only the step + text fields are stored;
 // captured images (Blobs) are kept in memory and re-captured if the app restarts.
-const KEY = "provider-onboarding";
+//
+// SVC-554: one draft per user, under an `sc_` key so `clearSession` sweeps it
+// at logout. It used to be one key for the whole phone, so the next provider
+// to sign in opened the wizard on the previous person's details.
+const KEY_PREFIX = "sc_provider_onboarding_";
+
+/**
+ * The old key, shared by everyone on the phone. Deleted, never read: nobody
+ * can tell whose draft it is. `clearSession` deletes it too, for a phone where
+ * nobody opens the wizard again.
+ */
+export const LEGACY_DRAFT_KEY = "provider-onboarding";
 
 /**
  * SVC-507 moved the services step from last to first. The steps are now:
@@ -66,29 +77,34 @@ export function nextAfterPayout(draft: Partial<OnboardingDraft>): "services" | "
   return draft.servicesDone ? "finish" : "services";
 }
 
-export function loadOnboardingDraft(): Partial<OnboardingDraft> {
+export function loadOnboardingDraft(userId: string | undefined): Partial<OnboardingDraft> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(KEY);
+    window.localStorage.removeItem(LEGACY_DRAFT_KEY);
+    if (!userId) return {};
+    const raw = window.localStorage.getItem(KEY_PREFIX + userId);
     return raw ? migrateDraft(JSON.parse(raw) as Partial<OnboardingDraft>) : {};
   } catch {
     return {};
   }
 }
 
-export function saveOnboardingDraft(draft: OnboardingDraft): void {
-  if (typeof window === "undefined") return;
+export function saveOnboardingDraft(userId: string | undefined, draft: OnboardingDraft): void {
+  if (typeof window === "undefined" || !userId) return;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ ...draft, v: DRAFT_VERSION }));
+    window.localStorage.setItem(
+      KEY_PREFIX + userId,
+      JSON.stringify({ ...draft, v: DRAFT_VERSION }),
+    );
   } catch {
     // ignore quota / serialization errors
   }
 }
 
-export function clearOnboardingDraft(): void {
-  if (typeof window === "undefined") return;
+export function clearOnboardingDraft(userId: string | undefined): void {
+  if (typeof window === "undefined" || !userId) return;
   try {
-    window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(KEY_PREFIX + userId);
   } catch {
     // ignore
   }

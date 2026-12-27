@@ -1,6 +1,6 @@
 /**
- * /terms and /privacy open without login (SVC-37 carve-out, locked for
- * SVC-537).
+ * /terms, /privacy and /refund open without login (SVC-37 carve-out, locked
+ * for SVC-537; /refund since SVC-554).
  *
  * The login screen's terms line links to both pages while the user is
  * signed out. If either route fell behind the auth gate, the link would show
@@ -91,6 +91,31 @@ describe("legal pages, signed out", () => {
         await screen.findByRole("heading", { level: 1, name: heading }, WAIT),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /send otp/i })).not.toBeInTheDocument();
+    },
+    SLOW,
+  );
+
+  it(
+    "/refund states the fee that is really charged, with the date it changed",
+    async () => {
+      // FAILURE CAUGHT: /refund falling behind the login (the cart links to it
+      // and Razorpay reviews it), 1.1 going back to the "2 hours" rule the
+      // backend never applied, or new wording under an old date.
+      renderAt("/refund");
+
+      await screen.findByRole("heading", { level: 1, name: /Refund & Cancellation/ }, WAIT);
+      expect(
+        screen.getByText(
+          "After a professional has accepted, a cancellation fee of ₹49 applies to bookings paid online. It's deducted from the refund. Cash bookings have no cancellation fee.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Customers may cancel free of charge until a service professional accepts the booking.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/cancel.* 2 hours/i)).not.toBeInTheDocument();
+      expect(screen.getByText("Last updated: 27 December 2026")).toBeInTheDocument();
     },
     SLOW,
   );

@@ -331,6 +331,9 @@
   },
   "onboarding": {
     "stepOf": "Step {{step}} of {{total}}",
+    "leaveTitle": "Leave setup?",
+    "leaveBody": "Logging out clears your setup progress on this phone. You can start again any time.",
+    "leaveStay": "Keep going",
     "celebrateTitle": "You're all set!",
     "celebrateSubtitle": "One last step: how should we pay you?",
     "welcomeTitle": "You're about to earn like a pro",

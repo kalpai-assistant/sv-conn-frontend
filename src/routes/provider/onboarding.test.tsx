@@ -43,11 +43,12 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: () => mutation(updateBusinessName),
   useUploadBusinessImage: () => mutation(uploadBusinessImage),
   useSubmitKyc: () => mutation(vi.fn()),
+  useSetOnlineStatus: () => mutation(vi.fn()),
   useProviderServices: () => ({ data: [] }),
   useServices: () => ({ data: [] }),
 }));
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { name: "Rohan Kumar" }, updateUser }),
+  useAuth: () => ({ user: { id: "sp-1", name: "Rohan Kumar" }, updateUser, logout: vi.fn() }),
 }));
 vi.mock("@/lib/camera", () => ({
   isNativePlatform: () => false,
@@ -116,11 +117,12 @@ vi.mock("@/lib/haptics", () => ({
 }));
 
 import { Route } from "@/routes/provider/onboarding";
+import { setTokens } from "@/lib/api";
 import { runBackInterceptors } from "@/lib/back-interceptor";
 
 const Page = (Route as unknown as { component: () => ReactElement }).component;
 
-const DRAFT_KEY = "provider-onboarding";
+const DRAFT_KEY = "sc_provider_onboarding_sp-1";
 
 function logoFile() {
   return new File([new Uint8Array([137, 80, 78, 71])], "logo.png", { type: "image/png" });
@@ -129,6 +131,8 @@ function logoFile() {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
+  // SVC-554: the draft is saved only while there is a session.
+  setTokens("access", "refresh");
   // SVC-490: default initial step is now 0 (welcome hero). These step-1
   // tests focus on business-field behaviour, not the welcome screen, so
   // seed a draft at step 1 — mirrors the real resume path for any
@@ -557,7 +561,10 @@ describe("onboarding — Android back (SVC-511)", () => {
 
   // FAILURE CAUGHT: the interceptor swallowing back on the first screens, so
   // the app-level handler never runs and the provider cannot leave (AC5).
-  it("does not handle back on services or on the welcome screen", () => {
+  // SVC-554: only for a provider the root guard lets go; one it holds here is
+  // asked instead (onboarding-exit.test.tsx).
+  it("does not handle back on services or on the welcome screen once KYC is in", () => {
+    profile = { ...profile, kyc_status: "rejected" };
     window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1, v: 2 }));
     const { unmount } = render(<Page />);
     expect(pressBack()).toBe(false);

@@ -11,6 +11,16 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +30,7 @@ import { PayoutStep } from "@/components/provider/PayoutStep";
 import { ServiceAreaStep } from "@/components/provider/ServiceAreaStep";
 import { BusinessNameField } from "@/components/provider/BusinessNameField";
 import { LogoPicker } from "@/components/provider/LogoPicker";
+import { hasStoredAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Celebration } from "@/components/Celebration";
 import { CameraCapture } from "@/components/CameraCapture";
@@ -50,6 +61,8 @@ import {
 } from "@/hooks/useApi";
 import { errorText } from "@/i18n/errors";
 import { useT } from "@/i18n/LanguageProvider";
+import { useSignOut } from "@/hooks/useSignOut";
+import { isOnboardingIncomplete } from "@/lib/onboarding-gate";
 
 export const Route = createFileRoute("/provider/onboarding")({
   component: ProviderOnboardingPage,
@@ -69,11 +82,14 @@ const NUMBERED_STEPS = 5;
 function ProviderOnboardingPage() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
+  const userId = user?.id;
   const { data: profile, isLoading: profileLoading } = useProviderProfile();
   // SVC-376: the language is read from context on every render, so choosing
   // one in the first-run prompt re-renders this wizard in place — same step,
   // same typed fields — rather than remounting it.
   const { t, lang } = useT("provider");
+  const { t: tc } = useT();
+  const logOutLabel = tc("logout.button");
   const earnings = useOnboardingEarnings();
 
   const updateName = useUpdateName();
@@ -83,6 +99,11 @@ function ProviderOnboardingPage() {
   const uploadBusinessImage = useUploadBusinessImage();
   const submitKyc = useSubmitKyc();
 
+  // SVC-554: the way out of setup, from the header or Android back. The same
+  // sign-out as the profile's, so an online provider goes offline first.
+  const { signOut, isBusy: signingOut } = useSignOut(profile?.is_online);
+  const [leaving, setLeaving] = useState(false);
+
   // Resume from a saved draft (step + text fields); images are re-captured.
   // Fresh installs (draft.step undefined) land on step 0 — the SVC-490
   // welcome hero. A returning provider whose draft persisted mid-flow
@@ -90,7 +111,7 @@ function ProviderOnboardingPage() {
   // (it was cleared on prior finish) and so also lands on step 0, which is
   // the right shape — they see the rejection banner (added below) above
   // the welcome and tap "Start setup" when ready.
-  const draft = useMemo(() => loadOnboardingDraft(), []);
+  const draft = useMemo(() => loadOnboardingDraft(userId), [userId]);
   const [step, setStep] = useState(draft.step ?? 0);
   const [error, setError] = useState<string | null>(null);
 
@@ -168,8 +189,13 @@ function ProviderOnboardingPage() {
   };
 
   // Persist the resumable parts of the wizard on every change.
+  // SVC-554: not once the session has ended. A refused token refresh can call
+  // `logout()` between a render and this effect, which then runs after the
+  // draft was cleared and would write it back. `logout()` has dropped the
+  // tokens by then.
   useEffect(() => {
-    saveOnboardingDraft({
+    if (!hasStoredAuth()) return;
+    saveOnboardingDraft(userId, {
       step,
       name,
       languages,
@@ -179,7 +205,7 @@ function ProviderOnboardingPage() {
       // SVC-511: written once it has played; absent until then.
       ...(celebrated && { celebrated: true }),
     });
-  }, [step, name, languages, businessName, servicesDone, finishAfterServices, celebrated]);
+  }, [userId, step, name, languages, businessName, servicesDone, finishAfterServices, celebrated]);
 
   const saving =
     updateName.isPending ||
@@ -242,7 +268,7 @@ function ProviderOnboardingPage() {
   };
 
   const finish = () => {
-    clearOnboardingDraft();
+    clearOnboardingDraft(userId);
     navigate({ to: "/provider" });
   };
 
@@ -288,13 +314,19 @@ function ProviderOnboardingPage() {
   };
 
   // SVC-511: one screen back, in the order of the in-page Back buttons:
-  // payout → area → KYC → About → earnings card → services. On services and
-  // the welcome screen it is not handled, so the app's own back runs. No
-  // haptic: back is not a commitment (see `advanceToStep`).
+  // payout → area → KYC → About → earnings card → services. No haptic: back
+  // is not a commitment (see `advanceToStep`).
+  //
+  // On services and the welcome screen there is nothing before it. SVC-554: a
+  // provider the root guard holds here is asked whether to leave, because the
+  // app's own back would go to /provider and be sent straight back. Anyone
+  // else came by choice (Resubmit documents, no service area), so it is not
+  // handled and the app's back takes them Home. With no profile to tell them
+  // apart, ask: a wrong dialog is one tap, a wrong guess is the trap again.
   const goBack = (): boolean => {
     // Mid-save (About's Continue, KYC's Submit): stay put, or the save's own
     // advance would land the provider somewhere they did not go back to.
-    if (saving) return true;
+    if (saving || signingOut) return true;
     if (step >= 3) {
       setStep(step - 1);
       return true;
@@ -305,6 +337,10 @@ function ProviderOnboardingPage() {
     }
     if (step === 1 && showEarnings) {
       setShowEarnings(false);
+      return true;
+    }
+    if (!profile || isOnboardingIncomplete(user?.name, profile.kyc_status)) {
+      setLeaving(true);
       return true;
     }
     return false;
@@ -336,10 +372,37 @@ function ProviderOnboardingPage() {
             <span />
           )}
           {/* SVC-395: no Profile to reach mid-wizard, so the switch is here. */}
-          <LanguageChip />
+          <div className="flex shrink-0 items-center gap-1">
+            <LanguageChip />
+            {/* SVC-554: on every step. 44 px to tap, pulled in by the negative
+                margins so the header keeps its height and right edge. */}
+            <Button
+              variant="ghost"
+              className="-my-2 -mr-2 h-11 px-2 text-xs text-muted-foreground"
+              disabled={saving || signingOut}
+              onClick={() => setLeaving(true)}
+            >
+              {logOutLabel}
+            </Button>
+          </div>
         </div>
         {step >= 1 && <Progress value={(step / NUMBERED_STEPS) * 100} className="mt-2" />}
       </header>
+
+      <AlertDialog open={leaving} onOpenChange={setLeaving}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("onboarding.leaveTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("onboarding.leaveBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("onboarding.leaveStay")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => void signOut()}>
+              {logOutLabel}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {error && (
         <p className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>

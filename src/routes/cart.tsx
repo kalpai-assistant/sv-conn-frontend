@@ -47,6 +47,7 @@ import { SavedAddressesSheet } from "@/components/SavedAddressesSheet";
 import { SlotPickerSheet } from "@/components/cart/SlotPickerSheet";
 import { CouponsSheet } from "@/components/cart/CouponsSheet";
 import { PricingBreakdown } from "@/components/cart/PricingBreakdown";
+import { CANCELLATION_FEE_RUPEES } from "@/lib/cancellation-fee";
 import { formatRupees } from "@/lib/currency";
 import { clearPendingCoupon, getPendingCoupon } from "@/lib/pending-coupon";
 import { clearRebookAddressConfirm, getRebookAddressConfirm } from "@/lib/rebook-address-confirm";
@@ -644,12 +645,13 @@ export function CartPage() {
       )}
 
       {/* Cancellation policy notice */}
-      <p className="mx-4 mt-4 rounded-xl bg-secondary p-3 text-xs text-muted-foreground">
-        Free cancellation until a pro is assigned. ₹50 fee after that. See our{" "}
+      <p className="mx-4 mt-4 rounded-xl bg-secondary p-3 text-xs tabular-nums text-muted-foreground">
+        {t("cartCancellation.rule", { fee: formatRupees(CANCELLATION_FEE_RUPEES) })}{" "}
+        {t("cartCancellation.policyBefore")}{" "}
         <Link to="/refund" className="font-medium text-primary underline">
-          cancellation policy
+          {t("cartCancellation.policyLink")}
         </Link>
-        .
+        {t("cartCancellation.policyAfter")}
       </p>
 
       {/* Sticky Book & Pay */}

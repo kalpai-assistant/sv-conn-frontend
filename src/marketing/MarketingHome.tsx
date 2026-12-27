@@ -65,6 +65,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { CANCELLATION_FEE_RUPEES } from "@/lib/cancellation-fee";
 import { trackEvent } from "./analytics";
 import { Reveal } from "./Reveal";
 import { FacebookIcon, InstagramIcon, LinkedInIcon, XIcon, YouTubeIcon } from "./SocialIcons";
@@ -337,7 +338,7 @@ const MISSION = [
 //   - OTP mechanism    → AuthFlow + cart booking path
 //   - Beta coverage    → ops reality; don't promise what dispatch can't
 //   - iOS install flow → /download Safari A2HS path
-//   - Cancellation     → refund.md §1.2
+//   - Cancellation     → refund.md §1.1 and §1.2
 //
 // Deliberately NOT added (each has a reason):
 //   - "Do you offer same-day service?" — dispatch can't honestly promise.
@@ -373,7 +374,7 @@ const FAQS = [
   },
   {
     q: "Can I cancel after booking?",
-    a: "Yes. Cancellation is free before a professional is en route; once they've started heading to your address a small visit/inspection charge may apply. Our refund policy spells out the exact timing.",
+    a: `Yes. Cancellation is free until a professional accepts your booking. After that, a ₹${CANCELLATION_FEE_RUPEES} fee applies to bookings paid online and is taken out of your refund. Cash bookings have no cancellation fee. Once they're on the way, a visit/inspection charge may also apply. Our refund policy has the full detail.`,
   },
   {
     q: "Is there an iPhone app?",

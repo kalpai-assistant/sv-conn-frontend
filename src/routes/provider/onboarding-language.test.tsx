@@ -41,6 +41,7 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: mutation,
   useUploadBusinessImage: mutation,
   useSubmitKyc: mutation,
+  useSetOnlineStatus: mutation,
   useProviderServices: () => ({ data: [] }),
   useServices: () => ({ data: [] }),
 }));
@@ -80,10 +81,11 @@ vi.mock("@/components/provider/ServiceAreaStep", () => ({ ServiceAreaStep: () =>
 import { Route } from "@/routes/provider/onboarding";
 import { FirstRunLanguagePrompt } from "@/components/language/FirstRunLanguagePrompt";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { setTokens } from "@/lib/api";
 import { getStoredLanguage, resetStoredLanguageForTests } from "@/i18n/language";
 
 const Page = (Route as unknown as { component: () => ReactElement }).component;
-const DRAFT_KEY = "provider-onboarding";
+const DRAFT_KEY = "sc_provider_onboarding_sp-new";
 
 function renderOnboarding() {
   return render(
@@ -97,6 +99,8 @@ function renderOnboarding() {
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
+  // SVC-554: the draft is saved only while there is a session.
+  setTokens("access", "refresh");
   // SVC-490: default initial step is now 0 (welcome hero). These tests
   // focus on the language prompt + step-1 flow, not the welcome screen,
   // so seed a draft at step 1 — mirrors a provider who has moved past
