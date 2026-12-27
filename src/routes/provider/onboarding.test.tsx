@@ -43,11 +43,12 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: () => mutation(updateBusinessName),
   useUploadBusinessImage: () => mutation(uploadBusinessImage),
   useSubmitKyc: () => mutation(vi.fn()),
+  useSetOnlineStatus: () => mutation(vi.fn()),
   useProviderServices: () => ({ data: [] }),
   useServices: () => ({ data: [] }),
 }));
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "sp-1", name: "Rohan Kumar" }, updateUser }),
+  useAuth: () => ({ user: { id: "sp-1", name: "Rohan Kumar" }, updateUser, logout: vi.fn() }),
 }));
 vi.mock("@/lib/camera", () => ({
   isNativePlatform: () => false,
@@ -560,7 +561,10 @@ describe("onboarding — Android back (SVC-511)", () => {
 
   // FAILURE CAUGHT: the interceptor swallowing back on the first screens, so
   // the app-level handler never runs and the provider cannot leave (AC5).
-  it("does not handle back on services or on the welcome screen", () => {
+  // SVC-554: only for a provider the root guard lets go; one it holds here is
+  // asked instead (onboarding-exit.test.tsx).
+  it("does not handle back on services or on the welcome screen once KYC is in", () => {
+    profile = { ...profile, kyc_status: "rejected" };
     window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 1, v: 2 }));
     const { unmount } = render(<Page />);
     expect(pressBack()).toBe(false);

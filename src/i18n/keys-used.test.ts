@@ -39,6 +39,7 @@ const files = globSync(
     "lib/pro-decline.ts",
     "components/BottomNav.tsx",
     "components/LogoutButton.tsx",
+    "hooks/useSignOut.ts",
     "components/DeleteAccountButton.tsx",
     "components/NotificationsRow.tsx",
     "components/LocationGate.tsx",

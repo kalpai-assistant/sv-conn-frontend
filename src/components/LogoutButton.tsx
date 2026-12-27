@@ -25,9 +25,7 @@
  * exactly the failure SVC-255 was raised about, arrived at from the other side.
  */
 import { useCallback, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { Loader2, LogOut } from "lucide-react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,8 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ListRow } from "@/components/ListRow";
-import { useAuth } from "@/lib/auth-context";
-import { useSetOnlineStatus } from "@/hooks/useApi";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useT } from "@/i18n/LanguageProvider";
 
 interface LogoutButtonProps {
@@ -70,41 +67,8 @@ export function LogoutButton({
 }: LogoutButtonProps) {
   // SVC-375: translated on provider/Pro routes only; English on /profile.
   const { t } = useT();
-  const navigate = useNavigate();
-  const { logout } = useAuth();
-  const setOnlineStatus = useSetOnlineStatus();
+  const { signOut, isBusy } = useSignOut(isOnline);
   const [confirming, setConfirming] = useState(false);
-  const [isBusy, setIsBusy] = useState(false);
-
-  const signOut = useCallback(async () => {
-    setIsBusy(true);
-    try {
-      // Only meaningful for a provider who is actually online. Awaited so the
-      // call goes out while the JWT still exists — `logout()` clears it on the
-      // next line.
-      if (isOnline) {
-        try {
-          await setOnlineStatus.mutateAsync(false);
-        } catch {
-          // Signing out must never be blocked by the network. `logout()` is
-          // entirely local and works offline today — verified on device — and
-          // trapping someone in an account to protect a database flag would be
-          // the wrong trade, especially on a handed-back or borrowed phone.
-          //
-          // But the failure is not swallowed either: silently leaving them
-          // online reproduces the very bug this fixes. Say it, and say what
-          // undoes it.
-          toast.error(t("logout.stillOnline"), { description: t("logout.stillOnlineDetail") });
-        }
-      }
-      logout();
-      // Replace: back after signing out must not return to a route that
-      // expects a signed-in user.
-      navigate({ to: "/", replace: true });
-    } finally {
-      setIsBusy(false);
-    }
-  }, [isOnline, setOnlineStatus, logout, navigate, t]);
 
   const handleClick = useCallback(() => {
     // A provider mid-shift is about to stop receiving paid work, and nothing

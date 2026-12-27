@@ -41,6 +41,7 @@ vi.mock("@/hooks/useApi", () => ({
   useUpdateBusinessName: mutation,
   useUploadBusinessImage: mutation,
   useSubmitKyc: mutation,
+  useSetOnlineStatus: mutation,
   useProviderServices: () => ({ data: [] }),
   useServices: () => ({ data: [] }),
 }));
