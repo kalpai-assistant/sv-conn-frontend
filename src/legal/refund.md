@@ -4,8 +4,8 @@
 
 1.1 Customer Cancellation
 
-- Customers may cancel a booking free of charge up to 2 hours before the scheduled service time.
-- Cancellations made within 2 hours of the scheduled service may attract a cancellation fee.
+- Customers may cancel free of charge until a service professional accepts the booking.
+- After a professional has accepted, a cancellation fee of ₹49 applies to bookings paid online. It's deducted from the refund. Cash bookings have no cancellation fee.
 
   1.2 Professional Already Assigned or Arrived
 

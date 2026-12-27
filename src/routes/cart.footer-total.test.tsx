@@ -311,3 +311,17 @@ describe("button text", () => {
     expect(book).toHaveTextContent(/^Book$/);
   });
 });
+
+describe("cancellation notice (SVC-554)", () => {
+  it("states the ₹49 fee, only for paying online, and links the policy", () => {
+    // FAILURE CAUGHT: an amount other than the one charged (it said ₹50), or a
+    // fee announced to cash customers, who never pay one.
+    render(<CartPage />);
+
+    const link = screen.getByText("cancellation policy");
+    expect(link.closest("p")).toHaveTextContent(
+      "Free cancellation until a pro is assigned. ₹49 fee after that if you pay online. See our cancellation policy.",
+    );
+    expect(link).toHaveAttribute("to", "/refund");
+  });
+});

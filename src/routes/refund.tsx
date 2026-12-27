@@ -16,7 +16,7 @@ export const Route = createFileRoute("/refund")({
   component: RefundPage,
 });
 
-const LAST_UPDATED = "19 July 2026";
+const LAST_UPDATED = "27 December 2026";
 
 function RefundPage() {
   return <LegalPage markdown={refundMd} lastUpdated={LAST_UPDATED} />;

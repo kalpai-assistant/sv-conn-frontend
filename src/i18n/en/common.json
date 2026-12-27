@@ -251,6 +251,12 @@
     "cash": "Cash after service",
     "cashCaption": "Pay the professional when the job is done"
   },
+  "cartCancellation": {
+    "rule": "Free cancellation until a pro is assigned. {{fee}} fee after that if you pay online.",
+    "policyBefore": "See our",
+    "policyLink": "cancellation policy",
+    "policyAfter": "."
+  },
   "cartFooter": {
     "viewBill": "View bill",
     "bookAndPay": "Book & pay",
