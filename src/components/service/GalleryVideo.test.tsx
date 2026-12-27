@@ -226,3 +226,87 @@ describe("SVC-545 GalleryVideo, reduced motion", () => {
     expect(playButton()).toBeNull();
   });
 });
+
+// Device pass F1: a video without a poster, waiting behind the play button,
+// showed Android WebView's own grey play picture.
+describe("SVC-560 GalleryVideo, no poster and a fallback (the old banner video)", () => {
+  const OLD = { url: "https://cdn.test/old.mp4", posterUrl: null };
+  const old = (reduceMotion: boolean, video: { url: string; posterUrl: string | null } = OLD) => (
+    <GalleryVideo
+      video={video}
+      icon={Sparkles}
+      reduceMotion={reduceMotion}
+      fallback={<div data-testid="art" />}
+    />
+  );
+  const art = () => screen.queryByTestId("art");
+
+  // FAILURE CAUGHT: the grey picture behind the button; the art covering the
+  // button; or the art replacing the <video>, which then can't play on tap.
+  it("reduced motion: the art behind the button, over a mounted video; a tap uncovers it", async () => {
+    const { container } = render(old(true));
+    const video = container.querySelector("video");
+    show(1);
+    expect(video).not.toBeNull();
+    expect(art()).not.toBeNull();
+    // Paint order: the video, then the art, then the button.
+    const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(video!.compareDocumentPosition(art()!) & FOLLOWING).toBeTruthy();
+    expect(art()!.compareDocumentPosition(playButton()!) & FOLLOWING).toBeTruthy();
+
+    fireEvent.click(playButton()!);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(art()).toBeNull();
+    expect(container.querySelector("video")).toBe(video);
+  });
+
+  // FAILURE CAUGHT: the art tied to reduced motion instead of the button, so
+  // a refused autoplay (power saving) still shows the grey picture.
+  it("a refused play() without reduced motion: the same art and button", async () => {
+    play.mockImplementationOnce(() => Promise.reject(new Error("NotAllowedError")));
+    const { container } = render(old(false));
+    show(1);
+    await act(async () => {});
+    expect(art()).not.toBeNull();
+    expect(playButton()).not.toBeNull();
+    expect(container.querySelector("video")).not.toBeNull();
+  });
+
+  // FAILURE CAUGHT: art hiding a video that plays on its own.
+  it("normal autoplay: no art over the video", async () => {
+    render(old(false));
+    expect(art()).toBeNull();
+    show(1);
+    await act(async () => {});
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(art()).toBeNull();
+  });
+
+  // FAILURE CAUGHT: the art covering a real poster.
+  it("a video with a poster keeps its poster, with no art", () => {
+    const { container } = render(old(true, VIDEO));
+    expect(playButton()).not.toBeNull();
+    expect(art()).toBeNull();
+    expect(container.querySelector("video")!.getAttribute("poster")).toBe(VIDEO.posterUrl);
+  });
+
+  // FAILURE CAUGHT: no poster at all, so WebView draws its grey picture
+  // between the tap and the first frame.
+  it("without a poster, the video gets a blank inline one", () => {
+    const { container } = render(old(false));
+    expect(container.querySelector("video")!.getAttribute("poster")).toMatch(/^data:image\/gif/);
+  });
+
+  // FAILURE CAUGHT: the art remounting when the video behind it fails (its
+  // picture reloads, and one that had failed is tried again).
+  it("the video fails behind the art: the same art node, no button", () => {
+    const { container } = render(old(true));
+    const before = art();
+    fireEvent.error(container.querySelector("video")!);
+    expect(container.querySelector("video")).toBeNull();
+    expect(before).not.toBeNull();
+    expect(art()).toBe(before);
+    expect(playButton()).toBeNull();
+  });
+});

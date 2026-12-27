@@ -20,7 +20,8 @@
  *
  * A runtime error drops to the next picture (art), or turns one slide into
  * the placeholder (gallery) without touching the others. The old video's
- * slide falls back to the art chain instead, before and after the detail.
+ * slide falls back to the art chain instead, before and after the detail, and
+ * has it behind the play button too, as it has no poster.
  *
  * Full-width 40:17 (~2.35:1). The SVC-293 note still holds: the video sits on
  * `object-top`, so all cropping comes off the bottom of the source, where
