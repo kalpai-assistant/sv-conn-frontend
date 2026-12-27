@@ -5,7 +5,10 @@
  * services exactly once.
  */
 import { beforeEach, describe, expect, it } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { clearSession } from "./session";
 import {
+  clearOnboardingDraft,
   DRAFT_VERSION,
   loadOnboardingDraft,
   migrateDraft,
@@ -14,7 +17,8 @@ import {
   saveOnboardingDraft,
 } from "./onboarding-storage";
 
-const KEY = "provider-onboarding";
+const USER = "sp-a";
+const KEY = "sc_provider_onboarding_sp-a";
 
 beforeEach(() => window.localStorage.clear());
 
@@ -77,19 +81,68 @@ describe("load / save round trip", () => {
   // stored old draft (no `v`) is still resumed with the old numbering.
   it("loads a stored old-order draft at old step 5 onto services", () => {
     window.localStorage.setItem(KEY, JSON.stringify({ step: 5, name: "Rohan", languages: [] }));
-    expect(loadOnboardingDraft()).toMatchObject({ step: 1, finishAfterServices: true });
+    expect(loadOnboardingDraft(USER)).toMatchObject({ step: 1, finishAfterServices: true });
   });
 
   it("loads a stored old-order draft at old step 3 onto the service area", () => {
     window.localStorage.setItem(KEY, JSON.stringify({ step: 3, name: "Rohan", languages: [] }));
-    expect(loadOnboardingDraft()).toMatchObject({ step: 4, servicesDone: false });
+    expect(loadOnboardingDraft(USER)).toMatchObject({ step: 4, servicesDone: false });
   });
 
   // Catches: a save without the version, so the next launch migrates a
   // current draft as if it were old.
   it("stamps every save with the current version", () => {
-    saveOnboardingDraft({ step: 1, name: "", languages: [] });
+    saveOnboardingDraft(USER, { step: 1, name: "", languages: [] });
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").v).toBe(DRAFT_VERSION);
-    expect(loadOnboardingDraft().step).toBe(1);
+    expect(loadOnboardingDraft(USER).step).toBe(1);
+  });
+});
+
+describe("one draft per user (SVC-554)", () => {
+  const draftOfA = { step: 3, name: "Person A", languages: ["Hindi"], businessName: "A Services" };
+
+  // FAILURE CAUGHT: one key for everyone, so the next provider on a shared
+  // phone opens the wizard on the previous person's name and business.
+  it("never gives one user another user's draft", () => {
+    saveOnboardingDraft("sp-a", draftOfA);
+    expect(loadOnboardingDraft("sp-b")).toEqual({});
+    saveOnboardingDraft("sp-b", { step: 1, name: "", languages: [] });
+    expect(loadOnboardingDraft("sp-a")).toMatchObject(draftOfA);
+  });
+
+  // FAILURE CAUGHT: finishing the wizard clearing someone else's draft, or
+  // leaving one's own behind.
+  it("clears only the user's own draft", () => {
+    saveOnboardingDraft("sp-a", draftOfA);
+    saveOnboardingDraft("sp-b", { step: 1, name: "", languages: [] });
+    clearOnboardingDraft("sp-b");
+    expect(loadOnboardingDraft("sp-b")).toEqual({});
+    expect(loadOnboardingDraft("sp-a")).toMatchObject(draftOfA);
+  });
+
+  // FAILURE CAUGHT: the old shared draft adopted by whoever opens the wizard
+  // first after the update. Nobody can tell whose it is.
+  it("deletes the old shared draft on load and never returns it", () => {
+    window.localStorage.setItem("provider-onboarding", JSON.stringify({ ...draftOfA, v: 2 }));
+    expect(loadOnboardingDraft("sp-b")).toEqual({});
+    expect(window.localStorage.getItem("provider-onboarding")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: a missing id building a key such as
+  // "sc_provider_onboarding_undefined", which every such user would share.
+  it("stores nothing without a user", () => {
+    saveOnboardingDraft(undefined, draftOfA);
+    expect(window.localStorage).toHaveLength(0);
+    expect(loadOnboardingDraft(undefined)).toEqual({});
+  });
+
+  // FAILURE CAUGHT: a draft outliving logout: a key clearSession's `sc_`
+  // sweep misses, or the old key left on a phone where nobody opens the
+  // wizard again.
+  it("clearSession removes every draft, the old one included", () => {
+    saveOnboardingDraft("sp-a", draftOfA);
+    window.localStorage.setItem("provider-onboarding", JSON.stringify(draftOfA));
+    clearSession(new QueryClient());
+    expect(window.localStorage).toHaveLength(0);
   });
 });

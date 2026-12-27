@@ -20,6 +20,7 @@ import { PayoutStep } from "@/components/provider/PayoutStep";
 import { ServiceAreaStep } from "@/components/provider/ServiceAreaStep";
 import { BusinessNameField } from "@/components/provider/BusinessNameField";
 import { LogoPicker } from "@/components/provider/LogoPicker";
+import { hasStoredAuth } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Celebration } from "@/components/Celebration";
 import { CameraCapture } from "@/components/CameraCapture";
@@ -69,6 +70,7 @@ const NUMBERED_STEPS = 5;
 function ProviderOnboardingPage() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
+  const userId = user?.id;
   const { data: profile, isLoading: profileLoading } = useProviderProfile();
   // SVC-376: the language is read from context on every render, so choosing
   // one in the first-run prompt re-renders this wizard in place — same step,
@@ -90,7 +92,7 @@ function ProviderOnboardingPage() {
   // (it was cleared on prior finish) and so also lands on step 0, which is
   // the right shape — they see the rejection banner (added below) above
   // the welcome and tap "Start setup" when ready.
-  const draft = useMemo(() => loadOnboardingDraft(), []);
+  const draft = useMemo(() => loadOnboardingDraft(userId), [userId]);
   const [step, setStep] = useState(draft.step ?? 0);
   const [error, setError] = useState<string | null>(null);
 
@@ -168,8 +170,13 @@ function ProviderOnboardingPage() {
   };
 
   // Persist the resumable parts of the wizard on every change.
+  // SVC-554: not once the session has ended. A refused token refresh can call
+  // `logout()` between a render and this effect, which then runs after the
+  // draft was cleared and would write it back. `logout()` has dropped the
+  // tokens by then.
   useEffect(() => {
-    saveOnboardingDraft({
+    if (!hasStoredAuth()) return;
+    saveOnboardingDraft(userId, {
       step,
       name,
       languages,
@@ -179,7 +186,7 @@ function ProviderOnboardingPage() {
       // SVC-511: written once it has played; absent until then.
       ...(celebrated && { celebrated: true }),
     });
-  }, [step, name, languages, businessName, servicesDone, finishAfterServices, celebrated]);
+  }, [userId, step, name, languages, businessName, servicesDone, finishAfterServices, celebrated]);
 
   const saving =
     updateName.isPending ||
@@ -242,7 +249,7 @@ function ProviderOnboardingPage() {
   };
 
   const finish = () => {
-    clearOnboardingDraft();
+    clearOnboardingDraft(userId);
     navigate({ to: "/provider" });
   };
 

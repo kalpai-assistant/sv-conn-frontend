@@ -23,6 +23,8 @@
  *     for user B — but only after the stale fallback flashed.
  *   - Any future `sc_` key gets this for free. The whole point of this
  *     helper is that a new user-scoped store needs no bespoke teardown.
+ * - `provider-onboarding` — the provider wizard's draft from before SVC-554,
+ *   when it was one key for the whole phone. Drafts are `sc_` keys now.
  *
  * ## What this does NOT clear (non-goals, see SVC-350)
  *
@@ -43,6 +45,7 @@
  * read-then-delete, so a StrictMode double-invocation is safe.
  */
 import type { QueryClient } from "@tanstack/react-query";
+import { LEGACY_DRAFT_KEY } from "./onboarding-storage";
 
 const USER_SCOPED_KEY_PREFIX = "sc_";
 
@@ -61,6 +64,7 @@ export function clearSession(queryClient: QueryClient): void {
       if (key && key.startsWith(USER_SCOPED_KEY_PREFIX)) keys.push(key);
     }
     for (const key of keys) window.localStorage.removeItem(key);
+    window.localStorage.removeItem(LEGACY_DRAFT_KEY);
   } catch {
     // Private mode / quota. The in-memory React Query clear already landed; a
     // storage write failing here isn't worth throwing out of a logout path.
