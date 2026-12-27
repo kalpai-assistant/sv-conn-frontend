@@ -15,6 +15,8 @@
  * takes precedence; the fallback never renders alongside real copy.
  */
 import type { UI_ServiceFAQ } from "@/hooks/useApi";
+import { CANCELLATION_FEE_RUPEES } from "@/lib/cancellation-fee";
+import { formatRupees } from "@/lib/currency";
 import {
   Accordion,
   AccordionContent,
@@ -30,8 +32,7 @@ const FALLBACK_FAQS: UI_ServiceFAQ[] = [
   },
   {
     question: "Can I reschedule or cancel?",
-    answer:
-      "Yes. You can reschedule up to 2 hours before your slot without any charge. Cancellations within 2 hours of the slot may be billed up to a visit fee — check the booking confirmation for the exact window.",
+    answer: `Yes. You can reschedule up to 2 hours before your slot without any charge. Cancelling is free until a professional accepts your booking. After that, a ${formatRupees(CANCELLATION_FEE_RUPEES)} fee applies if you paid online. Cash bookings have no cancellation fee.`,
   },
   {
     question: "What if I'm not satisfied?",
