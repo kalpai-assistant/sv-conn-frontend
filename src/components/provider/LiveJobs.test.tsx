@@ -141,3 +141,31 @@ describe("when the fetch fails", () => {
     expect(screen.queryByText(/no jobs right now/i)).toBeNull();
   });
 });
+
+describe("a job past its slot (SVC-557)", () => {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const two = (minutes: number) => [
+    job({ id: "a", hasSlot: true, scheduledAt: ago(minutes) }),
+    job({ id: "b", hasSlot: true, scheduledAt: ago(minutes) }),
+  ];
+
+  // FAILURE CAUGHT: text-warning straight on the blue strip, which is 1.09:1
+  // in light: invisible. There it has to be the solid chip.
+  it("is a warning chip on the blue strip, and warning text in the queue", () => {
+    render(<LiveJobs {...ok} jobs={two(25.5)} />);
+    const [strip, row] = screen.getAllByText("Late by 25 min");
+    expect(strip.closest(".bg-primary")).not.toBeNull();
+    expect(strip).toHaveClass("bg-warning", "text-warning-foreground");
+    expect(strip).not.toHaveClass("text-warning");
+    expect(row).toHaveClass("text-warning");
+  });
+
+  // FAILURE CAUGHT: a chip, or the warning colour, on a job that isn't late.
+  it("keeps its usual look until it is 5 minutes late", () => {
+    render(<LiveJobs {...ok} jobs={two(3)} />);
+    const [strip, row] = screen.getAllByText("now");
+    expect(strip).toHaveClass("text-primary-foreground/85");
+    expect(strip).not.toHaveClass("bg-warning");
+    expect(row).not.toHaveClass("text-warning");
+  });
+});

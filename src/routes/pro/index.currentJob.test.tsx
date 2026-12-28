@@ -110,11 +110,35 @@ describe("Pro home's current job (SVC-541)", () => {
     const { container } = render(<Home />);
     const els = display(container);
     expect(els).toHaveLength(1);
-    expect(els[0]).toHaveTextContent(dueIn(job({}), NOW));
+    expect(els[0]).toHaveTextContent(dueIn(job({}), NOW).text);
     expect(els[0]).toHaveClass("text-2xl", "font-bold");
     // In the body (inside the job's link), not the primary header bar.
     expect(els[0].closest("a")).not.toBeNull();
     expect(els[0].closest(".bg-primary")).toBeNull();
+  });
+
+  // FAILURE CAUGHT (SVC-557): the big line still in the ordinary colour when
+  // late, a second display element for it, or a queued row left muted.
+  it("shows a late job, and a late queued one, in the warning colour", () => {
+    const late = { hasSlot: true, scheduledAt: "2026-12-23T09:35:00" };
+    jobs.value = [job(late), job({ id: "b2", ...late })];
+    const { container } = render(<Home />);
+    const [big, row] = screen.getAllByText("Late by 25 min");
+    expect(display(container)).toEqual([big]);
+    expect(big).toHaveClass("text-2xl", "font-bold", "text-warning");
+    expect(big).not.toHaveClass("text-foreground");
+    expect(row).toHaveClass("text-warning");
+  });
+
+  // FAILURE CAUGHT: the warning colour on every job, or on past slots that
+  // still read "now".
+  it("keeps the usual colours when nothing is late", () => {
+    const now = { hasSlot: true, scheduledAt: "2026-12-23T09:57:00" };
+    jobs.value = [job(now), job({ id: "b2", ...now })];
+    render(<Home />);
+    const [big, row] = screen.getAllByText("now");
+    expect(big).toHaveClass("text-foreground");
+    for (const el of [big, row]) expect(el).not.toHaveClass("text-warning");
   });
 
   // FAILURE CAUGHT: a job with no slot time renders an empty display node (a

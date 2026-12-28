@@ -11,7 +11,7 @@
  * leaving without choosing is allowed.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const addresses = vi.fn();
@@ -120,5 +120,19 @@ describe("picking", () => {
     render(<SavedAddressesSheet onClose={vi.fn()} onPick={vi.fn()} />);
 
     expect(screen.getAllByRole("button", { name: /options for/i })).toHaveLength(2);
+  });
+});
+
+describe("deleting from the sheet", () => {
+  // FAILURE CAUGHT (SVC-557): red on /addresses and blue here, for the same
+  // delete.
+  it("asks first, with a destructive confirm", async () => {
+    const user = userEvent.setup();
+    render(<SavedAddressesSheet onClose={vi.fn()} onPick={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: /options for home/i }));
+    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByRole("button", { name: /^delete$/i })).toHaveClass("bg-destructive");
   });
 });

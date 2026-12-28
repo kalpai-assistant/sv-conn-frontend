@@ -456,6 +456,8 @@
     "title": "मेरी सर्विस",
     "description": "पहले वे कैटेगरी चुनें जिनमें आप काम करते हैं, फिर अपनी सर्विस।",
     "selected": "{{count}} चुनी गईं",
+    "groupCount_one": "{{count}} सर्विस",
+    "groupCount_other": "{{count}} सर्विस",
     "locked": "आपका KYC सत्यापित होते ही सर्विस खुल जाएँगी।",
     "kycBlocked": "काम पाने के लिए KYC पूरा करें।",
     "toggleFailed": "कुछ गड़बड़ हो गई",

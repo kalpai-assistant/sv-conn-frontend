@@ -88,6 +88,8 @@ describe("declining", () => {
     render(<EnRouteStep bookingId="b1" actor="pro" />);
     fireEvent.click(screen.getByRole("button", { name: /can’t do this job/i }));
     expect(screen.getByRole("alertdialog")).toHaveTextContent(/can’t take it back/i);
+    // FAILURE CAUGHT (SVC-557): giving up a job for good looks like a safe tap.
+    expect(screen.getByRole("button", { name: /^decline$/i })).toHaveClass("bg-destructive");
     fireEvent.click(screen.getByRole("button", { name: /keep the job/i }));
     expect(declineMutate).not.toHaveBeenCalled();
   });

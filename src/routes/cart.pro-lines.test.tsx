@@ -361,7 +361,11 @@ describe("409 PRICE_CHANGED", () => {
   it("Confirm re-prices the lines and books again at the new price", async () => {
     const dialog = await bookIntoPriceChange();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Book at new price" }));
+    const book = within(dialog).getByRole("button", { name: "Book at new price" });
+    // FAILURE CAUGHT (SVC-557): a sweep that paints this red. Booking loses nothing.
+    expect(book).toHaveClass("bg-primary");
+    expect(book).not.toHaveClass("bg-destructive");
+    await userEvent.click(book);
 
     expect(storePriceChanges).toHaveBeenCalledWith([
       { serviceVariantId: "v-suv", currentPrice: 520 },
@@ -548,7 +552,10 @@ describe("409 SP_UNAVAILABLE", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("This pro can't take your booking right now")).toBeTruthy();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Choose another pro" }));
+    const choose = within(dialog).getByRole("button", { name: "Choose another pro" });
+    expect(choose).toHaveClass("bg-primary");
+    expect(choose).not.toHaveClass("bg-destructive");
+    await userEvent.click(choose);
 
     expect(clearPro).toHaveBeenCalledWith("sp-a");
     expect(openProSelection).toHaveBeenCalledWith(WASH, "v-suv");

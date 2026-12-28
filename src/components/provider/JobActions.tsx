@@ -226,6 +226,7 @@ export function GiveBackJob({ bookingId }: { bookingId: string }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancel.isPending}>{t("job.keepJob")}</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 giveBack();

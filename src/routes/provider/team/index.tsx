@@ -352,6 +352,7 @@ function MyTeamPage() {
               {t("team.keep")}
             </AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 confirmRemove();
@@ -403,12 +404,12 @@ function MyTeamPage() {
               {t("team.keep")}
             </AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 confirmRevoke();
               }}
               disabled={revokeInvite.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {revokeInvite.isPending ? t("team.revoking") : t("team.revoke")}
             </AlertDialogAction>

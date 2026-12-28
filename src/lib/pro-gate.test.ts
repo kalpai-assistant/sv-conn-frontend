@@ -10,9 +10,11 @@ import {
   consumesLanding,
   nextLandedFor,
   proGateVerdict,
+  proStateFrom,
   providerSeesInviteRoute,
   skipsLocationGate,
 } from "@/lib/pro-gate";
+import type { ProMe } from "@/hooks/usePro";
 
 describe("the Pro app's routes", () => {
   it("let a Pro in", () => {
@@ -193,5 +195,44 @@ describe("signing out and back in", () => {
     expect(render(RAVI, false, "/")).toBe("pass");
     render(undefined, true, "/");
     expect(render(RAVI, false, "/")).toBe("to-pro");
+  });
+});
+
+describe("who /pros/me says they are (SVC-558)", () => {
+  const TEAM_PRO = { is_self: false } as ProMe;
+  const from = (over: Partial<Parameters<typeof proStateFrom>[0]>) =>
+    proStateFrom({ isConsumer: true, me: undefined, isPending: false, isError: false, ...over });
+
+  // FAILURE CAUGHT: one failed poll turning a known Pro into "error", so the
+  // location gate covers their /profile.
+  it("keeps a known team Pro through a failed refetch", () => {
+    const state = from({ me: TEAM_PRO, isError: true });
+    expect(state).toBe("pro");
+    expect(skipsLocationGate("/profile", state)).toBe(true);
+  });
+
+  // FAILURE CAUGHT: "use the held answer" applied to `null` too. Someone who
+  // has just accepted an invite holds a stale null; calling them "not-pro"
+  // sends them home from /pro and uses up their landing.
+  it("doesn't trust a held 'not a Pro' once a refetch has failed", () => {
+    const state = from({ me: null, isError: true });
+    expect(state).toBe("error");
+    expect(proGateVerdict({ pathname: "/pro", proState: state, landed: false })).toBe("pass");
+    expect(consumesLanding("/", state, true)).toBe(false);
+  });
+
+  it("is an error when it failed with no answer at all", () => {
+    expect(from({ isError: true })).toBe("error");
+  });
+
+  // FAILURE CAUGHT: the extraction changing what the gate said before it.
+  it.each([
+    ["still asking", { isPending: true }, "loading"],
+    ["a team Pro", { me: TEAM_PRO }, "pro"],
+    ["a 404", { me: null }, "not-pro"],
+    ["a Pro-for-self", { me: { is_self: true } as ProMe }, "not-pro"],
+    ["a provider account, never asked", { isConsumer: false, isPending: true }, "not-pro"],
+  ])("%s", (_, over, state) => {
+    expect(from(over)).toBe(state);
   });
 });

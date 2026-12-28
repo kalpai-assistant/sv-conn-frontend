@@ -456,6 +456,8 @@
     "title": "Services I offer",
     "description": "Pick the categories you work in, then the services you offer.",
     "selected": "{{count}} selected",
+    "groupCount_one": "{{count}} service",
+    "groupCount_other": "{{count}} services",
     "locked": "Services unlock once your KYC is verified.",
     "kycBlocked": "Complete KYC to start receiving jobs.",
     "toggleFailed": "Something went wrong",

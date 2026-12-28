@@ -11,12 +11,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const h = vi.hoisted(() => ({ categories: [] as unknown[] }));
+const h = vi.hoisted(() => ({ categories: [] as unknown[], loading: false }));
 
 vi.mock("@/hooks/useApi", () => ({
   useCategories: () => ({
-    data: h.categories,
-    isLoading: false,
+    data: h.loading ? undefined : h.categories,
+    isLoading: h.loading,
     isError: false,
     refetch: vi.fn(),
   }),
@@ -40,6 +40,21 @@ const cat = (id: string, slug: string, name: string, parentId: string | null, so
 });
 
 describe("CategorySubcategoriesSheet", () => {
+  // FAILURE CAUGHT (SVC-559): the sheet's placeholder taking the picker's
+  // seven rounded-xl cells: three rows that collapse to one, and corners that
+  // change, when the two to four real tiles arrive.
+  it("loads as one row in the shape of its own tiles", () => {
+    h.loading = true;
+    try {
+      render(<CategorySubcategoriesSheet categoryId="p" onClose={vi.fn()} />);
+      const cells = screen.getAllByTestId("tile-skeleton");
+      expect(cells).toHaveLength(3);
+      for (const cell of cells) expect(cell.firstElementChild).toHaveClass("rounded-2xl");
+    } finally {
+      h.loading = false;
+    }
+  });
+
   it("puts a photo tile's label under the photo, with no overlay", () => {
     // "cleaning" has a bundled photo; "zz-no-photo" doesn't.
     h.categories = [

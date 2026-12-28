@@ -13,7 +13,7 @@
  *    with checkout.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const addresses = vi.fn();
@@ -146,7 +146,11 @@ describe("the ⋮ menu", () => {
 
     await user.click(screen.getByRole("button", { name: /options for home address/i }));
     await user.click(await screen.findByRole("button", { name: /^delete$/i }));
-    await user.click(await screen.findByRole("button", { name: /^delete$/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", { name: /^delete$/i });
+    // FAILURE CAUGHT (SVC-557): deleting an address looks like a safe tap.
+    expect(confirm).toHaveClass("bg-destructive");
+    await user.click(confirm);
 
     await waitFor(() => expect(deleteMutate).toHaveBeenCalled());
     expect(deleteMutate.mock.calls[0][0]).toBe("a1");

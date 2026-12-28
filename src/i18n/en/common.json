@@ -38,7 +38,13 @@
   "due": {
     "now": "now",
     "inMinutes": "in {{count}} min",
-    "tomorrow": "tomorrow {{time}}"
+    "tomorrow": "tomorrow {{time}}",
+    "lateMinutes_one": "Late by {{count}} min",
+    "lateMinutes_other": "Late by {{count}} min",
+    "lateHours_one": "Late by {{count}} h",
+    "lateHours_other": "Late by {{count}} h",
+    "lateDays_one": "Late by {{count}} d",
+    "lateDays_other": "Late by {{count}} d"
   },
   "job": {
     "enRouteHint": "Let the customer know you’ve set off. They’ll be able to track you from their app.",

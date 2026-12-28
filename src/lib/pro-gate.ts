@@ -21,9 +21,37 @@
  * are a Pro, and guessing either way is worse than leaving them where they are:
  * the screens show their own errors.
  */
+import { isTeamPro, type ProMe } from "@/hooks/usePro";
 import { isProRoute } from "@/lib/nav-visibility";
 
 export type ProState = "loading" | "pro" | "not-pro" | "error";
+
+/**
+ * `ProState` from the `/pros/me` query (SVC-558).
+ *
+ * React Query keeps the last answer when a background refetch fails, and Pro
+ * home now refetches every 30 s. A team Pro we already know is still one, so
+ * that answer outlives the failure: as "error", their Profile went behind the
+ * location gate. A held `null` does not. It may be from just before they
+ * accepted an invite, and "not-pro" would send them home from /pro.
+ */
+export function proStateFrom({
+  isConsumer,
+  me,
+  isPending,
+  isError,
+}: {
+  /** Whether `/pros/me` is asked at all: not for a provider or an admin. */
+  isConsumer: boolean;
+  me: ProMe | null | undefined;
+  isPending: boolean;
+  isError: boolean;
+}): ProState {
+  if (!isConsumer) return "not-pro";
+  if (isTeamPro(me)) return "pro";
+  if (isError) return "error";
+  return isPending ? "loading" : "not-pro";
+}
 
 export type ProGateVerdict =
   /** Hold a spinner: the answer decides which app to show. */

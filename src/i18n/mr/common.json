@@ -38,7 +38,13 @@
   "due": {
     "now": "आता",
     "inMinutes": "{{count}} मिनिटांत",
-    "tomorrow": "उद्या {{time}}"
+    "tomorrow": "उद्या {{time}}",
+    "lateMinutes_one": "{{count}} मिनिट उशीर",
+    "lateMinutes_other": "{{count}} मिनिटे उशीर",
+    "lateHours_one": "{{count}} तास उशीर",
+    "lateHours_other": "{{count}} तास उशीर",
+    "lateDays_one": "{{count}} दिवस उशीर",
+    "lateDays_other": "{{count}} दिवस उशीर"
   },
   "job": {
     "enRouteHint": "तुम्ही निघालात हे ग्राहकाला कळवा. त्यांना त्यांच्या ॲपमध्ये तुम्हाला ट्रॅक करता येईल.",

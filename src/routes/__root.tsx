@@ -24,9 +24,9 @@ import {
   consumesLanding,
   nextLandedFor,
   proGateVerdict,
+  proStateFrom,
   providerSeesInviteRoute,
   skipsLocationGate,
-  type ProState,
 } from "@/lib/pro-gate";
 import {
   bookingLandingVerdict,
@@ -171,15 +171,12 @@ function AppGate({ children }: { children: React.ReactNode }) {
     isPending: proMePending,
     isError: proMeError,
   } = useProMe(user?.id, isConsumer);
-  const proState: ProState = !isConsumer
-    ? "not-pro"
-    : proMeError
-      ? "error"
-      : proMePending
-        ? "loading"
-        : isTeamPro(proMe)
-          ? "pro"
-          : "not-pro";
+  const proState = proStateFrom({
+    isConsumer,
+    me: proMe,
+    isPending: proMePending,
+    isError: proMeError,
+  });
   // SVC-322: someone who opened /invite came to join a team. Remembered for the
   // session, because a new invitee is sent to name setup first and saving it
   // would otherwise drop them on "/" — see `src/lib/invite.ts`. Dropped again

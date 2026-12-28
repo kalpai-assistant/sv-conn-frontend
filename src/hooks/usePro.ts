@@ -71,8 +71,17 @@ export function isTeamPro(me: ProMe | null | undefined): me is ProMe {
  * on a spinner for every ordinary consumer while it did. Anything else — a 5xx,
  * a dropped connection — stays an error, so a Pro offline at launch is not
  * quietly told they are a consumer.
+ *
+ * `pollUntilVerified` (SVC-558) re-asks while a team Pro's KYC isn't verified:
+ * no push says "verified", so a Pro sitting on Home kept the "being checked"
+ * banner until they reopened the app. Opt-in, for the screen with that banner:
+ * the root gate calls this for every signed-in customer.
  */
-export function useProMe(userId: string | null | undefined, enabled = true) {
+export function useProMe(
+  userId: string | null | undefined,
+  enabled = true,
+  { pollUntilVerified = false }: { pollUntilVerified?: boolean } = {},
+) {
   const query = useQuery({
     // Keyed by user: nothing clears the query cache on logout, so a second
     // account signing in on the same phone must not read the first one's
@@ -98,6 +107,10 @@ export function useProMe(userId: string | null | undefined, enabled = true) {
     // every screen reads it. Refetched on focus anyway, which is when a
     // removal is most likely to have happened.
     staleTime: 60_000,
+    refetchInterval: ({ state: { data } }) =>
+      pollUntilVerified && isTeamPro(data) && data.kyc_status !== "verified"
+        ? PRO_KYC_POLL_MS
+        : false,
   });
 
   // Ask again when the network comes back, if the last answer was a failure.
@@ -145,6 +158,7 @@ export function useProJobs(scope: "active" | "past", enabled = true) {
 }
 
 export const PRO_JOBS_POLL_MS = 30_000;
+export const PRO_KYC_POLL_MS = 30_000;
 
 /** Refresh everything a job transition can change, for the Pro's screens. */
 function invalidateProJob(queryClient: ReturnType<typeof useQueryClient>, bookingId: string) {

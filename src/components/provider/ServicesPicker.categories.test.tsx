@@ -4,14 +4,14 @@
  * The grid shows only the seven top-level categories, on Home's tile (SVC-529),
  * with a badge that counts the subscriptions in the whole subtree. Inside one,
  * the services attached directly to it come first with no header, then one
- * headed group per sub-category. Search stays global, captioned
+ * headed group per sub-category, closed until tapped (SVC-557). Search stays global, captioned
  * "{sub-category} · {top-level}".
  *
  * As in ServicesPicker.pricing.test.tsx, the real subscription and pricing
  * hooks run; only `apiFetch` is faked.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Category, Service } from "@/lib/mock-data";
 
@@ -80,6 +80,7 @@ vi.mock("@/hooks/useApi", async (importOriginal) => ({
 }));
 
 import { ServicesPicker } from "@/components/provider/ServicesPicker";
+import { runBackInterceptors } from "@/lib/back-interceptor";
 
 const SUBSCRIBED = ["s-tile", "s-grout", "s-chimney", "s-gas"];
 
@@ -97,8 +98,9 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
+let client: QueryClient;
 function renderPicker(props: Parameters<typeof ServicesPicker>[0] = {}) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ServicesPicker {...props} />
@@ -112,6 +114,9 @@ async function openCleaning() {
   fireEvent.click(await tile("Cleaning & Pest Control"));
   await screen.findByText("Sofa shampoo");
 }
+
+const groupButton = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+const openGroup = (name: string) => fireEvent.click(groupButton(name));
 
 /** The service's row button (holds the name and the caption). */
 const row = (name: string) => screen.getByText(name).closest("button") as HTMLButtonElement;
@@ -179,12 +184,17 @@ describe("ServicesPicker by top-level category (SVC-540)", () => {
     expect(title.className).toMatch(/\bfont-semibold\b/);
 
     const groups = screen.getAllByRole("heading", { level: 4 });
-    expect(groups.map((h) => h.textContent)).toEqual(["Kitchen Cleaning", "Bathroom Cleaning"]);
+    expect(groups.map((h) => h.textContent)).toEqual([
+      "Kitchen Cleaning, 1 service · 1 selected",
+      "Bathroom Cleaning, 2 services · 2 selected",
+    ]);
     for (const h of groups) {
       expect(h.className).toMatch(/\btext-base\b/);
       expect(h.className).toMatch(/\bfont-semibold\b/);
     }
     const [kitchen, bathroom] = groups;
+    openGroup("Kitchen Cleaning");
+    openGroup("Bathroom Cleaning");
 
     expect(before(row("Sofa shampoo"), kitchen)).toBe(true);
     expect(before(kitchen, row("Chimney cleaning"))).toBe(true);
@@ -211,6 +221,7 @@ describe("ServicesPicker by top-level category (SVC-540)", () => {
       }),
     );
 
+    openGroup("Kitchen Cleaning");
     expect(row("Chimney cleaning")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(row("Chimney cleaning"));
     await waitFor(() =>
@@ -255,4 +266,139 @@ describe("ServicesPicker by top-level category (SVC-540)", () => {
       "true",
     );
   });
+});
+
+describe("the sub-category groups (SVC-557)", () => {
+  const search = (value: string) =>
+    fireEvent.change(screen.getByRole("textbox", { name: "Search services" }), {
+      target: { value },
+    });
+  const expectClosed = () => {
+    for (const name of ["Kitchen Cleaning", "Bathroom Cleaning"]) {
+      expect(groupButton(name)).toHaveAttribute("aria-expanded", "false");
+    }
+    expect(screen.queryByText("Chimney cleaning")).toBeNull();
+    expect(screen.queryByText("Tile scrubbing")).toBeNull();
+  };
+
+  // FAILURE CAUGHT: every group open on arrival (a 60-row wall), the direct
+  // services folded away with them, an accordion that closes the group being
+  // compared, or a header too small to tap.
+  it("start closed, and open one at a time without touching the others", async () => {
+    renderPicker();
+    await openCleaning();
+    expectClosed();
+    expect(row("Sofa shampoo")).toBeInTheDocument();
+    expect(groupButton("Kitchen Cleaning")).toHaveClass("min-h-11");
+
+    openGroup("Kitchen Cleaning");
+    expect(groupButton("Kitchen Cleaning")).toHaveAttribute("aria-expanded", "true");
+    expect(row("Chimney cleaning")).toBeInTheDocument();
+    expect(screen.queryByText("Tile scrubbing")).toBeNull();
+
+    openGroup("Bathroom Cleaning");
+    expect(row("Tile scrubbing")).toBeInTheDocument();
+    expect(row("Chimney cleaning")).toBeInTheDocument();
+
+    openGroup("Kitchen Cleaning");
+    expect(screen.queryByText("Chimney cleaning")).toBeNull();
+    expect(row("Tile scrubbing")).toBeInTheDocument();
+  });
+
+  // FAILURE CAUGHT: a closed group hiding what the provider picked in it: a
+  // count read once, or "0 selected" on a group with nothing picked.
+  it("count their services and the picked ones, and follow a tap", async () => {
+    let ids = SUBSCRIBED;
+    const base = apiFetch.getMockImplementation()!;
+    apiFetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        ids = ids.filter((id) => !path.endsWith(id));
+        return Promise.resolve({});
+      }
+      if (path === "/providers/me/services") {
+        return Promise.resolve(
+          ids.map((id) => ({ id: `ps-${id}`, provider_id: "sp", service_id: id })),
+        );
+      }
+      return base(path);
+    });
+    renderPicker();
+    await openCleaning();
+    const kitchen = groupButton("Kitchen Cleaning");
+    expect(kitchen).toHaveAccessibleName(/^Kitchen Cleaning,\s*1 service · 1 selected$/);
+    expect(groupButton("Bathroom Cleaning")).toHaveAccessibleName(
+      /^Bathroom Cleaning,\s*2 services · 2 selected$/,
+    );
+
+    openGroup("Kitchen Cleaning");
+    fireEvent.click(row("Chimney cleaning"));
+    await waitFor(() => expect(kitchen).toHaveAccessibleName(/^Kitchen Cleaning,\s*1 service$/));
+  });
+
+  // FAILURE CAUGHT: search looking only inside open groups; or groups left
+  // open under the results, so clearing drops the provider back into the wall.
+  it.each([
+    ["the ✕", () => fireEvent.click(screen.getByRole("button", { name: "Clear search" }))],
+    ["emptying the box", () => search("")],
+    ["Back", () => act(() => void runBackInterceptors())],
+  ])("are searched while closed, and are closed again after %s", async (_, clear) => {
+    renderPicker();
+    await openCleaning();
+    openGroup("Kitchen Cleaning");
+
+    search("tile");
+    expect(row("Tile scrubbing")).toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 4 })).toHaveLength(0);
+
+    clear();
+    expectClosed();
+  });
+
+  // FAILURE CAUGHT: a group left open from the last visit to the category.
+  it("are closed again on the next visit", async () => {
+    renderPicker();
+    await openCleaning();
+    openGroup("Kitchen Cleaning");
+    fireEvent.click(screen.getByRole("button", { name: "All categories" }));
+    await openCleaning();
+    expectClosed();
+  });
+
+  // FAILURE CAUGHT: Back closing the group first, an extra step nobody asked for.
+  it("don't take a Back press of their own", async () => {
+    renderPicker();
+    await openCleaning();
+    openGroup("Kitchen Cleaning");
+    act(() => void runBackInterceptors());
+    expect(await tile("Miscellaneous")).toBeInTheDocument();
+    expect(screen.queryByText("Sofa shampoo")).toBeNull();
+  });
+
+  // FAILURE CAUGHT: a "variant_added" push opening the category with the
+  // service's group closed: no card on the page, so the scroll finds nothing.
+  // With a search typed, clearing it must not close the group again.
+  it.each(["", "sofa"])(
+    "open for a push's service and scroll to it (search: '%s')",
+    async (typed) => {
+      const { rerender } = renderPicker();
+      await tile("Miscellaneous");
+      if (typed) search(typed);
+      rerender(
+        <QueryClientProvider client={client}>
+          <ServicesPicker openPricingFor="s-tile" onPricingHandled={vi.fn()} />
+        </QueryClientProvider>,
+      );
+
+      await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1));
+      const card = row("Tile scrubbing").closest("li")!;
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts[0]).toBe(card);
+      expect(within(card).getByRole("button", { name: "Prices" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(groupButton("Bathroom Cleaning")).toHaveAttribute("aria-expanded", "true");
+      expect(groupButton("Kitchen Cleaning")).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("textbox", { name: "Search services" })).toHaveValue("");
+    },
+  );
 });

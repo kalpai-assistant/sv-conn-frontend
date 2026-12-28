@@ -429,6 +429,7 @@ export function ProSelectionSheet({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep cart</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={() => {
                 const target = confirmFor;
                 setConfirmFor(null);

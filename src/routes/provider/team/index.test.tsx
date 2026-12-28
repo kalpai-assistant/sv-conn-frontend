@@ -146,6 +146,8 @@ describe("confirmations", () => {
     expect(dialog).toHaveTextContent(/past jobs and reviews stay on record/i);
     expect(dialog).not.toHaveTextContent(/delete/i);
     expect(removeMutate).not.toHaveBeenCalled();
+    // FAILURE CAUGHT (SVC-557): taking someone off the team looks like a safe tap.
+    expect(within(dialog).getByRole("button", { name: /^remove$/i })).toHaveClass("bg-destructive");
     fireEvent.click(within(dialog).getByRole("button", { name: /^remove$/i }));
     expect(removeMutate).toHaveBeenCalledWith("Asha", expect.anything());
   });
@@ -155,6 +157,7 @@ describe("confirmations", () => {
     fireEvent.click(screen.getByRole("button", { name: /^revoke$/i }));
     const dialog = screen.getByRole("alertdialog");
     expect(revokeMutate).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: /^revoke$/i })).toHaveClass("bg-destructive");
     fireEvent.click(within(dialog).getByRole("button", { name: /^revoke$/i }));
     expect(revokeMutate).toHaveBeenCalledWith("1", expect.anything());
   });
@@ -298,7 +301,12 @@ describe("I take jobs myself", () => {
       "New jobs go to your team. You can still accept and assign them.",
     );
     expect(setSelfProMutate).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole("button", { name: /^switch off$/i }));
+    // FAILURE CAUGHT (SVC-557): a sweep that turns every confirm in this file
+    // red. This one is undone by the same switch, so it stays primary.
+    const off = within(dialog).getByRole("button", { name: /^switch off$/i });
+    expect(off).toHaveClass("bg-primary");
+    expect(off).not.toHaveClass("bg-destructive");
+    fireEvent.click(off);
     expect(setSelfProMutate).toHaveBeenCalledWith(false, expect.anything());
   });
 

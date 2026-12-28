@@ -132,6 +132,11 @@ export function ServicesPicker({
   // Null = showing the category grid. Set = drilled into that category.
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // Sub-category groups open in that category (SVC-557). Every one starts
+  // closed: a group can hold 60 services. Closed again by the actions that hide
+  // them (`showCategory`, `search`), never by an effect on the query, which
+  // would undo the group a push opens below as it clears a search.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set());
   // Services whose "Prices" panel is open.
   const [pricesOpen, setPricesOpen] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -149,6 +154,26 @@ export function ServicesPicker({
       else next.delete(serviceId);
       return next;
     });
+
+  const setGroupOpen = (groupId: string, open: boolean) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (open) next.add(groupId);
+      else next.delete(groupId);
+      return next;
+    });
+
+  /** Into a category, or back to the grid (null). Its groups start closed. */
+  const showCategory = (id: string | null) => {
+    setOpenCategoryId(id);
+    setOpenGroups(new Set());
+  };
+
+  /** Results are one flat list; the groups are closed again after it. */
+  const search = (text: string) => {
+    setQuery(text);
+    if (text.trim()) setOpenGroups(new Set());
+  };
 
   // The category tree (SVC-540). The grid shows only the top level, so every
   // category is placed by walking `parentId` up: `rootOf` is the tile it
@@ -303,6 +328,7 @@ export function ServicesPicker({
   const loading = servicesLoading || subsLoading || catsLoading;
   const hasError = servicesError || subsError || catsError;
   const showingList = Boolean(trimmedQuery) || Boolean(openCategoryId);
+  const showRequestLinks = requestServiceEntry && !locked;
 
   // SVC-555: back with a category open. A search covers the category, so that
   // goes first: every press changes what is on screen. While the lists load or
@@ -310,7 +336,7 @@ export function ServicesPicker({
   const goBack = (): boolean => {
     if (loading || hasError) return false;
     if (trimmedQuery) setQuery("");
-    else setOpenCategoryId(null);
+    else showCategory(null);
     return true;
   };
   const goBackRef = useRef(goBack);
@@ -353,8 +379,12 @@ export function ServicesPicker({
     handledPricingFor.current = openPricingFor;
     if (service && subscribed.has(service.id) && !locked) {
       setQuery("");
-      // The tile it sits under: a sub-category id has no tile of its own.
+      // The tile it sits under: a sub-category id has no tile of its own. And
+      // its group: closed content isn't mounted, so there'd be no card to
+      // scroll to.
       setOpenCategoryId(tree.rootOf(service.categoryId));
+      const group = tree.groupOf(service.categoryId);
+      setOpenGroups(new Set(group === null ? [] : [group]));
       setOpen(service.id, true);
       setScrollTarget({ serviceId: service.id, variantId: openPricingVariant });
     }
@@ -482,21 +512,22 @@ export function ServicesPicker({
 
   return (
     <section className="mt-6">
+      {/* The count sits beside the title only (SVC-559): it appears once the
+          subscriptions load, and beside the description it re-wrapped that,
+          pushing the grid down. */}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">
-            {title ?? t("services.title")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {description ?? t("services.description")}
-          </p>
-        </div>
+        <h2 className="min-w-0 text-base font-semibold text-foreground">
+          {title ?? t("services.title")}
+        </h2>
         {subscribedIds.length > 0 && (
           <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
             {t("services.selected", { count: subscribedIds.length })}
           </span>
         )}
       </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {description ?? t("services.description")}
+      </p>
 
       {locked && (
         <ToneBanner tone="warning" icon={Lock} className="mt-4" title={t("services.locked")} />
@@ -512,11 +543,19 @@ export function ServicesPicker({
       )}
 
       {loading && (
-        // What loads first is the search field and the category grid, so
-        // that is what this stands in for (input: py-2.5 text-sm + border).
+        // What loads first is the search field, the request links and the
+        // category grid, so that is what this stands in for, at their heights
+        // (SVC-559). Field: py-2.5 + a text-sm line = 2.5rem, plus its border.
         <LoadingRegion>
-          <Skeleton className="mt-4 h-[42px] w-full rounded-xl" />
-          <TileGridSkeleton className="mt-4" />
+          <Skeleton className="mt-4 h-[calc(2.5rem+2px)] w-full rounded-xl" />
+          {showRequestLinks && (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <LinkPlaceholder label={t("services.requestEntry")} />
+              <LinkPlaceholder label={t("services.myRequests")} />
+            </div>
+          )}
+          {/* The seven top-level categories. */}
+          <TileGridSkeleton cells={7} className="mt-4" />
         </LoadingRegion>
       )}
 
@@ -548,7 +587,7 @@ export function ServicesPicker({
               type="text"
               inputMode="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => search(e.target.value)}
               placeholder={t("services.search")}
               aria-label={t("services.search")}
               className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
@@ -565,7 +604,7 @@ export function ServicesPicker({
             )}
           </div>
 
-          {requestServiceEntry && !locked && (
+          {showRequestLinks && (
             <div className="flex flex-wrap items-center gap-x-5">
               <Link
                 to="/provider/request-service"
@@ -593,7 +632,7 @@ export function ServicesPicker({
                     slug={cat.slug}
                     iconKey={cat.iconKey}
                     media={cat.media}
-                    onClick={() => setOpenCategoryId(cat.id)}
+                    onClick={() => showCategory(cat.id)}
                     badge={
                       count > 0 ? (
                         <>
@@ -622,7 +661,7 @@ export function ServicesPicker({
               {openCategoryId && !trimmedQuery && (
                 <button
                   type="button"
-                  onClick={() => setOpenCategoryId(null)}
+                  onClick={() => showCategory(null)}
                   className="mt-4 flex items-center gap-1 text-sm font-semibold text-primary"
                 >
                   <ArrowLeft className="h-4 w-4" /> {t("services.allCategories")}
@@ -653,23 +692,69 @@ export function ServicesPicker({
                 </ul>
               )}
 
-              {/* Then one group per sub-category, headed by its name. */}
-              {groups?.subs.map(({ category, services: rows }, i) => (
-                <div
-                  key={category.id}
-                  className={i === 0 && groups.direct.length === 0 ? "mt-3" : "mt-6"}
-                >
-                  <h4 className="text-base font-semibold text-foreground">{category.name}</h4>
-                  <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
-                    {rows.map(renderRow)}
-                  </ul>
-                </div>
-              ))}
+              {/* Then one group per sub-category, closed until tapped. Its
+                  header says how many of the provider's services are inside. */}
+              {groups?.subs.map(({ category, services: rows }) => {
+                const picked = rows.filter((s) => subscribed.has(s.id)).length;
+                return (
+                  <Collapsible
+                    key={category.id}
+                    open={openGroups.has(category.id)}
+                    onOpenChange={(open) => setGroupOpen(category.id, open)}
+                    className="mt-3"
+                  >
+                    <h4 className="text-base font-semibold text-foreground">
+                      <CollapsibleTrigger asChild>
+                        <button
+                          type="button"
+                          className="group flex min-h-11 w-full items-center justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                          <span className="min-w-0">
+                            <span className="block">{category.name}</span>
+                            <span className="sr-only">, </span>
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {t("services.groupCount", { count: rows.length })}
+                              {picked > 0 && ` · ${t("services.selected", { count: picked })}`}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+                            aria-hidden
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+                    </h4>
+                    <CollapsibleContent>
+                      <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                        {rows.map(renderRow)}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
+                );
+              })}
             </>
           )}
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Holds the place of a "+ Request a new service"-style link while the lists
+ * load (SVC-559). It is as wide as the real label, so the pair wraps onto two
+ * lines exactly when the links do, in every language. The label is drawn by
+ * CSS, unseen: never in the DOM text, so nothing can read it or find it as the
+ * link.
+ */
+function LinkPlaceholder({ label }: { label: string }) {
+  return (
+    <Skeleton
+      aria-hidden="true"
+      data-testid="link-placeholder"
+      data-label={label}
+      className="mt-3 inline-flex pl-[1.375rem] text-sm font-semibold before:invisible before:content-[attr(data-label)]"
+    />
   );
 }
 

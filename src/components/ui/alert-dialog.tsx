@@ -133,6 +133,11 @@ AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayNam
 // `variant` lets a dialog style its buttons apart from their role. The role
 // matters: back presses Cancel, so Cancel must be the harmless choice even when
 // the design gives the harmless choice the filled look (NotificationsRow).
+//
+// Which confirm gets which (SVC-557): one that loses work or affects another
+// person (cancel, decline, delete, remove, replace the cart) takes
+// variant="destructive". One that is easily undone (log out, go offline) keeps
+// the default. Use the variant, never colour classes.
 type ButtonVariant = VariantProps<typeof buttonVariants>["variant"];
 
 const AlertDialogAction = React.forwardRef<

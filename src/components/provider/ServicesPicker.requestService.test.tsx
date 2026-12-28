@@ -126,3 +126,56 @@ describe("Request a new service entry", () => {
     expect(screen.queryByRole("link", { name: "Request a new service" })).toBeNull();
   });
 });
+
+describe("while the lists load (SVC-559)", () => {
+  /** The subscriptions never answer, so the picker stays on its skeleton. */
+  const neverLoads = () => apiFetch.mockImplementation(() => new Promise(() => {}));
+  const placeholders = () =>
+    screen.queryAllByTestId("link-placeholder").map((el) => el.getAttribute("data-label"));
+
+  // FAILURE CAUGHT: no room kept for the two links, so the grid drops a line
+  // or two when they appear; or five cells short of the real grid.
+  it("holds the place of both links and all seven tiles on the profile", () => {
+    neverLoads();
+    renderPicker({ requestServiceEntry: true });
+    expect(placeholders()).toEqual(["Request a new service", "My service requests"]);
+    expect(screen.getAllByTestId("tile-skeleton")).toHaveLength(7);
+  });
+
+  // FAILURE CAUGHT: a placeholder a screen reader reads out, or that a tap or
+  // Tab can reach, before there is a link to follow.
+  it("puts nothing there to read, tap or focus", () => {
+    neverLoads();
+    renderPicker({ requestServiceEntry: true });
+    expect(screen.queryByText("Request a new service")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    for (const el of screen.getAllByTestId("link-placeholder")) {
+      expect(el).toHaveAttribute("aria-hidden", "true");
+      expect(el).not.toHaveAttribute("tabindex");
+    }
+  });
+
+  // FAILURE CAUGHT: room kept for links that never come, so the grid jumps up.
+  it.each([
+    ["onboarding", {}],
+    ["a locked picker", { requestServiceEntry: true, locked: true }],
+  ])("keeps no room for them in %s", (_, props) => {
+    neverLoads();
+    renderPicker(props);
+    expect(screen.getAllByTestId("tile-skeleton")).toHaveLength(7);
+    expect(placeholders()).toEqual([]);
+  });
+});
+
+describe("the count of selected services (SVC-559)", () => {
+  // FAILURE CAUGHT: the count back beside the description. It appears after
+  // loading, narrows that text by a third, and the extra line moves the grid.
+  it("shares a row with the title, never with the description", async () => {
+    renderPicker({});
+    const count = await screen.findByText("1 selected");
+    expect(count.parentElement).toContainElement(
+      screen.getByRole("heading", { name: "Services I offer" }),
+    );
+    expect(count.parentElement).not.toHaveTextContent("Pick the categories you work in");
+  });
+});

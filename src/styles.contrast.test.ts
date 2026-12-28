@@ -154,6 +154,13 @@ describe.each(APP_THEMES)("%s: status-tone contrast", (_theme, t) => {
     },
   );
 
+  // FAILURE CAUGHT (SVC-557): "Late by …" on a job row dropping below AA while
+  // the row is hovered or pressed (`hover:bg-accent`). Light has almost no
+  // margin: 4.52:1 when this was written.
+  it("text-warning on --accent clears 4.5:1", () => {
+    expect(contrast(t.get("warning")!, t.get("accent")!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   // FAILURE CAUGHT: text on its own `bg-x/10` chip over a card falling below
   // AA while the opaque pairs pass (L 0.52 success: 4.36:1). Tailwind 4 paints
   // /10 as the tone at 10 % alpha, which the browser composites in sRGB: over().

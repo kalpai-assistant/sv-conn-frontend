@@ -15,6 +15,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api";
+import { proStateFrom } from "@/lib/pro-gate";
 
 const apiFetch = vi.fn();
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -24,6 +25,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 
 import {
   PRO_JOBS_POLL_MS,
+  PRO_KYC_POLL_MS,
   isTeamPro,
   sendProLocation,
   useDeclineProJob,
@@ -143,6 +145,82 @@ describe("useProMe", () => {
     const second = renderHook(() => useProMe("user-2"), { wrapper });
     await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
     expect(second.result.current.data).toBeNull();
+  });
+});
+
+describe("useProMe while the Pro waits for KYC (SVC-558)", () => {
+  const WAITING: ProMe = { ...PRO, kyc_status: "submitted" };
+  const poll = (userId = "user-1") =>
+    renderHook(() => useProMe(userId, true, { pollUntilVerified: true }), { wrapper });
+
+  beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => void vi.useRealTimers());
+
+  // FAILURE CAUGHT: no interval (the banner stays until the app is reopened),
+  // or an interval that doesn't end, so every verified Pro's phone polls.
+  it("asks every 30 s until verified, then stops", async () => {
+    apiFetch.mockResolvedValue(WAITING);
+    const { result } = poll();
+    await vi.waitFor(() => expect(result.current.data).toEqual(WAITING));
+
+    await vi.advanceTimersByTimeAsync(PRO_KYC_POLL_MS);
+    expect(apiFetch).toHaveBeenCalledTimes(2);
+
+    apiFetch.mockResolvedValue(PRO);
+    await vi.advanceTimersByTimeAsync(PRO_KYC_POLL_MS);
+    await vi.waitFor(() => expect(result.current.data).toEqual(PRO));
+    expect(apiFetch).toHaveBeenCalledTimes(3);
+
+    await vi.advanceTimersByTimeAsync(PRO_KYC_POLL_MS * 3);
+    expect(apiFetch).toHaveBeenCalledTimes(3);
+  });
+
+  // FAILURE CAUGHT: polling keyed on "not verified" alone, which is true of
+  // someone who isn't a Pro, and of a Pro-for-self whose KYC is the SP's.
+  it.each([
+    ["someone who isn't a Pro", null],
+    ["a Pro-for-self", { ...WAITING, is_self: true }],
+  ])("never polls for %s", async (_, me) => {
+    if (me) apiFetch.mockResolvedValue(me);
+    else apiFetch.mockRejectedValue(new ApiError(404, "Not a Pro", undefined, "NOT_A_PRO"));
+    const { result } = poll();
+    await vi.waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    await vi.advanceTimersByTimeAsync(PRO_KYC_POLL_MS * 3);
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  // FAILURE CAUGHT: the interval made the hook's default. The root gate calls
+  // it this way for every signed-in customer, on every screen.
+  it("doesn't poll for a caller that didn't ask, like the root gate", async () => {
+    apiFetch.mockResolvedValue(WAITING);
+    const { result } = renderHook(() => useProMe("user-1", true), { wrapper });
+    await vi.waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    await vi.advanceTimersByTimeAsync(PRO_KYC_POLL_MS * 3);
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the root gate makes of a refetch (SVC-558)", () => {
+  const stateOf = (q: ReturnType<typeof useProMe>) =>
+    proStateFrom({ isConsumer: true, me: q.data, isPending: q.isPending, isError: q.isError });
+
+  // FAILURE CAUGHT: "a held Pro wins" written so that it also outlives a real
+  // answer, leaving someone the SP removed inside the Pro app.
+  it("a Pro stays one through a failed refetch, and stops being one on a 404", async () => {
+    apiFetch.mockResolvedValueOnce(PRO);
+    const { result } = renderHook(() => useProMe("user-1"), { wrapper });
+    await waitFor(() => expect(stateOf(result.current)).toBe("pro"));
+
+    apiFetch.mockRejectedValueOnce(new ApiError(500, "Internal Server Error"));
+    await result.current.refetch();
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(stateOf(result.current)).toBe("pro");
+
+    apiFetch.mockRejectedValueOnce(new ApiError(404, "Not a Pro", undefined, "NOT_A_PRO"));
+    await result.current.refetch();
+    await waitFor(() => expect(stateOf(result.current)).toBe("not-pro"));
   });
 });
 
