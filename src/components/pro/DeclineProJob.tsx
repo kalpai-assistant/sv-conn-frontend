@@ -95,6 +95,7 @@ export function DeclineProJob({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={decline.isPending}>{t("decline.keep")}</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 confirm();

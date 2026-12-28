@@ -280,6 +280,7 @@ function RemovePayoutSection() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{t("payout.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               disabled={busy}
               onClick={(e) => {
                 // AlertDialogAction closes the dialog by default; prevent that so it

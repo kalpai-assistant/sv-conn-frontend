@@ -272,6 +272,7 @@ export function SavedAddressesSheet({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={() => {
                 const target = deleting;
                 setDeleting(null);

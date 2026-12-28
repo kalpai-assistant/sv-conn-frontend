@@ -17,7 +17,7 @@
  * labels without pinning us to one phrasing.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const { booking, auth } = vi.hoisted(() => ({
   booking: { value: undefined as unknown, loading: false },
@@ -131,6 +131,15 @@ describe("the header's back arrow (SVC-555)", () => {
   it("is a link named Back, to the bookings", () => {
     show();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/bookings");
+  });
+});
+
+describe("cancelling", () => {
+  // FAILURE CAUGHT (SVC-557): cancelling on the provider looks like a safe tap.
+  it("asks first, with a destructive confirm", () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel Booking" }));
+    expect(screen.getByRole("button", { name: "Yes, cancel" })).toHaveClass("bg-destructive");
   });
 });
 

@@ -193,6 +193,13 @@ describe("refusals change nothing locally", () => {
       }),
     );
     const { user, dialog } = await openDialog();
+    // FAILURE CAUGHT (SVC-557): the shared red style taken by switching to
+    // AlertDialogAction, which closes the dialog on click: the refusal below
+    // would never be seen.
+    expect(within(dialog).getByRole("button", { name: /^delete account$/i })).toHaveClass(
+      "bg-destructive",
+      "shadow-sm",
+    );
 
     await typeAndConfirm(user, dialog);
 

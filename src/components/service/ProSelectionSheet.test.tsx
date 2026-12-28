@@ -349,7 +349,10 @@ describe("Replace cart?", () => {
     h.items = [line("svc-other", "sp-z")];
     renderSheet();
     await userEvent.click(rows()[0]);
-    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    const replace = await screen.findByRole("button", { name: "Replace" });
+    // FAILURE CAUGHT (SVC-557): dropping the cart's lines looks like a safe tap.
+    expect(replace).toHaveClass("bg-destructive");
+    await userEvent.click(replace);
 
     expect(addQuoted).toHaveBeenCalledWith(
       SERVICE,

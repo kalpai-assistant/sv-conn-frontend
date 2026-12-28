@@ -199,6 +199,7 @@ export function AddressesPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={() => {
                 const target = deleting;
                 setDeleting(null);

@@ -50,6 +50,8 @@ describe("giving a job back", () => {
     fireEvent.click(screen.getByRole("button", { name: /can’t make it/i }));
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent(/won’t be offered this job again/i);
+    // FAILURE CAUGHT (SVC-557): giving up a job for good looks like a safe tap.
+    expect(screen.getByRole("button", { name: /give it back/i })).toHaveClass("bg-destructive");
     expect(cancelMutate).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: /keep the job/i }));

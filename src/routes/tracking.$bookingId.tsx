@@ -554,7 +554,9 @@ function TrackingPage() {
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Go back</AlertDialogCancel>
-                <AlertDialogAction onClick={handleCancel}>Yes, cancel</AlertDialogAction>
+                <AlertDialogAction variant="destructive" onClick={handleCancel}>
+                  Yes, cancel
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
