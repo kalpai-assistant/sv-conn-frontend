@@ -117,7 +117,9 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   const variants = service?.variants ?? [];
   // SVC-496: the header's own from-prices row (same point, same query as
   // TilePrice), so the option rows and the header come from one response.
-  const { row: fromPrices } = useTileState(service ?? { id: serviceId, price: 0 });
+  const { row: fromPrices, state: tileState } = useTileState(
+    service ?? { id: serviceId, price: 0 },
+  );
   // The pick while it's still selectable, else the first option a pro prices,
   // else the first option. Recomputed each render, so a greyed first option
   // stops being the default as soon as from-prices arrives.
@@ -129,6 +131,11 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
   const cartLine = service ? cart.items.find((i) => i.serviceId === service.id) : undefined;
   const inCart = !!cartLine && cartLine.variantId === selectedVariant?.id;
   const inCartAsOtherVariant = !!cartLine && cartLine.variantId !== selectedVariant?.id;
+
+  // SVC-555: nobody covers this address (Coming soon), so there is no pro to
+  // choose and Notify me is the action. Not isTileUnbookable: that is also true
+  // for "No pros online right now", where pros do cover the address.
+  const showFooter = inCart || tileState.kind !== "coming-soon";
 
   // SVC-416: no price on the CTA. The customer pays the price of the SP they
   // pick, not the variant's platform price, so a ₹ here would be wrong the
@@ -372,35 +379,37 @@ export function ServiceSheet({ serviceId, onClose }: ServiceSheetProps) {
             </div>
 
             {/* Sticky CTA — the sole add-to-cart affordance now. */}
-            <div className="shrink-0 border-t border-border bg-card p-4">
-              {inCart ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-success/10 text-sm font-medium text-success">
-                    <Check className="h-4 w-4" /> Added to your cart
+            {showFooter && (
+              <div className="shrink-0 border-t border-border bg-card p-4">
+                {inCart ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-success/10 text-sm font-medium text-success">
+                      <Check className="h-4 w-4" /> Added to your cart
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleGoToCart}
+                      className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground"
+                    >
+                      Go to cart →
+                    </button>
                   </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={handleGoToCart}
-                    className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground"
+                    onClick={handleChoosePro}
+                    // A service with no priced variant has nothing to rank SPs
+                    // for (the backend lists nobody), so there is no pick to make.
+                    disabled={!selectedVariant}
+                    className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
                   >
-                    Go to cart →
+                    {/* Already in the cart under another variant: picking replaces
+                        that line's option and SP, it does not add a second line. */}
+                    {inCartAsOtherVariant ? "Choose a pro for this option" : "Choose a pro"}
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleChoosePro}
-                  // A service with no priced variant has nothing to rank SPs
-                  // for (the backend lists nobody), so there is no pick to make.
-                  disabled={!selectedVariant}
-                  className="flex h-14 w-full items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground disabled:opacity-50"
-                >
-                  {/* Already in the cart under another variant: picking replaces
-                      that line's option and SP, it does not add a second line. */}
-                  {inCartAsOtherVariant ? "Choose a pro for this option" : "Choose a pro"}
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </motion.div>

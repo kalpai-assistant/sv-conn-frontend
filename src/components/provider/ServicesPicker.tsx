@@ -19,6 +19,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { ToneBanner } from "@/components/ToneBanner";
 import { ApiError } from "@/lib/api";
+import { pushBackInterceptor } from "@/lib/back-interceptor";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { VariantPriceRow } from "@/components/provider/VariantPriceRow";
@@ -303,6 +304,29 @@ export function ServicesPicker({
   const hasError = servicesError || subsError || catsError;
   const showingList = Boolean(trimmedQuery) || Boolean(openCategoryId);
 
+  // SVC-555: back with a category open. A search covers the category, so that
+  // goes first: every press changes what is on screen. While the lists load or
+  // failed there is no category to see, so the press is left to the page.
+  const goBack = (): boolean => {
+    if (loading || hasError) return false;
+    if (trimmedQuery) setQuery("");
+    else setOpenCategoryId(null);
+    return true;
+  };
+  const goBackRef = useRef(goBack);
+  useEffect(() => {
+    goBackRef.current = goBack;
+  });
+  // Registered when a category opens, not on mount: resumed on the services
+  // step, this mounts before the wizard registers its own handler and would sit
+  // below it. And not again while it stays open, which would lift it above a
+  // sheet opened since (last registered wins); the ref hands it the latest state.
+  const categoryIsOpen = openCategoryId !== null;
+  useEffect(() => {
+    if (!categoryIsOpen) return;
+    return pushBackInterceptor(() => goBackRef.current());
+  }, [categoryIsOpen]);
+
   // SVC-487 deep-open. Decided once per requested service, after the catalogue
   // and the subscriptions have loaded (`subscribedIds` reads [] until then, so
   // an earlier check would call every service unsubscribed). The ref resets
@@ -572,9 +596,18 @@ export function ServicesPicker({
                     onClick={() => setOpenCategoryId(cat.id)}
                     badge={
                       count > 0 ? (
-                        <span className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">
-                          {count}
-                        </span>
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground"
+                          >
+                            {count}
+                          </span>
+                          {/* SVC-555: the tile's name ends "…, 1 selected". */}
+                          <span className="sr-only">
+                            {`, ${t("services.selected", { count })}`}
+                          </span>
+                        </>
                       ) : undefined
                     }
                   />
