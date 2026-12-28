@@ -104,7 +104,8 @@ export function CategorySubcategoriesSheet({
         <div className="flex-1 overflow-y-auto pb-6">
           {isLoading ? (
             <LoadingRegion>
-              <TileGridSkeleton className="px-4 pt-2" />
+              {/* One row: how many this category has isn't known yet. */}
+              <TileGridSkeleton cells={3} radius="rounded-2xl" className="px-4 pt-2" />
             </LoadingRegion>
           ) : isError ? (
             <div className="px-4 py-8">

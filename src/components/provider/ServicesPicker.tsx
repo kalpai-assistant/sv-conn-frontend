@@ -303,6 +303,7 @@ export function ServicesPicker({
   const loading = servicesLoading || subsLoading || catsLoading;
   const hasError = servicesError || subsError || catsError;
   const showingList = Boolean(trimmedQuery) || Boolean(openCategoryId);
+  const showRequestLinks = requestServiceEntry && !locked;
 
   // SVC-555: back with a category open. A search covers the category, so that
   // goes first: every press changes what is on screen. While the lists load or
@@ -482,21 +483,22 @@ export function ServicesPicker({
 
   return (
     <section className="mt-6">
+      {/* The count sits beside the title only (SVC-559): it appears once the
+          subscriptions load, and beside the description it re-wrapped that,
+          pushing the grid down. */}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-foreground">
-            {title ?? t("services.title")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {description ?? t("services.description")}
-          </p>
-        </div>
+        <h2 className="min-w-0 text-base font-semibold text-foreground">
+          {title ?? t("services.title")}
+        </h2>
         {subscribedIds.length > 0 && (
           <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
             {t("services.selected", { count: subscribedIds.length })}
           </span>
         )}
       </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {description ?? t("services.description")}
+      </p>
 
       {locked && (
         <ToneBanner tone="warning" icon={Lock} className="mt-4" title={t("services.locked")} />
@@ -512,11 +514,19 @@ export function ServicesPicker({
       )}
 
       {loading && (
-        // What loads first is the search field and the category grid, so
-        // that is what this stands in for (input: py-2.5 text-sm + border).
+        // What loads first is the search field, the request links and the
+        // category grid, so that is what this stands in for, at their heights
+        // (SVC-559). Field: py-2.5 + a text-sm line = 2.5rem, plus its border.
         <LoadingRegion>
-          <Skeleton className="mt-4 h-[42px] w-full rounded-xl" />
-          <TileGridSkeleton className="mt-4" />
+          <Skeleton className="mt-4 h-[calc(2.5rem+2px)] w-full rounded-xl" />
+          {showRequestLinks && (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <LinkPlaceholder label={t("services.requestEntry")} />
+              <LinkPlaceholder label={t("services.myRequests")} />
+            </div>
+          )}
+          {/* The seven top-level categories. */}
+          <TileGridSkeleton cells={7} className="mt-4" />
         </LoadingRegion>
       )}
 
@@ -565,7 +575,7 @@ export function ServicesPicker({
             )}
           </div>
 
-          {requestServiceEntry && !locked && (
+          {showRequestLinks && (
             <div className="flex flex-wrap items-center gap-x-5">
               <Link
                 to="/provider/request-service"
@@ -670,6 +680,24 @@ export function ServicesPicker({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Holds the place of a "+ Request a new service"-style link while the lists
+ * load (SVC-559). It is as wide as the real label, so the pair wraps onto two
+ * lines exactly when the links do, in every language. The label is drawn by
+ * CSS, unseen: never in the DOM text, so nothing can read it or find it as the
+ * link.
+ */
+function LinkPlaceholder({ label }: { label: string }) {
+  return (
+    <Skeleton
+      aria-hidden="true"
+      data-testid="link-placeholder"
+      data-label={label}
+      className="mt-3 inline-flex pl-[1.375rem] text-sm font-semibold before:invisible before:content-[attr(data-label)]"
+    />
   );
 }
 
