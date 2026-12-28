@@ -42,7 +42,7 @@ export const Route = createFileRoute("/pro/")({
 // push).
 function ProHomePage() {
   const { user } = useAuth();
-  const { data: me } = useProMe(user?.id);
+  const { data: me } = useProMe(user?.id, true, { pollUntilVerified: true });
   const { data, isLoading: jobsLoading, isError: jobsError } = useProJobs("active");
   const jobs = data?.jobs ?? [];
   const { t } = useT("pro");
