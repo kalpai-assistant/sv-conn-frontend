@@ -219,6 +219,7 @@ function TrackingPage() {
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
         <Link
           to="/bookings"
+          aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary"
         >
           <ArrowLeft className="h-4 w-4 text-foreground" />

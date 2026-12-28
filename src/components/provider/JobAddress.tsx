@@ -40,14 +40,24 @@ export function JobAddress({
   // not an empty state to design.
   if (!address.full) return null;
 
+  // SVC-555: the backend's three labels, in the reader's language. Their own
+  // keys: "home" elsewhere is the Home tab and "work" is a job, not a place.
+  // Anything else (an older row) shows as typed.
+  const label =
+    address.label === "home"
+      ? t("job.addressHome")
+      : address.label === "work"
+        ? t("job.addressWork")
+        : address.label === "other"
+          ? t("job.addressOther")
+          : address.label;
+
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex gap-3">
         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          {address.label && (
-            <p className="text-xs font-medium text-muted-foreground">{address.label}</p>
-          )}
+          {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
           <p className="mt-0.5 text-sm text-foreground">{address.full}</p>
         </div>
       </div>

@@ -30,8 +30,10 @@ vi.mock("@tanstack/react-router", () => ({
     useParams: () => ({ bookingId: "b1" }),
   }),
   useNavigate: () => vi.fn(),
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
+  Link: ({ children, to, ...rest }: React.ComponentProps<"a"> & { to: string }) => (
+    <a {...rest} href={to}>
+      {children}
+    </a>
   ),
 }));
 
@@ -122,6 +124,14 @@ beforeEach(() => {
   booking.loading = false;
   auth.user = { id: "c1" };
   localStorage.clear();
+});
+
+describe("the header's back arrow (SVC-555)", () => {
+  // FAILURE CAUGHT: an icon with no name, which a screen reader says as "link".
+  it("is a link named Back, to the bookings", () => {
+    show();
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/bookings");
+  });
 });
 
 describe("Call provider", () => {

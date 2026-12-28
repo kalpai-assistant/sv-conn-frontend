@@ -127,7 +127,7 @@ describe("ServicesPicker by top-level category (SVC-540)", () => {
     const { container } = renderPicker();
     await tile("Salon & Spa for Women");
     const tiles = screen.getAllByRole("button");
-    expect(tiles.map((b) => b.textContent!.replace(/\d+$/, ""))).toEqual([
+    expect(tiles.map((b) => b.textContent!.replace(/(\d+), \1 selected$/, ""))).toEqual([
       "Salon & Spa for Women",
       "Salon & Massage for Men",
       "Cleaning & Pest Control",
@@ -155,6 +155,15 @@ describe("ServicesPicker by top-level category (SVC-540)", () => {
     expect(within(await tile("Cleaning & Pest Control")).getByText("3")).toBeInTheDocument();
     expect(within(await tile("AC & Appliance Repair")).getByText("1")).toBeInTheDocument();
     expect((await tile("Miscellaneous")).textContent).toBe("Miscellaneous");
+  });
+
+  // FAILURE CAUGHT: a screen reader saying "Cleaning & Pest Control 3", a
+  // number with no meaning, or the count said twice (SVC-555).
+  it("names a tile with its count in words, and only when it has one", async () => {
+    renderPicker();
+    const counted = await tile("Cleaning & Pest Control");
+    expect(counted).toHaveAccessibleName("Cleaning & Pest Control, 3 selected");
+    expect(await tile("Miscellaneous")).toHaveAccessibleName("Miscellaneous");
   });
 
   // FAILURE CAUGHT: a flat list (only the services attached to the top level,
