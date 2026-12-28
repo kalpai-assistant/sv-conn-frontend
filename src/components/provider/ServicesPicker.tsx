@@ -132,6 +132,11 @@ export function ServicesPicker({
   // Null = showing the category grid. Set = drilled into that category.
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  // Sub-category groups open in that category (SVC-557). Every one starts
+  // closed: a group can hold 60 services. Closed again by the actions that hide
+  // them (`showCategory`, `search`), never by an effect on the query, which
+  // would undo the group a push opens below as it clears a search.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set());
   // Services whose "Prices" panel is open.
   const [pricesOpen, setPricesOpen] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -149,6 +154,26 @@ export function ServicesPicker({
       else next.delete(serviceId);
       return next;
     });
+
+  const setGroupOpen = (groupId: string, open: boolean) =>
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (open) next.add(groupId);
+      else next.delete(groupId);
+      return next;
+    });
+
+  /** Into a category, or back to the grid (null). Its groups start closed. */
+  const showCategory = (id: string | null) => {
+    setOpenCategoryId(id);
+    setOpenGroups(new Set());
+  };
+
+  /** Results are one flat list; the groups are closed again after it. */
+  const search = (text: string) => {
+    setQuery(text);
+    if (text.trim()) setOpenGroups(new Set());
+  };
 
   // The category tree (SVC-540). The grid shows only the top level, so every
   // category is placed by walking `parentId` up: `rootOf` is the tile it
@@ -311,7 +336,7 @@ export function ServicesPicker({
   const goBack = (): boolean => {
     if (loading || hasError) return false;
     if (trimmedQuery) setQuery("");
-    else setOpenCategoryId(null);
+    else showCategory(null);
     return true;
   };
   const goBackRef = useRef(goBack);
@@ -354,8 +379,12 @@ export function ServicesPicker({
     handledPricingFor.current = openPricingFor;
     if (service && subscribed.has(service.id) && !locked) {
       setQuery("");
-      // The tile it sits under: a sub-category id has no tile of its own.
+      // The tile it sits under: a sub-category id has no tile of its own. And
+      // its group: closed content isn't mounted, so there'd be no card to
+      // scroll to.
       setOpenCategoryId(tree.rootOf(service.categoryId));
+      const group = tree.groupOf(service.categoryId);
+      setOpenGroups(new Set(group === null ? [] : [group]));
       setOpen(service.id, true);
       setScrollTarget({ serviceId: service.id, variantId: openPricingVariant });
     }
@@ -558,7 +587,7 @@ export function ServicesPicker({
               type="text"
               inputMode="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => search(e.target.value)}
               placeholder={t("services.search")}
               aria-label={t("services.search")}
               className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-9 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary"
@@ -603,7 +632,7 @@ export function ServicesPicker({
                     slug={cat.slug}
                     iconKey={cat.iconKey}
                     media={cat.media}
-                    onClick={() => setOpenCategoryId(cat.id)}
+                    onClick={() => showCategory(cat.id)}
                     badge={
                       count > 0 ? (
                         <>
@@ -632,7 +661,7 @@ export function ServicesPicker({
               {openCategoryId && !trimmedQuery && (
                 <button
                   type="button"
-                  onClick={() => setOpenCategoryId(null)}
+                  onClick={() => showCategory(null)}
                   className="mt-4 flex items-center gap-1 text-sm font-semibold text-primary"
                 >
                   <ArrowLeft className="h-4 w-4" /> {t("services.allCategories")}
@@ -663,18 +692,46 @@ export function ServicesPicker({
                 </ul>
               )}
 
-              {/* Then one group per sub-category, headed by its name. */}
-              {groups?.subs.map(({ category, services: rows }, i) => (
-                <div
-                  key={category.id}
-                  className={i === 0 && groups.direct.length === 0 ? "mt-3" : "mt-6"}
-                >
-                  <h4 className="text-base font-semibold text-foreground">{category.name}</h4>
-                  <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border">
-                    {rows.map(renderRow)}
-                  </ul>
-                </div>
-              ))}
+              {/* Then one group per sub-category, closed until tapped. Its
+                  header says how many of the provider's services are inside. */}
+              {groups?.subs.map(({ category, services: rows }) => {
+                const picked = rows.filter((s) => subscribed.has(s.id)).length;
+                return (
+                  <Collapsible
+                    key={category.id}
+                    open={openGroups.has(category.id)}
+                    onOpenChange={(open) => setGroupOpen(category.id, open)}
+                    className="mt-3"
+                  >
+                    <h4 className="text-base font-semibold text-foreground">
+                      <CollapsibleTrigger asChild>
+                        <button
+                          type="button"
+                          className="group flex min-h-11 w-full items-center justify-between gap-3 text-left focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                          <span className="min-w-0">
+                            <span className="block">{category.name}</span>
+                            <span className="sr-only">, </span>
+                            <span className="block text-xs font-normal text-muted-foreground">
+                              {t("services.groupCount", { count: rows.length })}
+                              {picked > 0 && ` · ${t("services.selected", { count: picked })}`}
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+                            aria-hidden
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+                    </h4>
+                    <CollapsibleContent>
+                      <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border">
+                        {rows.map(renderRow)}
+                      </ul>
+                    </CollapsibleContent>
+                  </Collapsible>
+                );
+              })}
             </>
           )}
         </>
