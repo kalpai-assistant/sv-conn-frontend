@@ -209,7 +209,11 @@ export interface Booking {
   items: BookingItem[];
   status: BookingStatus;
   address: Address;
+  // The slot, or the booking time for a "book now" job, which has none.
   scheduledAt: string;
+  // Whether `scheduledAt` is a slot the customer chose (SVC-557). Missing
+  // means no: such a job is never called late.
+  hasSlot?: boolean;
   otp?: string;
   paymentMethod: "online" | "cash";
   paymentStatus: "pending" | "paid" | "refunded";

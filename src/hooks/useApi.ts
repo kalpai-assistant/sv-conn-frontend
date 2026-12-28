@@ -396,6 +396,7 @@ export const mapBooking = (
     items: mapped_items,
     address,
     scheduledAt: b.scheduled_at || b.created_at,
+    hasSlot: Boolean(b.scheduled_at),
     paymentMethod: (b.payment_method || "online") as UI_Booking["paymentMethod"],
     paymentStatus: (b.payment_status || "pending") as UI_Booking["paymentStatus"],
     serviceAmount,

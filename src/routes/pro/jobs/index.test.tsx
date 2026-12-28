@@ -72,3 +72,43 @@ describe("Pro jobs view switch", () => {
     expect(screen.getByRole("radio", { name: "Past" })).toBeInTheDocument();
   });
 });
+
+describe("a late job in the list (SVC-557)", () => {
+  const show = (minutesAgo: number) => {
+    const list = {
+      jobs: [
+        {
+          id: "b1",
+          status: "ACCEPTED",
+          service: { name: "Tap repair" },
+          address: { full: "" },
+          hasSlot: true,
+          scheduledAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+          statusHistory: [],
+        },
+      ],
+      total: 1,
+    };
+    useProJobs.mockReturnValue({
+      data: list,
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof useProJobs>);
+    render(<Page />);
+  };
+
+  // FAILURE CAUGHT: "Late by" in the same grey as "in 20 min", or grey and
+  // warning at once, where the winner depends on CSS order.
+  it("is in the warning colour", () => {
+    show(25.5);
+    expect(screen.getByText("Late by 25 min")).toHaveClass("text-warning");
+    expect(screen.getByText("Late by 25 min")).not.toHaveClass("text-muted-foreground");
+  });
+
+  it("stays muted when it isn't late", () => {
+    show(3);
+    expect(screen.getByText("now")).toHaveClass("text-muted-foreground");
+    expect(screen.getByText("now")).not.toHaveClass("text-warning");
+  });
+});

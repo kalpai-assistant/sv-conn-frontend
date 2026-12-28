@@ -38,7 +38,13 @@
   "due": {
     "now": "अभी",
     "inMinutes": "{{count}} मिनट में",
-    "tomorrow": "कल {{time}}"
+    "tomorrow": "कल {{time}}",
+    "lateMinutes_one": "{{count}} मिनट की देरी",
+    "lateMinutes_other": "{{count}} मिनट की देरी",
+    "lateHours_one": "{{count}} घंटे की देरी",
+    "lateHours_other": "{{count}} घंटे की देरी",
+    "lateDays_one": "{{count}} दिन की देरी",
+    "lateDays_other": "{{count}} दिन की देरी"
   },
   "job": {
     "enRouteHint": "ग्राहक को बताएँ कि आप निकल चुके हैं। वे अपने ऐप में आपको ट्रैक कर सकेंगे।",

@@ -86,32 +86,78 @@ describe("which job is the current one", () => {
 });
 
 describe("how soon a job is due", () => {
-  it("says now for anything already due", () => {
-    // Not "-12 min". The job did not stop existing because the slot passed, and
-    // a negative number tells a provider nothing they can act on.
-    expect(dueIn(at({ scheduledAt: "2026-09-16T11:48:00Z" }), NOW)).toBe("now");
-    expect(dueIn(at({ scheduledAt: "2026-09-16T12:00:00Z" }), NOW)).toBe("now");
+  /** A booked slot that passed this long ago. */
+  const past = (minutes: number, seconds = 0, over: Partial<Booking> = {}) =>
+    at({
+      status: "ACCEPTED",
+      hasSlot: true,
+      scheduledAt: new Date(NOW.getTime() - (minutes * 60 + seconds) * 1000).toISOString(),
+      ...over,
+    });
+
+  // FAILURE CAUGHT (SVC-557): "now" for a slot hours ago; rounding up, which
+  // overstates the delay ("5 min" at 4:59, "1 d" at 23 h 59); or a unit that
+  // changes a minute off.
+  it.each([
+    [0, 0, "now", false],
+    [4, 0, "now", false],
+    [4, 59, "now", false],
+    [5, 0, "Late by 5 min", true],
+    [59, 59, "Late by 59 min", true],
+    [60, 0, "Late by 1 h", true],
+    [23 * 60 + 59, 59, "Late by 23 h", true],
+    [24 * 60, 0, "Late by 1 d", true],
+    [49 * 60, 0, "Late by 2 d", true],
+  ])("%i min %i s past a booked slot reads %s", (minutes, seconds, text, late) => {
+    expect(dueIn(past(minutes, seconds), NOW)).toEqual({ text, late });
   });
 
+  // FAILURE CAUGHT: a "book now" job, whose scheduledAt is the booking time,
+  // called late five minutes after the customer booked; or a caller that
+  // forgets the field getting a false "Late by".
+  it.each([false, undefined])("a job with no booked slot (hasSlot %s) stays 'now'", (hasSlot) => {
+    expect(dueIn(past(180, 0, { hasSlot }), NOW)).toEqual({ text: "now", late: false });
+  });
+
+  // FAILURE CAUGHT: "Late by 2 h" for a job that started on time.
+  it.each([
+    ["ACCEPTED", true],
+    ["EN_ROUTE", true],
+    ["IN_PROGRESS", false],
+  ] as const)("only a job not yet started can be late: %s", (status, late) => {
+    expect(dueIn(past(120, 0, { status }), NOW)).toEqual({
+      text: late ? "Late by 2 h" : "now",
+      late,
+    });
+  });
+
+  // FAILURE CAUGHT: a slot that hasn't come yet styled as late.
+  it.each(["2026-09-16T12:40:00Z", "2026-09-16T18:00:00Z", "2026-09-17T09:00:00Z"])(
+    "a future slot (%s) is never late",
+    (scheduledAt) => {
+      expect(dueIn(at({ status: "ACCEPTED", hasSlot: true, scheduledAt }), NOW).late).toBe(false);
+    },
+  );
+
   it("counts minutes within the hour", () => {
-    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW)).toBe("in 40 min");
+    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW).text).toBe("in 40 min");
   });
 
   it("switches to a clock time later the same day", () => {
     // Coarse on purpose: "soon" versus "later" is the decision, and a ticking
     // number on a list is noise.
-    expect(dueIn(at({ scheduledAt: "2026-09-16T18:00:00Z" }), NOW)).toMatch(/\d/);
-    expect(dueIn(at({ scheduledAt: "2026-09-16T18:00:00Z" }), NOW)).not.toMatch(/min/);
+    expect(dueIn(at({ scheduledAt: "2026-09-16T18:00:00Z" }), NOW).text).toMatch(/\d/);
+    expect(dueIn(at({ scheduledAt: "2026-09-16T18:00:00Z" }), NOW).text).not.toMatch(/min/);
   });
 
   it("names tomorrow rather than a bare clock time", () => {
-    expect(dueIn(at({ scheduledAt: "2026-09-17T09:00:00Z" }), NOW)).toMatch(/tomorrow/i);
+    expect(dueIn(at({ scheduledAt: "2026-09-17T09:00:00Z" }), NOW).text).toMatch(/tomorrow/i);
   });
 
   it("says nothing when there is no schedule", () => {
     // Rendering an empty string is right — a blank cell beats an invented one.
-    expect(dueIn(at({ scheduledAt: "" }), NOW)).toBe("");
-    expect(dueIn(at({ scheduledAt: "not a date" }), NOW)).toBe("");
+    expect(dueIn(at({ scheduledAt: "" }), NOW).text).toBe("");
+    expect(dueIn(at({ scheduledAt: "not a date" }), NOW).text).toBe("");
   });
 });
 
@@ -172,19 +218,53 @@ describe("job status in the screen's language (SVC-375)", () => {
   });
 
   it("says when a job is due in hi and mr, with Latin digits", () => {
-    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW, hi, "hi")).toBe("40 मिनट में");
-    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW, mr, "mr")).toBe("40 मिनिटांत");
-    expect(dueIn(at({ scheduledAt: "2026-09-16T11:00:00Z" }), NOW, mr, "mr")).toBe("आता");
+    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW, hi, "hi").text).toBe(
+      "40 मिनट में",
+    );
+    expect(dueIn(at({ scheduledAt: "2026-09-16T12:40:00Z" }), NOW, mr, "mr").text).toBe(
+      "40 मिनिटांत",
+    );
+    expect(dueIn(at({ scheduledAt: "2026-09-16T11:00:00Z" }), NOW, mr, "mr").text).toBe("आता");
     for (const scheduledAt of [
       "2026-09-16T18:00:00Z",
       "2026-09-17T09:00:00Z",
       "2026-09-25T09:00:00Z",
     ]) {
-      const due = dueIn(at({ scheduledAt }), NOW, mr, "mr");
+      const due = dueIn(at({ scheduledAt }), NOW, mr, "mr").text;
       expect(due).toMatch(/\d/);
       expect(due).not.toMatch(DEVANAGARI_DIGIT);
     }
-    expect(dueIn(at({ scheduledAt: "2026-09-17T09:00:00Z" }), NOW, hi, "hi")).toMatch(/^कल /);
+    expect(dueIn(at({ scheduledAt: "2026-09-17T09:00:00Z" }), NOW, hi, "hi").text).toMatch(/^कल /);
+  });
+
+  // FAILURE CAUGHT (SVC-557): a late job in English on a Hindi or Marathi
+  // screen, or the raw key, or the wrong plural form.
+  it("says how late in hi and mr", () => {
+    const late = (minutes: number, t: Translate, lang: "hi" | "mr") =>
+      dueIn(
+        at({
+          status: "ACCEPTED",
+          hasSlot: true,
+          scheduledAt: new Date(NOW.getTime() - minutes * 60_000).toISOString(),
+        }),
+        NOW,
+        t,
+        lang,
+      ).text;
+    expect([25, 60, 180, 1440, 2880].map((m) => late(m, hi, "hi"))).toEqual([
+      "25 मिनट की देरी",
+      "1 घंटे की देरी",
+      "3 घंटे की देरी",
+      "1 दिन की देरी",
+      "2 दिन की देरी",
+    ]);
+    expect([25, 60, 180, 1440, 2880].map((m) => late(m, mr, "mr"))).toEqual([
+      "25 मिनिटे उशीर",
+      "1 तास उशीर",
+      "3 तास उशीर",
+      "1 दिवस उशीर",
+      "2 दिवस उशीर",
+    ]);
   });
 
   it("dates a finished job in mr with Latin digits", () => {

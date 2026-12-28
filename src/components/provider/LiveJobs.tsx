@@ -61,6 +61,7 @@ export function LiveJobs({
   const due = (job: Booking) => dueIn(job, undefined, tc, lang);
   const current = currentJob(active);
   const queued = active.filter((job) => job.id !== current?.id);
+  const currentDue = current && due(current);
 
   if (isLoading) {
     return (
@@ -115,8 +116,18 @@ export function LiveJobs({
           <span className="text-xs font-semibold text-primary-foreground">
             {statusText(current.status, tc)}
           </span>
-          {due(current) && (
-            <span className="text-xs text-primary-foreground/85">{due(current)}</span>
+          {currentDue?.text && (
+            // Late is a solid chip here: text-warning on the blue strip is
+            // unreadable (1.09:1 in light). -my-0.5 keeps the strip's height.
+            <span
+              className={
+                currentDue.late
+                  ? "-my-0.5 shrink-0 rounded-full bg-warning px-2 py-0.5 text-xs text-warning-foreground"
+                  : "text-xs text-primary-foreground/85"
+              }
+            >
+              {currentDue.text}
+            </span>
           )}
         </div>
 
@@ -154,25 +165,34 @@ export function LiveJobs({
         <>
           <p className="mt-4 text-xs font-medium text-muted-foreground">{t("liveJobs.nextUp")}</p>
           <div className="mt-1.5 overflow-hidden rounded-xl border border-border bg-card">
-            {queued.map((job, i) => (
-              <Link
-                key={job.id}
-                to="/provider/bookings/$bookingId"
-                params={{ bookingId: job.id }}
-                className={`flex items-center gap-3 p-3 transition-colors hover:bg-accent ${
-                  i > 0 ? "border-t border-border" : ""
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <StatusPill status={job.status} audience="sp" />
-                    {due(job) && <span className="truncate">{due(job)}</span>}
-                  </p>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            ))}
+            {queued.map((job, i) => {
+              const jobDue = due(job);
+              return (
+                <Link
+                  key={job.id}
+                  to="/provider/bookings/$bookingId"
+                  params={{ bookingId: job.id }}
+                  className={`flex items-center gap-3 p-3 transition-colors hover:bg-accent ${
+                    i > 0 ? "border-t border-border" : ""
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {job.service.name}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <StatusPill status={job.status} audience="sp" />
+                      {jobDue.text && (
+                        <span className={`truncate ${jobDue.late ? "text-warning" : ""}`}>
+                          {jobDue.text}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              );
+            })}
           </div>
         </>
       )}

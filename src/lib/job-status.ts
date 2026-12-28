@@ -120,6 +120,12 @@ export function endedAt(job: Booking, lang: AppLanguage = "en"): string {
   return formatDate(when, { day: "numeric", month: "short", year: "numeric" }, lang);
 }
 
+/** When a job is due, in words, and whether that is "Late by …". */
+export interface Due {
+  text: string;
+  late: boolean;
+}
+
 /**
  * How soon a job is due, in words (SVC-274).
  *
@@ -127,34 +133,62 @@ export function endedAt(job: Booking, lang: AppLanguage = "en"): string {
  * relative time is what turns a set of equal rows into an ordered queue.
  *
  * Deliberately coarse. A provider deciding what to do next needs "soon" versus
- * "later", not a countdown, and a ticking number on a list is noise. Past due
- * reads as "now" rather than a negative: the job did not stop existing because
- * the slot passed, and "-12 min" tells them nothing they can act on.
+ * "later", not a countdown, and a ticking number on a list is noise. From five
+ * minutes past a booked slot it says "Late by …" instead (SVC-557; see
+ * `lateBy`).
+ *
+ * `late` comes with the text so a screen colours what it says: never work it
+ * out again, or from the translated words. `text` is "" when there is no time.
  */
 export function dueIn(
   job: Booking,
   now: Date = new Date(),
   t: Translate = englishT(),
   lang: AppLanguage = "en",
-): string {
+): Due {
+  const onTime = (text: string): Due => ({ text, late: false });
   const when = job.scheduledAt;
-  if (!when) return "";
+  if (!when) return onTime("");
   const at = new Date(when);
-  if (Number.isNaN(at.getTime())) return "";
+  if (Number.isNaN(at.getTime())) return onTime("");
+
+  const late = lateBy(job, now.getTime() - at.getTime(), t);
+  if (late) return { text: late, late: true };
 
   const minutes = Math.round((at.getTime() - now.getTime()) / 60_000);
-  if (minutes <= 0) return t("due.now");
-  if (minutes < 60) return t("due.inMinutes", { count: minutes });
+  if (minutes <= 0) return onTime(t("due.now"));
+  if (minutes < 60) return onTime(t("due.inMinutes", { count: minutes }));
 
   const sameDay = at.toDateString() === now.toDateString();
   const clock = formatTime(at, { hour: "numeric", minute: "2-digit" }, lang);
-  if (sameDay) return clock;
+  if (sameDay) return onTime(clock);
 
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
-  if (at.toDateString() === tomorrow.toDateString()) return t("due.tomorrow", { time: clock });
+  if (at.toDateString() === tomorrow.toDateString()) {
+    return onTime(t("due.tomorrow", { time: clock }));
+  }
 
-  return formatDate(at, { day: "numeric", month: "short" }, lang);
+  return onTime(formatDate(at, { day: "numeric", month: "short" }, lang));
+}
+
+/**
+ * "Late by 25 min", or null when the job isn't late (Tushar, 2026-12-28):
+ *
+ * - only with a slot the customer chose. A "book now" job carries its booking
+ *   time, so nearly every one would be late;
+ * - only before the work starts. In progress, the Pro is already there.
+ *
+ * Every unit rounds down, so it never overstates the delay.
+ */
+function lateBy(job: Booking, pastMs: number, t: Translate): string | null {
+  if (!job.hasSlot || (job.status !== "ACCEPTED" && job.status !== "EN_ROUTE")) return null;
+  const minutes = Math.floor(pastMs / 60_000);
+  if (minutes < 5) return null;
+  if (minutes < 60) return t("due.lateMinutes", { count: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("due.lateHours", { count: hours });
+  return t("due.lateDays", { count: Math.floor(hours / 24) });
 }
 
 /**

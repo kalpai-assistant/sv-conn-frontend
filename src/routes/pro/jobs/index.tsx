@@ -90,31 +90,39 @@ function ProJobsPage() {
       )}
 
       <div className="mt-6 flex flex-col gap-3">
-        {jobs.map((job) => (
-          <Link
-            key={job.id}
-            to="/pro/jobs/$bookingId"
-            params={{ bookingId: job.id }}
-            className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
-              {job.address.full && (
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{job.address.full}</span>
-                </p>
-              )}
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                <StatusPill status={job.status} audience="pro" />
-                <span className="text-xs text-muted-foreground">
-                  {tab === "past" ? endedAt(job, lang) : dueIn(job, undefined, tc, lang)}
-                </span>
+        {jobs.map((job) => {
+          const when =
+            tab === "past"
+              ? { text: endedAt(job, lang), late: false }
+              : dueIn(job, undefined, tc, lang);
+          return (
+            <Link
+              key={job.id}
+              to="/pro/jobs/$bookingId"
+              params={{ bookingId: job.id }}
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 pressable hover:bg-accent"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{job.service.name}</p>
+                {job.address.full && (
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{job.address.full}</span>
+                  </p>
+                )}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <StatusPill status={job.status} audience="pro" />
+                  <span
+                    className={`text-xs ${when.late ? "text-warning" : "text-muted-foreground"}`}
+                  >
+                    {when.text}
+                  </span>
+                </div>
               </div>
-            </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </Link>
-        ))}
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          );
+        })}
       </div>
 
       {data && data.total > PRO_JOBS_PER_PAGE && !isLoading && (
