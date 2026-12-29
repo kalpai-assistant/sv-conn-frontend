@@ -68,6 +68,19 @@ const ungeocodedAddress: Address = {
 };
 
 describe("JobMapStrip", () => {
+  // FAILURE CAUGHT: Leaflet's own z-indexes and the strip's z-[500] chips
+  // escape and paint over dialogs and the bottom nav. It has to be the wrapper:
+  // the chips sit beside MapContainer, so isolating that would miss them.
+  // jsdom can't see painting: this only pins the class, and the phone check is
+  // the real proof.
+  it("keeps the map and its chips inside the strip's own wrapper", () => {
+    render(<JobMapStrip customerAddress={geocodedAddress} />);
+    const strip = screen.getByRole("region");
+    expect(strip).toHaveClass("isolate");
+    expect(strip).toContainElement(screen.getByTestId("map"));
+    expect(strip).toContainElement(screen.getByRole("link"));
+  });
+
   it("renders nothing when the customer address has no lat/lng", () => {
     const { container } = render(<JobMapStrip customerAddress={ungeocodedAddress} />);
     expect(container.firstChild).toBeNull();
