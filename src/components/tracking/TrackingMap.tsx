@@ -89,8 +89,10 @@ export function TrackingMap({
   }
 
   return (
+    // `isolate` keeps Leaflet's z-indexes in here, so the map stays under
+    // dialogs and the page's top bar.
     <div
-      className={`relative overflow-hidden rounded-xl border border-border ${className}`}
+      className={`relative isolate overflow-hidden rounded-xl border border-border ${className}`}
       // Fixed aspect so the map doesn't collapse in a flex container
       // that hasn't decided on a height yet.
       style={{ height: 220 }}

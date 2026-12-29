@@ -165,8 +165,10 @@ export function JobMapStrip({
     providerLocation != null ? [providerLocation.lat, providerLocation.lng] : null;
 
   return (
+    // `isolate` keeps Leaflet's z-indexes and the z-[500] chips in here, so the
+    // map stays under dialogs and the bottom nav.
     <div
-      className="relative overflow-hidden rounded-xl border border-border"
+      className="relative isolate overflow-hidden rounded-xl border border-border"
       style={{ height: STRIP_HEIGHT_PX }}
       role="region"
       aria-label={t("jobDetail.mapAriaLabel")}

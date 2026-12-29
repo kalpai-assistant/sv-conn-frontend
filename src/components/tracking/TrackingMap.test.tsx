@@ -47,4 +47,12 @@ describe("TrackingMap", () => {
     // The halo is the outer disc: the first background.
     expect(pinHtml().match(/background:\s*([^;]+);/)?.[1]).toBe("white");
   });
+
+  // FAILURE CAUGHT: Leaflet's own z-indexes (200 to 1000) escape the map and
+  // paint it over dialogs and the page's top bar. jsdom can't see painting:
+  // this only pins the class, and the phone check is the real proof.
+  it("keeps the map's layers inside its own wrapper", () => {
+    render(<TrackingMap lat={12.97} lng={77.59} />);
+    expect(screen.getByTestId("map").parentElement).toHaveClass("isolate");
+  });
 });
