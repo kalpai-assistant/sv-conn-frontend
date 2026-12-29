@@ -60,6 +60,18 @@ describe("WorkStatusCard", () => {
     expect(hapticImpactMedium).toHaveBeenCalledTimes(1);
   });
 
+  // Catches: at large text sizes the Hindi and Marathi status running into the
+  // button, because the row can't wrap or the text may shrink below its longest
+  // word (min-w-0). jsdom has no layout, so this only pins the classes.
+  it("lets the button drop below the status when the text needs the room", () => {
+    render(<WorkStatusCard status={status({ isOnline: true })} />);
+    const text = screen.getByRole("status");
+    expect(text.parentElement).toHaveClass("flex-wrap");
+    expect(text).toHaveClass("grow", "basis-28");
+    expect(text).not.toHaveClass("min-w-0");
+    expect(screen.getByRole("button", { name: "Go offline" })).toHaveClass("ml-auto");
+  });
+
   // Catches: one stray tap silently stopping paid work. Going offline must
   // ask, and "Stay online" must change nothing.
   it("Go offline asks first, and Stay online changes nothing", async () => {

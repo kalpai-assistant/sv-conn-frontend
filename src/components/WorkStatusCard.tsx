@@ -84,8 +84,10 @@ export function WorkStatusCard({
         className,
       )}
     >
-      <div className="flex items-start gap-3">
-        <div role="status" aria-live="polite" className="flex min-w-0 flex-1 items-start gap-3">
+      {/* With large text the button drops below the status. No min-w-0 on the
+          status: its longest word must count, or it runs into the button. */}
+      <div className="flex flex-wrap items-start gap-3">
+        <div role="status" aria-live="polite" className="flex grow basis-28 items-start gap-3">
           <WorkStatusDot online={isOnline} className="mt-1.5" />
           <div className="min-w-0">
             {/* SVC-508 F3: foreground, not text-success. The green on its own
@@ -104,7 +106,7 @@ export function WorkStatusCard({
             type="button"
             variant="outline"
             size="sm"
-            className="shrink-0 focus-visible:ring-2 focus-visible:ring-primary"
+            className="ml-auto shrink-0 focus-visible:ring-2 focus-visible:ring-primary"
             disabled={busy || !canGoOffline}
             onClick={() => setConfirming(true)}
           >
